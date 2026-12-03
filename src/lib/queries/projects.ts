@@ -17,6 +17,7 @@ import {
   type FinanceTotals,
 } from "@/lib/finance";
 import { prisma } from "@/lib/db/prisma";
+import { loadProjectNotes } from "@/lib/projects/notes";
 import {
   listDocumentsForProject,
   type DocumentRecord,
@@ -84,6 +85,7 @@ export type ProjectDetail = {
   payments: PaymentListItem[];
   finance: FinanceTotals;
   documents: DocumentRecord[];
+  notes: Awaited<ReturnType<typeof loadProjectNotes>>;
 };
 
 export type TaskListItem = {
@@ -219,7 +221,7 @@ export async function listProjects(): Promise<ProjectListItem[]> {
 
 export async function getProjectDetail(id: string): Promise<ProjectDetail | null> {
   await requireAuthenticatedUser();
-  const [project, documents] = await Promise.all([
+  const [project, documents, notes] = await Promise.all([
     prisma.project.findUnique({
       where: { id },
       include: {
@@ -241,6 +243,7 @@ export async function getProjectDetail(id: string): Promise<ProjectDetail | null
       },
     }),
     listDocumentsForProject(id),
+    loadProjectNotes(id),
   ]);
 
   if (!project) {
@@ -357,6 +360,7 @@ export async function getProjectDetail(id: string): Promise<ProjectDetail | null
       ),
     ),
     documents,
+    notes,
   };
 }
 

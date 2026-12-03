@@ -118,12 +118,30 @@ function createStore(seed: {
             created.push(row);
             return { id: row.id };
           },
+          createMany: async ({ data, skipDuplicates }) => {
+            assert.equal(skipDuplicates, true);
+            if (created.some((row) => row.id === data.id)) {
+              return { count: 0 };
+            }
+            created.push(data);
+            return { count: 1 };
+          },
           update: async ({ where, data }) => {
             updated.push({ id: where.id, ...data });
             return data;
           },
         },
         activityLog: {
+          findFirst: async ({ where }) => {
+            const found = logs.some((log) =>
+              log.actorId === where.actorId &&
+              log.entityType === where.entityType &&
+              log.entityId === where.entityId &&
+              log.action === where.action &&
+              (log.metadata as Record<string, unknown>)[where.metadata.path[0]] === where.metadata.equals
+            );
+            return found ? { id: "log_created" } : null;
+          },
           create: async ({ data }) => {
             logs.push(data);
             return data;
@@ -136,6 +154,42 @@ function createStore(seed: {
 }
 
 describe("TaskService.createTask", () => {
+  test("replaying a project request returns the same task and writes one audit row", async () => {
+    const { store, created, logs } = createStore({
+      projects: {
+        proj_site: { id: "proj_site", companyId: "co_atelier", opportunityId: null },
+      },
+    });
+    const input = {
+      actor,
+      title: "Préparer maquette",
+      projectId: "proj_site",
+      requestId: "7de6bd7f8ea1491cb0d736bd6a385b62",
+    };
+
+    const first = await createTask(input, { store });
+    assert.equal(first.ok, true);
+    assert.deepEqual(await createTask(input, { store }), first);
+    assert.equal(created.length, 1);
+    assert.equal(logs.length, 1);
+    assert.equal(logs[0].action, "task.created");
+
+    const conflict = await createTask({ ...input, title: "Autre tâche" }, { store });
+    assert.equal(conflict.ok, false);
+    if (!conflict.ok) assert.equal(conflict.code, "CONFLICT");
+    assert.equal(created.length, 1);
+    assert.equal(logs.length, 1);
+
+    const other = await createTask({
+      ...input,
+      requestId: "c2fd3dacc3c34ea98986a1de6b48f798",
+    }, { store });
+    assert.equal(other.ok, true);
+    assert.notDeepEqual(other, first);
+    assert.equal(created.length, 2);
+    assert.equal(logs.length, 2);
+  });
+
   test("project-scoped task copies companyId and opportunityId from the project", async () => {
     const { store, created, logs, lookups } = createStore({
       projects: {
@@ -390,9 +444,11 @@ describe("optional shared tx", () => {
             created.push({ id: "nested", ...data });
             return { id: "nested" };
           },
+          createMany: async () => assert.fail("unexpected nested transaction"),
           update: async () => ({}),
         },
         activityLog: {
+          findFirst: async () => assert.fail("unexpected nested transaction"),
           create: async ({ data }) => {
             logs.push(data);
             return data;

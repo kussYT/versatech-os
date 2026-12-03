@@ -36,13 +36,20 @@ export const createTaskInputSchema = z
     priority: z.enum(PRIORITIES).default("NORMAL"),
     dueAt: z.date().nullable().optional(),
     description: z.string().nullable().optional(),
+    requestId: z.string().regex(/^[0-9a-f]{32}$/).optional(),
     projectId: optionalPersistedId,
     companyId: optionalPersistedId,
   })
   .superRefine((value, ctx) => {
     const hasProject = typeof value.projectId === "string" && value.projectId.length > 0;
     const hasCompany = typeof value.companyId === "string" && value.companyId.length > 0;
-    if (!hasProject && !hasCompany) {
+    if (value.requestId && !hasProject) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Identifiez le projet de cette tâche.",
+        path: ["projectId"],
+      });
+    } else if (!hasProject && !hasCompany) {
       ctx.addIssue({
         code: "custom",
         message: TASK_ANCHOR_REQUIRED_MESSAGE,

@@ -1,4 +1,5 @@
 import "server-only";
 
-export { SearchService, searchWorkspace } from "./service";
-export type { SearchWorkspaceInput } from "./service";
+export { SearchService, searchProjects, searchWorkspace } from "./service";
+export type { ProjectSearchResult, SearchWorkspaceInput } from "./service";
+export type { ProjectSearchStore } from "@/lib/queries/project-search";

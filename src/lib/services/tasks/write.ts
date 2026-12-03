@@ -1,5 +1,7 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import type { Prisma } from "@/generated/prisma/client";
 import type { SessionUser } from "@/lib/auth/types";
 import {
@@ -43,6 +45,7 @@ export type CreateTaskInput = {
   projectId?: string | null;
   companyId?: string | null;
   source?: ActivitySource;
+  requestId?: string;
 };
 
 export type UpdateTaskStatusInput = {
@@ -66,27 +69,41 @@ type TaskRow = {
   companyId: string | null;
 };
 
+type TaskCreateData = {
+  title: string;
+  description: string | null;
+  status: "TODO";
+  priority: Priority;
+  dueAt: Date | null;
+  companyId: string | null;
+  opportunityId: string | null;
+  projectId: string | null;
+  assignedToId: string;
+};
+
 export type TaskWriteTx = {
   task: {
-    create: (args: {
-      data: {
-        title: string;
-        description: string | null;
-        status: "TODO";
-        priority: Priority;
-        dueAt: Date | null;
-        companyId: string | null;
-        opportunityId: string | null;
-        projectId: string | null;
-        assignedToId: string;
-      };
-    }) => Promise<{ id: string }>;
+    create: (args: { data: TaskCreateData }) => Promise<{ id: string }>;
+    createMany: (args: {
+      data: TaskCreateData & { id: string };
+      skipDuplicates: true;
+    }) => Promise<{ count: number }>;
     update: (args: {
       where: { id: string };
       data: { status: TaskWriteStatus; completedAt: Date | null };
     }) => Promise<unknown>;
   };
   activityLog: {
+    findFirst: (args: {
+      where: {
+        actorId: string;
+        entityType: "Task";
+        entityId: string;
+        action: "task.created";
+        metadata: { path: ["requestFingerprint"]; equals: string };
+      };
+      select: { id: true };
+    }) => Promise<{ id: string } | null>;
     create: (args: {
       data: {
         actorId: string;
@@ -224,6 +241,7 @@ export async function createTask(
   }
 
   const parsed = createTaskInputSchema.safeParse({
+    requestId: input.requestId,
     title: input.title,
     priority: input.priority,
     dueAt: input.dueAt,
@@ -246,35 +264,67 @@ export async function createTask(
   }
   const links = linksResult.data;
 
-  const task = await runWrite(async (tx) => {
-    const created = await tx.task.create({
-      data: {
-        title: parsed.data.title,
-        description: emptyToNull(parsed.data.description),
-        status: "TODO",
-        priority: parsed.data.priority,
-        dueAt: parsed.data.dueAt ?? null,
-        companyId: links.companyId,
-        opportunityId: links.opportunityId,
-        projectId: links.projectId,
-        assignedToId: input.actor.id,
-      },
-    });
+  const data: TaskCreateData = {
+    title: parsed.data.title,
+    description: emptyToNull(parsed.data.description),
+    status: "TODO",
+    priority: parsed.data.priority,
+    dueAt: parsed.data.dueAt ?? null,
+    companyId: links.companyId,
+    opportunityId: links.opportunityId,
+    projectId: links.projectId,
+    assignedToId: input.actor.id,
+  };
+  const requestId = parsed.data.requestId;
+  const taskId = requestId
+    ? `task_${createHash("sha256").update(JSON.stringify([input.actor.id, requestId])).digest("hex")}`
+    : undefined;
+  const requestFingerprint = taskId
+    ? createHash("sha256").update(JSON.stringify([
+        data.projectId, data.title, data.description, data.priority, data.dueAt,
+      ])).digest("hex")
+    : undefined;
+
+  return runWrite(async (tx) => {
+    let id: string;
+    if (taskId && requestFingerprint) {
+      id = taskId;
+      // PostgreSQL arbitrates competing inserts using the existing Task primary key.
+      const inserted = await tx.task.createMany({ data: { ...data, id }, skipDuplicates: true });
+      if (inserted.count === 0) {
+        const previous = await tx.activityLog.findFirst({
+          where: {
+            actorId: input.actor.id,
+            entityType: "Task",
+            entityId: id,
+            action: "task.created",
+            metadata: { path: ["requestFingerprint"], equals: requestFingerprint },
+          },
+          select: { id: true },
+        });
+        return previous
+          ? serviceOk(toWriteResult(id, links))
+          : serviceFail("CONFLICT", "Cette requête a déjà servi à créer une autre tâche.");
+      }
+    } else {
+      ({ id } = await tx.task.create({ data }));
+    }
 
     await tx.activityLog.create({
       data: {
         actorId: input.actor.id,
         entityType: "Task",
-        entityId: created.id,
+        entityId: id,
         action: "task.created",
-        metadata: taskCreatedMetadata(links, input.source),
+        metadata: {
+          ...taskCreatedMetadata(links, input.source),
+          ...(requestFingerprint ? { requestFingerprint } : {}),
+        },
       },
     });
 
-    return created;
+    return serviceOk(toWriteResult(id, links));
   });
-
-  return serviceOk(toWriteResult(task.id, links));
 }
 
 /**
