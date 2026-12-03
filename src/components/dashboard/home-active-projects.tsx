@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { PROJECT_STATUS_LABELS } from "@/lib/crm/constants";
+import { PRIORITY_LABELS, PROJECT_STATUS_LABELS } from "@/lib/crm/constants";
 import type { DashboardActiveProject } from "@/lib/queries/dashboard-home";
 import { cn } from "@/lib/cn";
+import { formatDate } from "@/lib/dates";
 
 type HomeActiveProjectsProps = {
   projects: DashboardActiveProject[];
@@ -70,7 +71,25 @@ export function HomeActiveProjects({ projects }: HomeActiveProjectsProps) {
                     {PROJECT_STATUS_LABELS[project.status]}
                   </span>
                 </div>
-                {project.progress > 0 ? (
+                {project.nextAction ? (
+                  <div className="mt-2 text-meta">
+                    <p className="break-words font-medium text-foreground">
+                      À faire : {project.nextAction.title}
+                    </p>
+                    <p className={project.nextAction.timing === "overdue" ? "text-danger" : "text-muted"}>
+                      {project.nextAction.timing === "overdue" ? "En retard · " :
+                        project.nextAction.timing === "today" ? "Aujourd’hui · " : ""}
+                      {project.nextAction.dueAt ? formatDate(project.nextAction.dueAt) : "Sans échéance"}
+                      {" · Priorité "}{PRIORITY_LABELS[project.nextAction.priority].toLowerCase()}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-meta text-muted">Aucune tâche ouverte</p>
+                )}
+                {project.dueDate && (
+                  <p className="mt-1 text-meta text-muted">Échéance du projet : {formatDate(project.dueDate)}</p>
+                )}
+                {project.progress > 0 || project.nextAction ? (
                   <div className="mt-2.5 flex items-center gap-2">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/5">
                       <div
@@ -81,7 +100,7 @@ export function HomeActiveProjects({ projects }: HomeActiveProjectsProps) {
                     <span className="text-meta tabular-nums text-muted">{project.progress} %</span>
                   </div>
                 ) : (
-                  <p className="mt-2 text-meta text-faint">Progression non disponible (aucune tâche)</p>
+                  <p className="mt-2 text-meta text-faint">Progression non disponible</p>
                 )}
               </Link>
             </li>
