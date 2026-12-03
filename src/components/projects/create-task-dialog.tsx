@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { createTask } from "@/actions/tasks";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Button } from "@/components/ui/button";
 import { Field, controlClassName } from "@/components/ui/field";
-import { idleActionResult } from "@/lib/crm/action-result";
+import { idleActionResult, type ActionResult } from "@/lib/crm/action-result";
 import { PRIORITY_LABELS } from "@/lib/crm/constants";
 import type { Priority } from "@/generated/prisma/client";
 
@@ -35,7 +35,18 @@ function CreateTaskForm({
   projectId: string;
   onClose: () => void;
 }) {
-  const [state, formAction, pending] = useActionState(createTask, idleActionResult);
+  const requestId = useRef<string | null>(null);
+  const [state, formAction, pending] = useActionState(
+    (previous: ActionResult, formData: FormData) => {
+      requestId.current ??= Array.from(
+        crypto.getRandomValues(new Uint8Array(16)),
+        (byte) => byte.toString(16).padStart(2, "0"),
+      ).join("");
+      formData.set("requestId", requestId.current);
+      return createTask(previous, formData);
+    },
+    idleActionResult,
+  );
   const firstError = (key: string) => state.fieldErrors?.[key]?.[0];
 
   useEffect(() => {
