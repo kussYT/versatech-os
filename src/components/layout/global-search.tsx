@@ -342,14 +342,19 @@ export function GlobalSearch({ triggerClassName }: GlobalSearchProps) {
     <>
       <button
         type="button"
-        className={cn("min-h-12", triggerClassName)}
+        className={cn(
+          "inline-flex items-center justify-center rounded-full text-muted transition-colors duration-hover",
+          "max-sm:size-9 max-sm:shrink-0 max-sm:hover:bg-black/[0.045] max-sm:hover:text-foreground",
+          "sm:min-h-10 sm:min-w-0 sm:flex-1 sm:justify-start sm:gap-2 sm:border sm:border-white/70 sm:bg-white/45 sm:px-4 sm:py-1.5 sm:text-left sm:text-body sm:hover:border-primary/30 sm:hover:bg-white/70 sm:hover:text-foreground sm:focus-visible:border-primary",
+          triggerClassName,
+        )}
         aria-label="Recherche globale"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={openPalette}
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate">Rechercher…</span>
+        <span className="hidden min-w-0 flex-1 truncate sm:block">Rechercher…</span>
         <kbd className="hidden rounded-md border border-border bg-surface-high px-1.5 py-0.5 font-mono text-[10px] text-muted sm:inline">
           Ctrl/Cmd + K
         </kbd>

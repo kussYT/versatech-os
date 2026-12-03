@@ -761,6 +761,14 @@ summary,
   box-shadow: var(--shadow-soft);
 }
 
+/* Menus de la barre haute : ancrés au bouton, puis calés dans l'écran sur téléphone. */
+.vt-popover {
+  position: absolute;
+  right: 0;
+  z-index: 40;
+  margin-top: 0.5rem;
+}
+
 .nav-active {
   background: color-mix(in srgb, var(--primary) 10%, transparent);
   color: var(--primary);
@@ -954,6 +962,18 @@ summary,
 
   .glass-topbar {
     border-radius: 1.1rem;
+  }
+
+  .vt-popover {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 3.25rem);
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    left: max(0.75rem, env(safe-area-inset-left, 0px));
+    width: auto;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 8rem);
+    margin-top: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 }
 

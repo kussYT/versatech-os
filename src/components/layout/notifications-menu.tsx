@@ -51,7 +51,7 @@ export function NotificationsMenu({ items, className }: NotificationsMenuProps) 
       {open ? (
         <div
           aria-label="Notifications"
-          className="glass-panel absolute right-0 z-40 mt-2 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
+          className="vt-popover glass-panel w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
         >
           {count === 0 ? (
             <p className="px-3 py-4 text-body text-muted">

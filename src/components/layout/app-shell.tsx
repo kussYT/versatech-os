@@ -40,11 +40,7 @@ export function AppShell({ children, user, notificationItems = [] }: AppShellPro
         <AppSidebar />
         <MobileNavDrawer open={navOpen} onClose={closeNav} user={user} />
         <div className="lg:pl-[17.5rem]">
-          <AppTopbar
-            onOpenNav={() => setNavOpen(true)}
-            user={user}
-            notificationItems={notificationItems}
-          />
+          <AppTopbar user={user} notificationItems={notificationItems} />
           <main
             id="contenu"
             className="px-3 pt-4 pb-24 sm:px-5 sm:pt-5 lg:px-6 lg:pb-8 [&_button]:scroll-mb-28 [&_a]:scroll-mb-28"
