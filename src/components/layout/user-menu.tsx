@@ -39,7 +39,7 @@ export function UserMenu({ user, className }: UserMenuProps) {
       {open ? (
         <div
           aria-label="Compte"
-          className="glass-panel absolute right-0 z-40 mt-2 w-64 rounded-2xl p-2"
+          className="vt-popover glass-panel w-64 rounded-2xl p-2"
         >
           <div className="px-3 py-2">
             <p className="truncate text-body font-medium text-foreground">{user.name}</p>

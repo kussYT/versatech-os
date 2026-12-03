@@ -75,7 +75,7 @@ export function QuickCreateMenu({ className }: QuickCreateMenuProps) {
         <div
           role="menu"
           aria-label="Créer"
-          className="glass-panel absolute right-0 z-40 mt-2 w-64 rounded-2xl p-1.5"
+          className="vt-popover glass-panel w-64 rounded-2xl p-1.5"
         >
           <button
             type="button"
