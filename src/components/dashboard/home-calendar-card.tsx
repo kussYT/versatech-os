@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MapPin, Phone, Video } from "lucide-react";
+import { CALENDAR_EVENT_TYPE_LABELS } from "@/lib/crm/constants";
 import { formatDate } from "@/lib/crm/form-data";
 import { formatTime, parisDateKey, startOfToday } from "@/lib/dates";
 import type { DashboardAgendaItem } from "@/lib/queries/dashboard-home";
@@ -22,6 +23,10 @@ function kindMeta(item: DashboardAgendaItem) {
   if (item.kind === "follow_up") return "Relance";
   if (item.kind === "task") return "Tâche";
   if (item.kind === "milestone") return "Jalons";
+  if (item.kind === "project") return "Échéance";
+  if (item.eventType && item.eventType !== "MEETING") {
+    return CALENDAR_EVENT_TYPE_LABELS[item.eventType];
+  }
   return "RDV";
 }
 

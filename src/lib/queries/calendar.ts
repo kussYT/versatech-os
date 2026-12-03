@@ -102,7 +102,9 @@ export async function loadCalendarItems(
       where: {
         startsAt: { lte: rangeEnd },
         endsAt: { gte: rangeStart },
-        NOT: { syncStatus: "remote_deleted" },
+        // NOT { syncStatus: "remote_deleted" } est faux pour NULL en SQL,
+        // et masque les événements locaux (sans statut de synchro).
+        OR: [{ syncStatus: null }, { syncStatus: { not: "remote_deleted" } }],
       },
       select: {
         id: true,

@@ -4,7 +4,7 @@ import { requireAuthenticatedUser } from "@/lib/auth/dal";
 
 import type { ProjectStatus } from "@/generated/prisma/client";
 import type { CalendarItem } from "@/lib/calendar/types";
-import { projectProgress } from "@/lib/crm/constants";
+import { OPEN_TASK_STATUSES } from "@/lib/crm/constants";
 import type { WorkAction } from "@/lib/dashboard/operations";
 import { buildDailyInsight, civilDaysSinceParis, type DailyInsight } from "@/lib/dashboard/insight";
 import {
@@ -27,6 +27,13 @@ import { loadCalendarItems } from "@/lib/queries/calendar";
 import { loadOperationsDashboard } from "@/lib/queries/operations";
 import { loadFinanceSnapshot } from "@/lib/queries/payments";
 import { loadTodayTour, type TodayTour } from "@/lib/queries/tours";
+import {
+  compareProjectActions,
+  countTodayAppointments,
+  nextProjectAction,
+  pickUpcomingHomeAgenda,
+  type ProjectNextAction,
+} from "@/lib/services/today/project-focus";
 
 const AGENDA_DAYS = 7;
 const AGENDA_LIMIT = 5;
@@ -92,7 +99,17 @@ export type DashboardRecentClient = {
 
 export type DashboardAgendaItem = Pick<
   CalendarItem,
-  "id" | "kind" | "title" | "startsAt" | "endsAt" | "allDay" | "href" | "company" | "project" | "overdue"
+  | "id"
+  | "kind"
+  | "title"
+  | "startsAt"
+  | "endsAt"
+  | "allDay"
+  | "eventType"
+  | "href"
+  | "company"
+  | "project"
+  | "overdue"
 >;
 
 export type DashboardActiveProject = {
@@ -100,6 +117,8 @@ export type DashboardActiveProject = {
   name: string;
   status: ProjectStatus;
   progress: number;
+  dueDate: string | null;
+  nextAction: ProjectNextAction | null;
   company: { id: string; name: string };
 };
 
@@ -213,26 +232,51 @@ async function loadActiveProjectCounts(now: Date): Promise<DashboardActiveProjec
   return { count, inDevelopmentCount };
 }
 
-async function loadActiveProjectsList(): Promise<DashboardActiveProject[]> {
+async function loadActiveProjectsList(now: Date): Promise<DashboardActiveProject[]> {
   const projects = await prisma.project.findMany({
     where: { status: { in: [...IN_PROGRESS_PROJECT_STATUSES] } },
     orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { name: "asc" }],
-    take: ACTIVE_PROJECT_LIMIT,
     select: {
       id: true,
       name: true,
       status: true,
+      dueDate: true,
       company: { select: { id: true, name: true } },
-      tasks: { select: { status: true } },
+      tasks: {
+        where: { status: { in: [...OPEN_TASK_STATUSES] } },
+        orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { priority: "desc" }, { id: "asc" }],
+        take: 1,
+        select: { id: true, title: true, status: true, dueAt: true, priority: true },
+      },
+      _count: { select: { tasks: { where: { status: { not: "CANCELED" } } } } },
     },
   });
 
-  return projects.map((project) => ({
+  const selected = projects.map((project) => ({
     id: project.id,
     name: project.name,
     status: project.status,
-    progress: projectProgress(project.tasks),
+    taskCount: project._count.tasks,
+    dueDate: project.dueDate?.toISOString() ?? null,
+    nextAction: nextProjectAction(project.tasks, now),
     company: project.company,
+  })).sort((left, right) => {
+    if (left.nextAction && right.nextAction) {
+      return compareProjectActions(left.nextAction, right.nextAction);
+    }
+    return Number(right.nextAction !== null) - Number(left.nextAction !== null);
+  }).slice(0, ACTIVE_PROJECT_LIMIT);
+  if (selected.length === 0) return [];
+
+  const completed = await prisma.task.groupBy({
+    by: ["projectId"],
+    where: { projectId: { in: selected.map(({ id }) => id) }, status: "DONE" },
+    _count: { _all: true },
+  });
+  const doneByProject = new Map(completed.map(({ projectId, _count }) => [projectId, _count._all]));
+  return selected.map(({ taskCount, ...project }) => ({
+    ...project,
+    progress: taskCount ? Math.min(100, Math.round((doneByProject.get(project.id) ?? 0) / taskCount * 100)) : 0,
   }));
 }
 
@@ -325,42 +369,12 @@ function toAgendaItem(item: CalendarItem): DashboardAgendaItem {
     startsAt: item.startsAt,
     endsAt: item.endsAt,
     allDay: item.allDay,
+    eventType: item.eventType,
     href: item.href,
     company: item.company,
     project: item.project,
     overdue: item.overdue,
   };
-}
-
-/**
- * Rendez-vous réels du jour = CalendarEvent qui chevauchent le jour civil Paris.
- * Les visites terrain (Tour / TourStop), relances, tâches et jalons ne sont pas des RDV.
- */
-function countTodayRealAppointments(items: readonly CalendarItem[], now: Date) {
-  const dayStart = startOfToday(now).getTime();
-  const dayEnd = endOfToday(now).getTime();
-  return items.filter(
-    (item) =>
-      item.kind === "event" &&
-      new Date(item.startsAt).getTime() <= dayEnd &&
-      new Date(item.endsAt).getTime() >= dayStart,
-  ).length;
-}
-
-/**
- * Prochains éléments d'agenda (aujourd'hui + 6 jours), non terminés.
- * Les visites terrain sont exclues : la tournée est exposée séparément via `tour`.
- */
-function pickUpcomingAgenda(items: readonly CalendarItem[], now: Date) {
-  const nowMs = now.getTime();
-  return items
-    .filter((item) => item.kind !== "terrain_visit" && new Date(item.endsAt).getTime() >= nowMs)
-    .sort(
-      (left, right) =>
-        left.startsAt.localeCompare(right.startsAt) || left.id.localeCompare(right.id),
-    )
-    .slice(0, AGENDA_LIMIT)
-    .map(toAgendaItem);
 }
 
 /** Relances en retard + actions du jour, sans doublon, plafonné. */
@@ -450,7 +464,7 @@ export async function loadDashboardHome(
     loadOperationsDashboard(now),
     loadWaitingQuotes(now),
     loadActiveProjectCounts(now),
-    loadActiveProjectsList(),
+    loadActiveProjectsList(now),
     loadRecentClients(now),
     loadAgendaWindow(now),
     loadRecentActivity(RECENT_ACTIVITY_LIMIT),
@@ -465,7 +479,10 @@ export async function loadDashboardHome(
     : [...availableCollectionYears, year].sort((left, right) => right - left);
 
   const priorityActionCount = operations.today.length;
-  const agendaCount = countTodayRealAppointments(agendaWindow, now);
+  const agendaCount = countTodayAppointments(agendaWindow, now);
+  const surfacedTaskIds = new Set(activeProjectsList.flatMap(
+    ({ nextAction }) => nextAction ? [nextAction.id] : [],
+  ));
 
   const urgentFollowUps: DashboardUrgentFollowUps = {
     count: operations.kpis.overdueFollowUps,
@@ -499,7 +516,7 @@ export async function loadDashboardHome(
     monthlyCollections,
     availableCollectionYears: years,
     recentClients,
-    upcomingAgenda: pickUpcomingAgenda(agendaWindow, now),
+    upcomingAgenda: pickUpcomingHomeAgenda(agendaWindow, surfacedTaskIds, now, AGENDA_LIMIT).map(toAgendaItem),
     priorityActions: operations.today.slice(0, PRIORITY_ACTION_LIMIT),
     activeProjectsList,
     recentActivity,
