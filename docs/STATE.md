@@ -1,25 +1,25 @@
-# État du sprint VersaTech OS — 3 décembre 2026
+# État du sprint VersaTech OS — reprise VOS-03, 3 décembre 2026
 
 ## État
 
-- **VOS-01** — Copie de départ propre sur `refactor/v23-baseline` (`69e9446`), un commit devant `main` (`bb60b38`). La PR [#11](https://github.com/kussYT/versatech-os/pull/11) est ouverte en brouillon avec les mêmes révisions. Le parcours RDV a été relu de la transaction CRM à l'appel Agenda. Les tests existants couvrent notamment l'éligibilité des RDV, le mapping Europe/Paris et le passage de création à mise à jour après stockage de l'identifiant Google.
-- **VOS-02** — Réalisé dans `d10f037`. Ctrl+K trouve aussi les projets à partir du nom de leur client. Le service de lecture renvoie zéro, un ou plusieurs candidats. En cas d'ambiguïté, le choix reste explicite. Revue indépendante terminée.
-- **VOS-03, création de tâche** — Réalisée dans `4452a69`. Le formulaire réutilise la même clé de requête tant qu'il reste ouvert. La clé primaire de la tâche est dérivée de l'acteur et de la clé de requête. La tâche et le journal sont écrits dans une transaction. Une relance avec la même clé et le même contenu renvoie le même identifiant. Un contenu différent avec cette clé déclenche un conflit. La réouverture du formulaire démarre une nouvelle requête. Cette approche utilise le schéma existant.
-- Le sprint est dans le clone local `/tmp/versatech-vos-sprint` sur `sprint/vos-01-03`. La protection du dossier Git partagé empêchait d'y créer un worktree.
+- La branche `sprint/vos-01-03` est dans `/home/marius/versatech-sprint/repo`. Les travaux de départ (`d10f037`, `4452a69`, `8162092`) se trouvent dans le bundle vérifié `/home/marius/versatech-sprint/versatech-8162092.bundle`. Le bundle `versatech-vos03-final.bundle` contient aussi cette reprise. Le dépôt d’origine est resté sur `refactor/v23-baseline`.
+- **VOS-03 validé en local sur données fictives.** La création de tâche ne nécessitait aucune correction. Dans la fiche projet, les notes sont stockées dans `ProjectNote` et chargées par identifiant de projet. La migration est additive. L’historique d’entreprise continue de lire ses interactions existantes.
+- Une revue indépendante a vérifié la migration, l’authentification de l’action, le filtrage des notes et la préservation des interactions. Les ajustements d’affichage de la date, de réinitialisation du brouillon entre projets et d’alerte de formulaire sont inclus.
 
 ## Vérifications et blocages
 
-| Niveau | Résultat |
+| Contrôle | Résultat |
 | --- | --- |
-| Testé localement | Suite de départ 541/541, suite finale 547/547, Agenda 24/24, recherche et tâches 39/39. `npm run typecheck` passe avec le client Prisma de la baseline copié dans le clone. |
-| Testé avec Prisma et PostgreSQL embarqué (PGlite) | Migrations de la baseline appliquées en mémoire et données fictives. Recherche par nom ou client avec zéro, un ou plusieurs résultats. Deux appels séquentiels de création renvoient le même identifiant, avec une seule tâche et un seul journal. Le contenu différent est refusé avec la même clé. |
-| Simulé | Tests ciblés avec magasins fictifs pour la recherche et la relance d'une tâche. |
-| Non vérifié | OAuth, envoi Agenda et écran de création de tâche en navigateur. Relances réellement concurrentes sur deux connexions PostgreSQL. |
+| Deux connexions sur PostgreSQL 18, via Prisma | Verrou de la seconde connexion observé pendant la première transaction. Même ID pour la même demande, une tâche, un `task.created`. Même clé avec un autre contenu → `CONFLICT`. |
+| Chromium sur Next.js et PostgreSQL locaux | Deux événements de soumission dans le même tour → une tâche et un journal. Après fermeture et réouverture, soumettre le même texte crée une nouvelle tâche. Une note créée sur A reste absente de B et l’historique d’entreprise affiche toujours sa note. |
+| Migration d’une base de test existante | Une note d’entreprise insérée avant la migration reste accessible. La nouvelle note n’est lue que sur A. Les entrées sans acteur, sans projet existant ou avec un texte vide sont refusées. |
+| Typecheck, lint, régression | `npm run typecheck` et ESLint ciblé passent. `npm test` réussit **547/547**. |
+| RDV → Google Agenda | **24/24** tests locaux hors réseau (règles, mapping et schémas). L’OAuth, l’envoi et l’aller-retour avec Google restent non vérifiés faute de recette et d’agenda de test disponibles et autorisés pour cette reprise. |
 
-Le lanceur `npm test` échoue sur le socket IPC de tsx. Les mêmes fichiers ont tourné avec `node --import tsx --conditions=react-server --test --experimental-test-isolation=none` et un binaire Linux esbuild 0.28.2 déjà présent. La génération Prisma depuis ce clone a tenté de télécharger un moteur Linux indisponible. Le serveur PostgreSQL natif de test a échoué à l'ouverture des sockets Unix et TCP locaux. Aucun accès Google ou production, envoi, push, merge, déploiement ou ticket publié.
+Les scripts locaux `versatech-vos-concurrency.mjs`, `versatech-vos-note-upgrade.mjs` et `versatech-vos-run-browser.sh` ainsi que les journaux sont conservés à côté du clone. Aucun push, merge, déploiement, accès production ou ticket publié.
 
-## Trois prochaines actions proposées dans Plane
+## Trois prochaines actions proposées
 
-1. **VOS-01 — Terminer la vérification Agenda en recette autorisée.** Tester le push désactivé puis activé avec un compte dédié et un RDV fictif. Modifier le RDV et vérifier la mise à jour du même événement Google.
-2. **VOS-03 — Notes et tâches sur un projet identifié.** Vérifier les relances concurrentes sur deux connexions, puis la relance depuis le formulaire. Le test doit produire un seul `task.created` et une seule tâche pour la même clé. Pour les notes, définir le rattachement au projet, ajouter et lister ses notes, puis vérifier l'isolation entre deux projets du même client et la conservation des notes historiques d'entreprise.
-3. **VOS-04 — Vérifier Aujourd'hui sur des données fictives.** Partir de la page d'accueil et de `loadDashboardHome`. Vérifier une tâche projet ouverte arrivée à échéance, un RDV et une visite terrain comptés séparément, les frontières du jour civil Europe/Paris au changement d'heure et une journée vide.
+1. Rejouer la migration additive VOS-03 sur une recette autorisée et vérifier la création, la lecture et l’historique avec deux projets fictifs du même client.
+2. Ouvrir séparément VOS-04 « Aujourd’hui » lorsque le sprint reprendra. Partir de la page d’accueil et tester une tâche projet due, la distinction RDV/visite terrain et les frontières du jour de Paris.
+3. Quand une recette et un agenda de test seront autorisés, créer puis modifier un RDV fictif et vérifier qu’un seul événement Google est conservé.
