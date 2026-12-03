@@ -37,7 +37,9 @@ import {
 } from "./schema";
 
 export type CreateTaskInput = {
-  actor: SessionUser;
+  actor: SessionUser | null;
+  /** Présent quand l'auteur est une intégration. Le journal porte alors cet id, pas un utilisateur. */
+  integrationId?: string;
   title: string;
   priority?: Priority;
   dueAt?: Date | null;
@@ -78,7 +80,7 @@ type TaskCreateData = {
   companyId: string | null;
   opportunityId: string | null;
   projectId: string | null;
-  assignedToId: string;
+  assignedToId: string | null;
 };
 
 export type TaskWriteTx = {
@@ -96,7 +98,8 @@ export type TaskWriteTx = {
   activityLog: {
     findFirst: (args: {
       where: {
-        actorId: string;
+        actorId?: string;
+        integrationId?: string;
         entityType: "Task";
         entityId: string;
         action: "task.created";
@@ -106,7 +109,8 @@ export type TaskWriteTx = {
     }) => Promise<{ id: string } | null>;
     create: (args: {
       data: {
-        actorId: string;
+        actorId: string | null;
+        integrationId?: string | null;
         entityType: "Task";
         entityId: string;
         action: string;
@@ -235,9 +239,12 @@ export async function createTask(
   input: CreateTaskInput,
   deps: TaskWriteDeps = {},
 ): Promise<ServiceResult<TaskWriteResult>> {
-  const authError = requireActorId(input.actor);
-  if (authError) {
-    return authError;
+  const integrationId = input.integrationId?.trim() || null;
+  if (!integrationId) {
+    const authError = requireActorId(input.actor);
+    if (authError) {
+      return authError;
+    }
   }
 
   const parsed = createTaskInputSchema.safeParse({
@@ -273,11 +280,12 @@ export async function createTask(
     companyId: links.companyId,
     opportunityId: links.opportunityId,
     projectId: links.projectId,
-    assignedToId: input.actor.id,
+    assignedToId: integrationId ? null : input.actor!.id,
   };
   const requestId = parsed.data.requestId;
+  const actorKey = integrationId ? `integration:${integrationId}` : input.actor!.id;
   const taskId = requestId
-    ? `task_${createHash("sha256").update(JSON.stringify([input.actor.id, requestId])).digest("hex")}`
+    ? `task_${createHash("sha256").update(JSON.stringify([actorKey, requestId])).digest("hex")}`
     : undefined;
   const requestFingerprint = taskId
     ? createHash("sha256").update(JSON.stringify([
@@ -294,7 +302,7 @@ export async function createTask(
       if (inserted.count === 0) {
         const previous = await tx.activityLog.findFirst({
           where: {
-            actorId: input.actor.id,
+            ...(integrationId ? { integrationId } : { actorId: input.actor!.id }),
             entityType: "Task",
             entityId: id,
             action: "task.created",
@@ -312,7 +320,8 @@ export async function createTask(
 
     await tx.activityLog.create({
       data: {
-        actorId: input.actor.id,
+        actorId: integrationId ? null : input.actor!.id,
+        integrationId,
         entityType: "Task",
         entityId: id,
         action: "task.created",

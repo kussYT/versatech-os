@@ -442,7 +442,17 @@ export async function loadDashboardHome(
   collectionYear?: number,
 ): Promise<DashboardHome> {
   await requireAuthenticatedUser();
+  return loadDashboardHomeData(now, collectionYear);
+}
 
+/**
+ * Même composition que l'accueil, sans redirection.
+ * L'appelant doit déjà avoir authentifié l'acteur.
+ */
+export async function loadDashboardHomeData(
+  now: Date = new Date(),
+  collectionYear?: number,
+): Promise<DashboardHome> {
   const currentYear = parisParts(now).year;
   const year = collectionYear ?? currentYear;
 

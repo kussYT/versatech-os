@@ -16,6 +16,7 @@ export type ActionResult = {
     proposeFollowUp?: boolean;
     offerProject?: boolean;
     projectId?: string;
+    noteId?: string;
     taskId?: string;
     milestoneId?: string;
     repositoryId?: string;

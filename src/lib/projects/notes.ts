@@ -14,8 +14,12 @@ const noteInput = z.object({
   body: z.string().trim().min(1, "Saisissez une note.").max(4000, "Limitez la note à 4 000 caractères."),
 });
 
-export async function createProjectNote(actor: SessionUser, input: { projectId: string; body: string }) {
-  if (!actor.id) {
+export async function createProjectNote(
+  actor: SessionUser | null,
+  input: { projectId: string; body: string; integrationId?: string },
+) {
+  const integrationId = input.integrationId?.trim() || null;
+  if (!integrationId && !actor?.id) {
     return serviceFail("AUTH_REQUIRED", "Authentification requise.");
   }
   const parsed = noteInput.safeParse(input);
@@ -28,11 +32,29 @@ export async function createProjectNote(actor: SessionUser, input: { projectId: 
   if (!project) {
     return serviceFail("NOT_FOUND", "Projet introuvable.");
   }
-  await prisma.projectNote.create({
-    data: { projectId, body, authorId: actor.id },
-    select: { id: true },
+  const note = await prisma.$transaction(async (tx) => {
+    const created = await tx.projectNote.create({
+      data: {
+        projectId,
+        body,
+        authorId: integrationId ? null : actor!.id,
+        integrationId,
+      },
+      select: { id: true },
+    });
+    await tx.activityLog.create({
+      data: {
+        actorId: integrationId ? null : actor!.id,
+        integrationId,
+        entityType: "ProjectNote",
+        entityId: created.id,
+        action: "project.note_added",
+        metadata: { projectId },
+      },
+    });
+    return created;
   });
-  return serviceOk({ projectId });
+  return serviceOk({ projectId, noteId: note.id });
 }
 
 /** Caller must authenticate. */
@@ -40,7 +62,19 @@ export async function loadProjectNotes(projectId: string) {
   const notes = await prisma.projectNote.findMany({
     where: { projectId },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    select: { id: true, body: true, createdAt: true, author: { select: { name: true } } },
+    select: {
+      id: true,
+      body: true,
+      createdAt: true,
+      author: { select: { name: true } },
+      integration: { select: { name: true } },
+    },
   });
-  return notes.map((note) => ({ ...note, createdAt: note.createdAt.toISOString() }));
+  return notes.map((note) => ({
+    id: note.id,
+    body: note.body,
+    createdAt: note.createdAt.toISOString(),
+    author: note.author,
+    integrationName: note.integration?.name ?? null,
+  }));
 }

@@ -1,0 +1,44 @@
+# ADR-015 — Jeton d'accès pour `/api/v1`
+
+Statut : accepté pour le pilote Codex sur données fictives.
+
+## Décision
+
+Le contrat `/api/v1` accepte deux identités, jamais mélangées sur un même appel :
+
+- le cookie `vt_os_session` (ADR-013) pour un utilisateur `ADMIN` ou `MEMBER` du navigateur ;
+- un jeton Bearer opaque pour une intégration externe.
+
+Le jeton est `vos_` suivi de 32 octets aléatoires en base64url. PostgreSQL ne stocke que `tokenHash`, l'empreinte SHA-256 du secret complet. Le secret n'est pas réversible et n'est pas écrit dans `ActivityLog`, les logs applicatifs, ni la documentation. Il est remis une seule fois à l'administrateur qui l'émet.
+
+Chaque jeton a une date d'expiration obligatoire, au plus 90 jours, et peut être révoqué. Son périmètre est explicite : un sous-ensemble de `projects.search`, `tasks.create`, `notes.create`, `today.read`, et une liste de projets. Une liste vide n'autorise aucun projet. Il n'existe pas de jeton « tous les projets ».
+
+Si l'en-tête `Authorization` est présent, il est le seul moyen d'authentification de l'appel. Un jeton inconnu, mal formé, expiré ou révoqué répond **401**. Le cookie n'est pas consulté dans ce cas.
+
+## Droits
+
+L'application des droits se fait dans les services, pas dans le client.
+
+- La recherche ne renvoie que les projets de la liste.
+- Une tâche ou une note vise le projet de l'URL. S'il n'est pas dans la liste, **403**, sans indiquer s'il existe.
+- S'il est dans la liste mais absent de la base, **404**.
+- « Aujourd'hui » est disponible pour le jeton. Le jour civil reste `Europe/Paris`. Les projets actifs, leur prochaine action et le compteur de rendez-vous ne comptent que les projets autorisés. Un rendez-vous sans `projectId` est hors périmètre et ne compte pas. Une visite terrain n'est pas un événement `MEETING` : elle reste hors compteur, comme pour l'accueil.
+
+Un utilisateur du navigateur n'est pas limité par projet : le schéma n'a toujours pas d'ACL par utilisateur.
+
+## Journal
+
+`ActivityLog.integrationId` identifie l'intégration. `actorId` reste vide pour ces écritures. La tâche créée n'a pas d'assigné utilisateur. La note a `integrationId` et pas d'`authorId`. L'émission et la révocation sont journalisées par l'administrateur, avec le nombre d'opérations et de projets, jamais le secret ni son empreinte.
+
+L'idempotence VOS-03 est inchangée pour un utilisateur. Pour une intégration, la clé est propre à cette intégration : le même `requestId` ne rejoue pas la tâche d'un autre acteur.
+
+## Administration
+
+Seul un `ADMIN` émet ou révoque.
+
+- Actions serveur `issueApiAccessToken` et `revokeApiAccessToken`, après `requireActor()`.
+- Scripts locaux `npm run db:issue-api-token` et `npm run db:revoke-api-token`. Ils refusent `NODE_ENV=production` et toute base dont le nom ne finit pas par `_test`. Le secret sort une fois sur la sortie standard. La révocation prend l'identifiant de ligne `API_TOKEN_ID`, pas le secret.
+
+## Hors de ce pilote
+
+Pas de connexion Codex, pas de widget, pas d'OAuth, pas de clé d'API distincte du jeton. `/api/ai` reste sur la redirection de connexion.

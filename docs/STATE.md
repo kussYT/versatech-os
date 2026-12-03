@@ -1,6 +1,33 @@
-# État du sprint VersaTech OS — VOS-04, 3 décembre 2026
+# État du sprint VersaTech OS — 3 décembre 2026
 
-## État
+## Navigation mobile
+
+Fusionnée sur `main` par la pull request #14, commit de fusion `ae5eafd`. Chromium headless avait validé `4b47b6d` (320, 390, 430 et 1280 px) et `npm test` y passait **554/554**. Le correctif `91f4f64` remplace le libellé « Nouveau » par un + à droite ; les 3 tests de mise en page passent, et le menu a été ouvert dans le navigateur de l’IDE. Safari iPhone n’a pas été testé. Aucun workflow GitHub ni protection de branche. Pas de déploiement.
+
+## API VOS v1 — pilote local, non publié
+
+Branche `feat/vos-api-v1`, HEAD `ae5eafd` plus le diff non commité. `main` est intégré. Aucun push, aucune pull request, aucun déploiement.
+
+ADR-015 ajoute un jeton Bearer opaque pour `/api/v1`. Seule l’empreinte SHA-256 est stockée. Le jeton expire en 90 jours maximum, se révoque, et porte une liste explicite d’opérations et de projets. Le cookie `vt_os_session` reste valable. Un Bearer invalide refuse l’appel même si le cookie est bon.
+
+Les quatre routes appliquent ce périmètre. La recherche filtre les projets. La tâche et la note vérifient le projet de l’URL (403 hors liste, 404 s’il est autorisé mais absent). « Aujourd’hui » reste disponible : projets actifs, prochaine action et compteur de rendez-vous sont limités aux projets du jeton. Un rendez-vous sans projet ne compte pas. Une visite terrain ne compte pas. Les écritures ont `ActivityLog.integrationId` et pas d’`actorId`.
+
+Émission et révocation : un `ADMIN`, via `issueApiAccessToken` / `revokeApiAccessToken`, ou `npm run db:issue-api-token` et `npm run db:revoke-api-token` (base `*_test` seulement). Le secret n’est pas dans Git.
+
+### Vérifications du 3 décembre
+
+Base fictive `vos_api_v1_test` uniquement. Migration `20261203223000_api_access_token` appliquée là, et nulle part ailleurs.
+
+| Contrôle | Résultat |
+| --- | --- |
+| Typecheck | passe |
+| Lint | passe |
+| Suite | `npm test` **567/567** |
+| HTTP `127.0.0.1:3102` | le script `scripts/vos-api-http-pilot.ts` passe |
+
+HTTP constaté : 401 sans jeton, jeton inconnu, mal formé, expiré, révoqué, et Bearer invalide accompagné d’un cookie. 403 opération absente et projet hors périmètre. Le jeton autorisé cherche un seul projet, crée une tâche, la rejoue (une ligne, un journal), reçoit 409 si le contenu change, ajoute une note isolée, et lit Aujourd’hui le 3 décembre 2026 avec 1 rendez-vous et le seul projet autorisé. Le cookie sans Bearer voit les deux projets fictifs.
+
+## VOS-04
 
 - La branche `sprint/vos-04` part de `bc41f64` (`sprint/vos-01-03`), elle-même au-dessus de `refactor/v23-baseline`. VOS-01 à VOS-03 restent sur `sprint/vos-01-03`.
 - **VOS-04 est vérifié sur données fictives.** L’accueil retient une prochaine tâche ouverte par projet. Une tâche déjà affichée ne revient pas dans le calendrier. Seuls les événements `MEETING` comptent comme rendez-vous.
