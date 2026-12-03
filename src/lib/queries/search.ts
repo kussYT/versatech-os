@@ -19,6 +19,7 @@ import {
 } from "@/lib/crm/search";
 import { COMPANY_LIFECYCLE_LABELS, OPPORTUNITY_STAGE_LABELS, QUOTE_STATUS_LABELS } from "@/lib/crm/constants";
 import { prisma } from "@/lib/db/prisma";
+import { loadMatchingProjects } from "./project-search";
 
 function contains(term: string) {
   return { contains: term, mode: "insensitive" as const };
@@ -148,19 +149,7 @@ export async function loadSearchWorkspace(rawQuery: string): Promise<SearchResul
         company: { select: { id: true, name: true } },
       },
     }),
-    prisma.project.findMany({
-      where: {
-        OR: [{ name: contains(query) }, { description: contains(query) }],
-      },
-      take,
-      orderBy: { name: "asc" },
-      select: {
-        id: true,
-        name: true,
-        status: true,
-        company: { select: { name: true } },
-      },
-    }),
+    loadMatchingProjects(query, { includeDescription: true }),
     prisma.opportunity.findMany({
       where: {
         OR: needles.flatMap((term) => [

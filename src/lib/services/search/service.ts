@@ -2,7 +2,11 @@ import "server-only";
 
 import type { SessionUser } from "@/lib/auth/types";
 import type { SearchResults } from "@/lib/crm/search";
-import { loadSearchWorkspace } from "@/lib/queries/search";
+import {
+  loadMatchingProjects,
+  type ProjectSearchHit,
+  type ProjectSearchStore,
+} from "@/lib/queries/project-search";
 
 export type SearchWorkspaceInput = {
   actor: SessionUser;
@@ -22,9 +26,35 @@ export async function searchWorkspace({
     throw new Error("Acteur requis.");
   }
 
+  const { loadSearchWorkspace } = await import("@/lib/queries/search");
   return loadSearchWorkspace(query);
+}
+
+export type ProjectSearchResult =
+  | { status: "none"; projects: [] }
+  | { status: "unique"; projects: [ProjectSearchHit] }
+  | { status: "ambiguous"; projects: ProjectSearchHit[] };
+
+/** Read-only lookup for a workflow that needs the user to confirm a project. */
+export async function searchProjects(
+  { actor, query }: SearchWorkspaceInput,
+  { store }: { store?: ProjectSearchStore } = {},
+): Promise<ProjectSearchResult> {
+  if (!actor.id) {
+    throw new Error("Acteur requis.");
+  }
+
+  const projects = await loadMatchingProjects(query, { store });
+  if (projects.length === 0) {
+    return { status: "none", projects: [] };
+  }
+  if (projects.length === 1) {
+    return { status: "unique", projects: [projects[0]] };
+  }
+  return { status: "ambiguous", projects };
 }
 
 export const SearchService = {
   searchWorkspace,
+  searchProjects,
 };
