@@ -1,0 +1,185 @@
+import "server-only";
+
+import type { SessionUser } from "@/lib/auth/types";
+import { prisma } from "@/lib/db/prisma";
+import { serviceFail, serviceOk, type ServiceResult } from "@/lib/services/_shared/result";
+import { VOS_OPERATIONS, type ApiGrant, type VosOperation } from "./access";
+import { generateApiToken, hashApiToken } from "./token-format";
+
+const MAX_LIFETIME_MS = 90 * 24 * 60 * 60 * 1000;
+const MAX_PROJECTS = 50;
+
+export type IssuedApiToken = {
+  integrationId: string;
+  tokenId: string;
+  expiresAt: string;
+  /** Secret en clair, remis une seule fois à l'appelant. Ne pas le journaliser. */
+  token: string;
+};
+
+function isOperation(value: string): value is VosOperation {
+  return (VOS_OPERATIONS as readonly string[]).includes(value);
+}
+
+function cleanList(values: readonly string[]): string[] {
+  return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
+}
+
+export async function issueApiToken(input: {
+  admin: SessionUser;
+  integrationName: string;
+  label: string;
+  expiresAt: Date;
+  operations: readonly string[];
+  projectIds: readonly string[];
+}): Promise<ServiceResult<IssuedApiToken>> {
+  if (input.admin.role !== "ADMIN" || !input.admin.id) {
+    return serviceFail("FORBIDDEN", "Seul un administrateur peut émettre un jeton.");
+  }
+
+  const name = input.integrationName.trim();
+  const label = input.label.trim();
+  if (!name || name.length > 80 || !label || label.length > 80) {
+    return serviceFail("VALIDATION", "Indiquez un nom d'intégration et un libellé.");
+  }
+
+  const lifetime = input.expiresAt.getTime() - Date.now();
+  if (!Number.isFinite(lifetime) || lifetime <= 0 || lifetime > MAX_LIFETIME_MS) {
+    return serviceFail("VALIDATION", "Le jeton doit expirer dans les 90 jours.");
+  }
+
+  const operations = cleanList(input.operations);
+  if (operations.length === 0 || operations.some((operation) => !isOperation(operation))) {
+    return serviceFail("VALIDATION", "Choisissez des opérations du contrat.");
+  }
+
+  const projectIds = cleanList(input.projectIds);
+  if (projectIds.length > MAX_PROJECTS) {
+    return serviceFail("VALIDATION", "Limitez le périmètre à 50 projets.");
+  }
+  if (projectIds.length > 0) {
+    const found = await prisma.project.findMany({
+      where: { id: { in: projectIds } },
+      select: { id: true },
+    });
+    if (found.length !== projectIds.length) {
+      return serviceFail("VALIDATION", "Un projet du périmètre est introuvable.");
+    }
+  }
+
+  const token = generateApiToken();
+  const tokenHash = hashApiToken(token);
+
+  const created = await prisma.$transaction(async (tx) => {
+    const integration = await tx.apiIntegration.create({
+      data: { name },
+      select: { id: true },
+    });
+    const row = await tx.apiAccessToken.create({
+      data: {
+        integrationId: integration.id,
+        tokenHash,
+        label,
+        expiresAt: input.expiresAt,
+        operations: { create: operations.map((operation) => ({ operation })) },
+        projects: { create: projectIds.map((projectId) => ({ projectId })) },
+      },
+      select: { id: true, expiresAt: true },
+    });
+    await tx.activityLog.create({
+      data: {
+        actorId: input.admin.id,
+        integrationId: integration.id,
+        entityType: "ApiAccessToken",
+        entityId: row.id,
+        action: "api_token.issued",
+        metadata: {
+          operationCount: operations.length,
+          projectCount: projectIds.length,
+        },
+      },
+    });
+    return { integrationId: integration.id, tokenId: row.id, expiresAt: row.expiresAt };
+  });
+
+  return serviceOk({
+    integrationId: created.integrationId,
+    tokenId: created.tokenId,
+    expiresAt: created.expiresAt.toISOString(),
+    token,
+  });
+}
+
+export async function revokeApiToken(input: {
+  admin: SessionUser;
+  tokenId: string;
+}): Promise<ServiceResult<{ tokenId: string; revoked: boolean }>> {
+  if (input.admin.role !== "ADMIN" || !input.admin.id) {
+    return serviceFail("FORBIDDEN", "Seul un administrateur peut révoquer un jeton.");
+  }
+  const tokenId = input.tokenId.trim();
+  const row = await prisma.apiAccessToken.findUnique({
+    where: { id: tokenId },
+    select: { id: true, integrationId: true, revokedAt: true },
+  });
+  if (!row) {
+    return serviceFail("NOT_FOUND", "Jeton introuvable.");
+  }
+  if (row.revokedAt) {
+    return serviceOk({ tokenId: row.id, revoked: true });
+  }
+  await prisma.$transaction(async (tx) => {
+    await tx.apiAccessToken.update({
+      where: { id: row.id },
+      data: { revokedAt: new Date() },
+    });
+    await tx.activityLog.create({
+      data: {
+        actorId: input.admin.id,
+        integrationId: row.integrationId,
+        entityType: "ApiAccessToken",
+        entityId: row.id,
+        action: "api_token.revoked",
+        metadata: { integrationId: row.integrationId },
+      },
+    });
+  });
+  return serviceOk({ tokenId: row.id, revoked: true });
+}
+
+export async function authenticateApiToken(
+  token: string,
+  now = new Date(),
+): Promise<{ ok: true; grant: ApiGrant } | { ok: false; reason: "invalid" | "expired" | "revoked" }> {
+  const row = await prisma.apiAccessToken.findUnique({
+    where: { tokenHash: hashApiToken(token) },
+    select: {
+      id: true,
+      integrationId: true,
+      expiresAt: true,
+      revokedAt: true,
+      integration: { select: { disabledAt: true } },
+      operations: { select: { operation: true } },
+      projects: { select: { projectId: true } },
+    },
+  });
+  if (!row || row.integration.disabledAt) {
+    return { ok: false, reason: "invalid" };
+  }
+  if (row.revokedAt) {
+    return { ok: false, reason: "revoked" };
+  }
+  if (row.expiresAt.getTime() <= now.getTime()) {
+    return { ok: false, reason: "expired" };
+  }
+  const operations = row.operations.map((item) => item.operation).filter(isOperation);
+  return {
+    ok: true,
+    grant: {
+      integrationId: row.integrationId,
+      tokenId: row.id,
+      operations,
+      projectIds: row.projects.map((item) => item.projectId),
+    },
+  };
+}

@@ -30,7 +30,7 @@ export function ProjectNotes({ projectId, notes }: { projectId: string; notes: P
           {notes.map((note) => (
             <li key={note.id}>
               <p className="whitespace-pre-wrap break-words text-body text-foreground">{note.body}</p>
-              <p className="text-meta text-muted">{note.author.name} · {formatDateTime(note.createdAt)}</p>
+              <p className="text-meta text-muted">{note.author?.name ?? note.integrationName ?? "Intégration"} · {formatDateTime(note.createdAt)}</p>
             </li>
           ))}
         </ul>

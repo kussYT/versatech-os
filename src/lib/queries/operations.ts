@@ -1,6 +1,5 @@
 import "server-only";
 
-import { requireAuthenticatedUser } from "@/lib/auth/dal";
 import { OPEN_OPPORTUNITY_STAGES, PROSPECT_LIFECYCLES } from "@/lib/crm/constants";
 import {
   buildOperationsDashboard,
@@ -22,8 +21,8 @@ function money(value: { toString(): string } | null | undefined) {
   return value ? value.toString() : ZERO_MONEY;
 }
 
+/** Caller must authenticate. */
 export async function loadOperationsDashboard(now = new Date()): Promise<OperationsDashboard> {
-  await requireAuthenticatedUser();
   const parts = parisParts(now);
   const recent = addCivilDays(parts.year, parts.month, parts.day, -14);
 

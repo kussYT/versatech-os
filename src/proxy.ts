@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getAuthSecret, LOGIN_PATH, SESSION_COOKIE_NAME } from "@/lib/auth/config";
-import { isLoginPath, isPublicPath, safeRedirectPath } from "@/lib/auth/paths";
+import { anonymousVosApiShouldReject, isLoginPath, safeRedirectPath, unauthenticatedEntry } from "@/lib/auth/paths";
+import { VOS_AUTH_REQUIRED_BODY } from "@/lib/vos-api/http";
 import { verifySessionToken } from "@/lib/auth/token";
 import {
   PATHNAME_HEADER,
@@ -29,12 +30,20 @@ export async function proxy(request: NextRequest) {
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", contentSecurityPolicy(nonce));
 
-  if (!authenticated && !isPublicPath(pathname)) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = LOGIN_PATH;
-    loginUrl.search = "";
-    loginUrl.searchParams.set("from", pathname);
-    return withSecurityHeaders(NextResponse.redirect(loginUrl), nonce);
+  if (!authenticated) {
+    if (anonymousVosApiShouldReject(pathname, request.headers.get("authorization"))) {
+      return withSecurityHeaders(
+        NextResponse.json(VOS_AUTH_REQUIRED_BODY, { status: 401 }),
+        nonce,
+      );
+    }
+    if (unauthenticatedEntry(pathname) === "login") {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = LOGIN_PATH;
+      loginUrl.search = "";
+      loginUrl.searchParams.set("from", pathname);
+      return withSecurityHeaders(NextResponse.redirect(loginUrl), nonce);
+    }
   }
 
   if (authenticated && isLoginPath(pathname)) {

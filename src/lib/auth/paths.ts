@@ -14,6 +14,33 @@ export function isPublicPath(pathname: string) {
   return isLoginPath(pathname) || isHealthPath(pathname);
 }
 
+/** Versioned VOS HTTP contract. Not public: callers still need a valid session. */
+export function isVosApiPath(pathname: string) {
+  return pathname === "/api/v1" || pathname.startsWith("/api/v1/");
+}
+
+export type UnauthenticatedEntry = "allow" | "vos-api" | "login";
+
+/**
+ * What an anonymous request receives.
+ * `/api/v1` stays out of `isPublicPath` and answers 401 JSON instead of the login page,
+ * unless the caller presents an Authorization header. The route then accepts or refuses the token.
+ * `/api/ai` stays on the login gate and is never public.
+ */
+export function anonymousVosApiShouldReject(pathname: string, authorizationHeader: string | null) {
+  return unauthenticatedEntry(pathname) === "vos-api" && authorizationHeader === null;
+}
+
+export function unauthenticatedEntry(pathname: string): UnauthenticatedEntry {
+  if (isPublicPath(pathname)) {
+    return "allow";
+  }
+  if (isVosApiPath(pathname)) {
+    return "vos-api";
+  }
+  return "login";
+}
+
 export function safeRedirectPath(value: string | null | undefined) {
   if (!value) {
     return DEFAULT_AFTER_LOGIN_PATH;

@@ -96,5 +96,9 @@ Conséquences :
 - inférence par défaut : Ollama local (loopback `/v1` via `OpenAICompatibleConfig` Mastra), sans clé API, sans fallback payant automatique.
 Statut : accepté (architecture figée) — **surface produit retirée en V2.3** (pas de `/api/ai`, panel, ni Ollama câblé). Ne pas réintroduire sans phase explicite.
 
+ADR-015 — JETON D'ACCÈS POUR LE CONTRAT /api/v1
+Décision : un client externe s'authentifie avec un jeton Bearer opaque, révocable et expirant (90 jours maximum). Le serveur ne conserve que l'empreinte SHA-256. Le périmètre est une liste explicite d'opérations et de projets. La session cookie du navigateur reste inchangée. Un Bearer invalide refuse l'appel, sans repli sur le cookie. Les écritures sont attribuées à l'intégration dans `ActivityLog`, pas à un utilisateur. Détail : `docs/ADR-015-API-ACCESS-TOKEN.md`.
+Statut : accepté pour le pilote local.
+
 AJOUT D'ADR
 Créer un ADR lorsqu'une décision est coûteuse à inverser : auth, hébergement, stockage, architecture d'intégration, permissions, etc.

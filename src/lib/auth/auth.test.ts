@@ -3,7 +3,15 @@ import { describe, test } from "node:test";
 import { SignJWT } from "jose";
 import { SESSION_TTL_SECONDS } from "./config";
 import { AUTH_REQUIRED_RESULT, actorOrUnauthorized } from "./guard";
-import { isHealthPath, isLoginPath, isPublicPath, safeRedirectPath } from "./paths";
+import {
+  anonymousVosApiShouldReject,
+  isHealthPath,
+  isLoginPath,
+  isPublicPath,
+  isVosApiPath,
+  safeRedirectPath,
+  unauthenticatedEntry,
+} from "./paths";
 import { hashPassword, verifyPassword } from "./password";
 import {
   consumeLoginAttempt,
@@ -109,6 +117,25 @@ describe("public paths and redirects", () => {
     assert.equal(isPublicPath("/api/ai"), false);
     assert.equal(isPublicPath("/api/ai/chat"), false);
     assert.equal(isPublicPath("/api/ai/actions/confirm"), false);
+    assert.equal(isPublicPath("/api/v1"), false);
+    assert.equal(isPublicPath("/api/v1/today"), false);
+    assert.equal(isPublicPath("/api/v1/projects/search"), false);
+    assert.equal(isVosApiPath("/api/v1"), true);
+    assert.equal(isVosApiPath("/api/v1/today"), true);
+    assert.equal(isVosApiPath("/api/v1/projects/proj/tasks"), true);
+    assert.equal(isVosApiPath("/api/v10"), false);
+    assert.equal(isVosApiPath("/api/ai"), false);
+    assert.equal(unauthenticatedEntry("/api/health"), "allow");
+    assert.equal(unauthenticatedEntry("/connexion"), "allow");
+    assert.equal(unauthenticatedEntry("/api/v1/today"), "vos-api");
+    assert.equal(unauthenticatedEntry("/api/v1/projects/search"), "vos-api");
+    assert.equal(unauthenticatedEntry("/"), "login");
+    assert.equal(unauthenticatedEntry("/api/ai"), "login");
+    assert.equal(unauthenticatedEntry("/api/ai/chat"), "login");
+    assert.equal(anonymousVosApiShouldReject("/api/v1/today", null), true);
+    assert.equal(anonymousVosApiShouldReject("/api/v1/today", "Bearer vos_example"), false);
+    assert.equal(anonymousVosApiShouldReject("/", null), false);
+    assert.equal(anonymousVosApiShouldReject("/api/ai", "Bearer vos_example"), false);
   });
 
   test("blocks open redirects", () => {

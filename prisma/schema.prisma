@@ -395,22 +395,27 @@ model Project {
   payments             Payment[]
   maintenanceContracts MaintenanceContract[]
   journeyCursors       JourneyCursor[]
+  apiTokenProjects     ApiTokenProject[]
 
   @@index([status])
   @@index([dueDate])
 }
 
 model ProjectNote {
-  id         String   @id @default(cuid())
-  projectId  String
-  authorId   String
-  body       String
-  createdAt  DateTime @default(now())
+  id            String   @id @default(cuid())
+  projectId     String
+  /// Utilisateur, ou intégration : exactement un des deux.
+  authorId      String?
+  integrationId String?
+  body          String
+  createdAt     DateTime @default(now())
 
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  author  User    @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  project     Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author      User?           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  integration ApiIntegration? @relation(fields: [integrationId], references: [id], onDelete: Restrict)
 
   @@index([projectId, createdAt, id])
+  @@index([integrationId])
 }
 
 model Task {
@@ -424,14 +429,15 @@ model Task {
   companyId      String?
   opportunityId  String?
   projectId      String?
-  assignedToId   String
+  /// Null quand l'auteur est une intégration API, pas un utilisateur.
+  assignedToId   String?
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
 
   company      Company?      @relation(fields: [companyId], references: [id], onDelete: Restrict)
   opportunity  Opportunity?  @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
   project      Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  assignedTo   User          @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: Restrict)
+  assignedTo   User?         @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: Restrict)
   calendarEvents CalendarEvent[]
 
   @@index([dueAt])
@@ -580,17 +586,72 @@ model MaintenanceContract {
 }
 
 model ActivityLog {
-  id         String   @id @default(cuid())
-  actorId    String?
-  entityType String
-  entityId   String
-  action     String
-  metadata   Json?
-  createdAt  DateTime @default(now())
+  id            String   @id @default(cuid())
+  actorId       String?
+  /// Intégration API lorsque l'écriture ne vient pas d'un utilisateur.
+  integrationId String?
+  entityType    String
+  entityId      String
+  action        String
+  metadata      Json?
+  createdAt     DateTime @default(now())
 
-  actor User? @relation("ActivityLogActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actor       User?           @relation("ActivityLogActor", fields: [actorId], references: [id], onDelete: SetNull)
+  integration ApiIntegration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
 
   @@index([entityType, entityId])
+  @@index([integrationId])
+}
+
+/// Client externe du contrat `/api/v1`. Ce n'est pas un utilisateur.
+model ApiIntegration {
+  id          String    @id @default(cuid())
+  name        String
+  createdAt   DateTime  @default(now())
+  disabledAt  DateTime?
+
+  tokens       ApiAccessToken[]
+  activityLogs ActivityLog[]
+  notes        ProjectNote[]
+
+  @@index([createdAt])
+}
+
+/// Jeton opaque. `tokenHash` est l'empreinte SHA-256 du secret, jamais le secret.
+model ApiAccessToken {
+  id            String    @id @default(cuid())
+  integrationId String
+  tokenHash     String    @unique
+  label         String
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  integration ApiIntegration      @relation(fields: [integrationId], references: [id], onDelete: Restrict)
+  operations  ApiTokenOperation[]
+  projects    ApiTokenProject[]
+
+  @@index([integrationId])
+  @@index([expiresAt])
+}
+
+model ApiTokenOperation {
+  tokenId   String
+  operation String
+
+  token ApiAccessToken @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+
+  @@id([tokenId, operation])
+}
+
+model ApiTokenProject {
+  tokenId   String
+  projectId String
+
+  token   ApiAccessToken @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  project Project        @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@id([tokenId, projectId])
 }
 
 /// Curseur de parcours pour une prestation. `contextKey` identifie le contexte :
