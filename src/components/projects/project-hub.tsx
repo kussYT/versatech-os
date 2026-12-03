@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { CreateMilestoneDialog } from "@/components/projects/create-milestone-dialog";
 import { CreateTaskDialog } from "@/components/projects/create-task-dialog";
+import { ProjectNotes } from "@/components/projects/project-notes";
 import { MilestoneStatusActions } from "@/components/projects/milestone-status-actions";
 import { DocumentSection } from "@/components/documents/document-section";
 import { FinanceSection } from "@/components/finances/finance-section";
@@ -179,6 +180,8 @@ export function ProjectHub({ project, github, paymentOptions }: ProjectHubProps)
           </ul>
         )}
       </Card>
+
+      <ProjectNotes key={project.id} projectId={project.id} notes={project.notes} />
 
       <ProjectGithubSection projectId={project.id} github={github} />
 
