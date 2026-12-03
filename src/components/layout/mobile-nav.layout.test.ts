@@ -27,9 +27,14 @@ describe("navigation mobile", () => {
     assert.match(sidebar, /lg:flex/);
   });
 
-  test("garde Nouveau visible et des noms accessibles pour les icônes", () => {
-    assert.match(create, />Nouveau</);
+  test("laisse un + à droite et des noms accessibles pour les icônes", () => {
+    assert.doesNotMatch(create, />Nouveau</);
+    assert.match(create, /<Plus /);
     assert.match(create, /aria-label="Créer"/);
+    assert.match(
+      topbar,
+      /<GlobalSearch \/>[\s\S]*<NotificationsMenu[\s\S]*<UserMenu[\s\S]*<QuickCreateMenu \/>/,
+    );
     assert.match(search, /aria-label="Recherche globale"/);
     assert.match(search, /max-sm:size-9/);
     assert.match(search, /sm:flex-1/);

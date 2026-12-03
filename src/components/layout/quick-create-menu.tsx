@@ -5,7 +5,6 @@ import {
   Building2,
   CalendarPlus,
   CheckSquare,
-  ChevronDown,
   FolderKanban,
   Kanban,
   Plus,
@@ -59,8 +58,8 @@ export function QuickCreateMenu({ className }: QuickCreateMenuProps) {
       <button
         type="button"
         className={cn(
-          buttonVariants({ variant: "primary", shape: "pill" }),
-          "h-10 gap-1.5 px-3.5 sm:px-4 shadow-[0_4px_14px_rgb(0_122_255/0.28)]",
+          buttonVariants({ variant: "primary", size: "icon", shape: "pill" }),
+          "shadow-[0_4px_14px_rgb(0_122_255/0.28)]",
         )}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -68,8 +67,6 @@ export function QuickCreateMenu({ className }: QuickCreateMenuProps) {
         onClick={toggle}
       >
         <Plus className="size-4" aria-hidden="true" strokeWidth={2.25} />
-        <span className="text-body font-semibold">Nouveau</span>
-        <ChevronDown className="hidden size-3.5 opacity-90 sm:block" aria-hidden="true" />
       </button>
       {open ? (
         <div
