@@ -45,6 +45,15 @@ MONITORING
 - santé BDD ;
 - synchronisations échouées.
 
+MONITORING DES SITES CLIENTS (VTOS-14)
+Worker asynchrone, hors rendu SSR : `npm run monitoring:websites` (tsx, lit `DATABASE_URL`).
+- Planifier toutes les 10 à 15 min (cron / timer systemd / tâche planifiée) ; une exécution = au plus `MONITORING_MAX_SITES` sites (défaut 50), `MONITORING_CONCURRENCY` en parallèle (défaut 4), `MONITORING_MAX_RUN_SECONDS` (défaut 240) ; un site déjà contrôlé depuis moins de `MONITORING_MIN_INTERVAL_MINUTES` (défaut 10) est ignoré.
+- Cibles : sites « En ligne » et « En maintenance » ayant une URL (statut = `buildWebsiteStatus`).
+- Contrôle : GET sans corps lu, délai global 8 s, 3 redirections max, un seul retry si DOWN. UP = réponse < 500 ; DOWN = 5xx, timeout, DNS inexistant, connexion refusée.
+- Anti-SSRF : http(s) uniquement, ports 80/443, pas d'identifiants dans l'URL, hôtes internes et adresses privées/loopback/link-local/métadonnées refusés (URL, résolution DNS et chaque redirection), connexion épinglée sur l'adresse validée. URL refusée = `UNKNOWN` (`blocked_url`), jamais d'incident.
+- Alertes : DOWN, et SSL invalide/expiré/expirant sous 14 jours civils (Europe/Paris), sur `/sites` et `/`. Incidents dans `WebsiteIncident`, journal `ActivityLog` (`website.incident_opened|resolved`, acteur système).
+- Tables `WebsiteCheck` / `WebsiteIncident` : additives, sans purge automatique (prévoir une rétention si le volume le justifie). La migration doit être appliquée avant le premier lancement ; sans elle les pages dégradent en « Non vérifié » sans erreur.
+
 MAINTENANCE
 Mettre dépendances à jour régulièrement, sans auto-upgrade aveugle.
 Changelog pour évolutions significatives.

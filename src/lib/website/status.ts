@@ -1,7 +1,8 @@
 /**
- * Website Status V1 — état métier interne du site géré par VersaTech.
+ * Website Status — état métier interne du site géré par VersaTech.
  *
- * Aucun monitoring HTTP, ping, uptime, cron, ni fetch périodique.
+ * Aucun fetch ici : le statut métier est pur. Le monitoring HTTP/SSL (VTOS-14) est écrit par un
+ * worker asynchrone hors rendu ; ce module reçoit seulement son dernier résultat (`monitoring`).
  * Statut dérivé (ViewModel) : pas d'enum Prisma.
  *
  * Sources V1 :
@@ -12,9 +13,7 @@
  *   (startDate = début projet, dueDate = deadline — ne pas les réutiliser)
  * - Maintenance = MaintenanceContract + hasMaintenanceStarted (Europe/Paris)
  *
- * V2 (types / commentaires uniquement, non implémenté) :
- * - HTTP status, disponibilité, SSL, temps de réponse, last check, incidents
- * - sélecteur explicite du projet site (Company.websiteProjectId)
+ * Monitoring : voir `src/lib/website/monitoring/`.
  */
 
 import type { MaintenanceStatus, ProjectStatus } from "@/generated/prisma/client";
@@ -84,8 +83,8 @@ export type WebsiteProjectPickerV2 = {
 };
 
 /**
- * V2 monitoring — ne pas peupler en V1.
- * Interdit : HTTP, ping, cron, SSL live, temps de réponse, incidents.
+ * Dernier état de supervision d'un site (VTOS-14). Lu en base : jamais calculé pendant le rendu.
+ * `lastCheckedAt === null` : aucun contrôle n'a encore eu lieu (`availability: "UNKNOWN"`).
  */
 export type WebsiteMonitoringV2 = {
   httpStatus: number | null;
@@ -96,11 +95,27 @@ export type WebsiteMonitoringV2 = {
   lastCheckedAt: string | null;
   incidents: ReadonlyArray<{
     id: string;
+    kind: "DOWN" | "SSL";
     startedAt: string;
     resolvedAt: string | null;
     summary: string;
   }>;
+  /** DOWN et SSL < 14 j (ou invalide), dérivées du dernier contrôle. */
+  alerts: ReadonlyArray<{ kind: "down" | "ssl"; message: string }>;
 };
+
+export function unknownMonitoring(): WebsiteMonitoringV2 {
+  return {
+    httpStatus: null,
+    availability: "UNKNOWN",
+    sslValid: null,
+    sslExpiresAt: null,
+    responseTimeMs: null,
+    lastCheckedAt: null,
+    incidents: [],
+    alerts: [],
+  };
+}
 
 export type WebsiteUrlView = {
   href: string;
@@ -136,7 +151,7 @@ export type WebsiteStatusView = {
   project: WebsiteProjectView | null;
   goLive: WebsiteGoLiveView | null;
   maintenance: WebsiteMaintenanceView | null;
-  /** Toujours `null` en V1. Réservé au monitoring HTTP V2. */
+  /** `null` sans URL ; sinon dernier contrôle, ou `UNKNOWN` tant qu'aucun contrôle n'a eu lieu. */
   monitoring: WebsiteMonitoringV2 | null;
 };
 
@@ -145,6 +160,7 @@ export type BuildWebsiteStatusInput = {
   projects?: readonly WebsiteProjectInput[];
   contracts?: readonly WebsiteContractInput[];
   now?: Date;
+  monitoring?: WebsiteMonitoringV2 | null;
 } & WebsiteProjectPickerV2;
 
 function toIso(value: Date | string) {
@@ -292,7 +308,7 @@ export function buildWebsiteStatus(input: BuildWebsiteStatusInput): WebsiteStatu
       : null,
     goLive,
     maintenance: maintenance ? toMaintenanceView(maintenance, now) : null,
-    monitoring: null,
+    monitoring: url ? (input.monitoring ?? unknownMonitoring()) : null,
   };
 }
 

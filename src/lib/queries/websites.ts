@@ -2,7 +2,13 @@ import "server-only";
 
 import { requireAuthenticatedUser } from "@/lib/auth/dal";
 import { prisma } from "@/lib/db/prisma";
-import { buildWebsitePortfolio, type WebsitePortfolio } from "@/lib/website/portfolio";
+import { loadMonitoringByCompany } from "@/lib/website/monitoring/store";
+import { logServerError } from "@/lib/observability/log-error";
+import {
+  buildWebsitePortfolio,
+  type WebsiteMonitoringAlertRow,
+  type WebsitePortfolio,
+} from "@/lib/website/portfolio";
 
 /** Entreprises avec une URL ou au moins un projet : base de la vue « État des sites ». */
 export async function getWebsitePortfolio(now: Date = new Date()): Promise<WebsitePortfolio> {
@@ -44,6 +50,11 @@ export async function loadWebsitePortfolioData(now: Date = new Date()): Promise<
     },
   });
 
+  const monitoring = await loadMonitoringByCompany(
+    companies.map((company) => company.id),
+    now,
+  );
+
   return buildWebsitePortfolio(
     companies.map((company) => ({
       id: company.id,
@@ -51,6 +62,7 @@ export async function loadWebsitePortfolioData(now: Date = new Date()): Promise<
       website: company.website,
       websiteProjectId: company.websiteProjectId,
       projects: company.projects,
+      monitoring: monitoring.get(company.id) ?? null,
       contracts: company.maintenanceContracts.map((contract) => ({
         id: contract.id,
         status: contract.status,
@@ -61,4 +73,16 @@ export async function loadWebsitePortfolioData(now: Date = new Date()): Promise<
     })),
     now,
   );
+}
+
+/** Alertes DOWN / SSL pour l'accueil. Lecture base seule ; une erreur ne doit jamais casser « Aujourd'hui ». */
+export async function loadSiteMonitoringAlerts(
+  now: Date = new Date(),
+): Promise<WebsiteMonitoringAlertRow[]> {
+  try {
+    return (await loadWebsitePortfolioData(now)).monitoringAlerts;
+  } catch (error) {
+    logServerError("website-monitoring-home", error);
+    return [];
+  }
 }

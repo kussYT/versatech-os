@@ -298,6 +298,7 @@ describe("cockpit.read — alertes sites (VTOS-6)", () => {
       row("co_live_denied", "Live Refusé", "LIVE", "proj_denied"),
       row("co_maint", "En maintenance", "MAINTENANCE", "proj_allowed"),
     ],
+    monitoringAlerts: [],
     unresolved: [
       { companyId: "co_unres_allowed", companyName: "Sans statut A", href: "/entreprises/co_unres_allowed", url: null, project: { id: "proj_allowed", name: "P", status: "ARCHIVED", href: "/projets/proj_allowed", source: "archived" } },
       { companyId: "co_unres_orphan", companyName: "Sans statut B", href: "/entreprises/co_unres_orphan", url: null, project: null },
@@ -315,6 +316,7 @@ describe("cockpit.read — alertes sites (VTOS-6)", () => {
       goLiveAt: null,
       maintenance: null,
       selectedExplicitly: false,
+      monitoring: null,
     };
   }
 
