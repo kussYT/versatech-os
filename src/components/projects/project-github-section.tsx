@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useActionState, useState } from "react";
 import { GitBranch, Plus } from "lucide-react";
 import { unlinkGitHubRepository } from "@/actions/repositories";
+import { PullRequestList } from "@/components/github/pull-request-list";
 import { AssociateRepositoryDialog } from "@/components/projects/associate-repository-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -44,7 +45,7 @@ export function ProjectGithubSection({ projectId, github }: ProjectGithubSection
       {!github.configured ? (
         <p className="mt-4 rounded-xl border border-white/70 bg-white/50 px-4 py-3 text-meta text-muted">
           Définissez <span className="font-mono text-foreground">GITHUB_TOKEN</span> côté serveur
-          pour afficher la branche principale, les derniers commits et la dernière activité.
+          pour afficher la branche principale, les pull requests, les derniers commits et la dernière activité.
         </p>
       ) : null}
 
@@ -121,6 +122,12 @@ function RepositoryCard({ repository }: { repository: GitHubRepositorySnapshot }
           repoLabel={`${repository.owner}/${repository.name}`}
         />
       </div>
+
+      <PullRequestList
+        pullRequests={repository.pullRequests}
+        error={repository.pullRequestsError}
+        live={repository.live}
+      />
 
       <div className="mt-4 border-t border-border/60 pt-4">
         <h3 className="text-meta font-medium tracking-[0.08em] text-muted uppercase">

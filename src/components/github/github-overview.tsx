@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { GitBranch } from "lucide-react";
+import { PullRequestList } from "@/components/github/pull-request-list";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatDateTime } from "@/lib/crm/form-data";
@@ -18,7 +19,7 @@ export function GithubOverview({ overview }: GithubOverviewProps) {
           <EmptyState
             icon={GitBranch}
             title="GitHub n'est pas configuré"
-            description="Ajoutez GITHUB_TOKEN dans les variables d'environnement serveur pour charger la branche principale, les derniers commits et la dernière activité. Les associations déjà enregistrées restent visibles."
+            description="Ajoutez GITHUB_TOKEN dans les variables d'environnement serveur pour charger la branche principale, les pull requests, les derniers commits et la dernière activité. Les associations déjà enregistrées restent visibles."
           />
         </Card>
       ) : null}
@@ -91,6 +92,12 @@ function GithubOverviewCard({ item }: { item: GitHubOverviewItem }) {
           {item.errorMessage}
         </p>
       ) : null}
+
+      <PullRequestList
+        pullRequests={item.pullRequests}
+        error={item.pullRequestsError}
+        live={item.live}
+      />
 
       <div className="mt-4 border-t border-border/60 pt-4">
         <h3 className="text-meta font-medium tracking-[0.08em] text-muted uppercase">
