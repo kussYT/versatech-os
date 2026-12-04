@@ -61,10 +61,16 @@ function checkSegment(words) {
   }
 
   if (cmd === "gh") {
-    if (rest[0] === "pr" && rest[1] === "merge") return "le merge appartient à Marius";
+    if (rest[0] === "pr" && rest[1] === "merge") {
+      if (rest.includes("--disable-auto")) return null;
+      if (rest.includes("--admin")) return "gh pr merge --admin contourne les protections : interdit";
+      if (!rest.includes("--auto")) {
+        return "merge direct interdit : utiliser gh pr merge <N> --auto --merge (attend CI + reviews requises)";
+      }
+    }
     if (rest[0] === "repo" && rest[1] === "delete") return "suppression de dépôt interdite";
-    if (rest[0] === "api" && rest.some((a) => /\/(pulls\/\d+\/merge|merges)$/.test(a))) {
-      return "le merge appartient à Marius";
+    if (rest[0] === "api" && rest.some((a) => /\/(pulls\/\d+\/merge|merges)$/.test(a) || /mergePullRequest/.test(a))) {
+      return "merge via l'API interdit : utiliser gh pr merge <N> --auto --merge";
     }
   }
 

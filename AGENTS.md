@@ -11,8 +11,9 @@ Lire le ticket (Plane) et la spec, lire le code concerné (Graphify si dispo, si
 
 ## Règles dures
 
-- **Jamais de merge** (ni `gh pr merge`, ni push sur `main`). Le merge appartient à Marius.
-- **Aucune action prod ou destructive** : pas de `rm -rf`, `git push --force`, `prisma db push|migrate reset|migrate deploy`, seed/cleanup avec flag `ALLOW_*=true`, ni base non locale. Tests uniquement sur une base fictive `*_test`.
+- **Merge = auto-merge uniquement** : une fois la CI verte et les reviews requises obtenues, les agents peuvent lancer `gh pr merge <N> --auto --merge` (GitHub fusionne quand les protections de branche sont satisfaites). Interdits : `gh pr merge` sans `--auto`, `--admin`, l'API de merge directe (`gh api …/merge`, mutation GraphQL `mergePullRequest`), tout push sur `main`/`master`/`production`.
+- **Aucune action prod ou destructive** : pas de `rm -rf`, `git push --force`, suppression de branche distante ou de dépôt, `prisma db push|migrate reset|migrate deploy`, seed/cleanup avec flag `ALLOW_*=true`, ni base non locale. Tests uniquement sur une base fictive `*_test`.
+- **Pas de bot en contributeur** : aucun `Co-authored-by` d'agent ou de bot dans les commits, ni collaborateur / entrée `CONTRIBUTORS`.
 - **Aucun secret** : ne pas lire `.env*` (hors `.env.example`), ne pas afficher ni committer de secret. Ces règles sont appliquées par `.cursor/hooks.json`.
 - Données réelles (ALEX'CEPTION, prospects importés) : ne jamais inventer d'entreprise, montant, étape ou KPI.
 
@@ -24,6 +25,7 @@ Node + npm (`package-lock.json`). Pas de CI GitHub ni de formateur (Prettier) da
 - `npm run lint` — ESLint
 - `npm run typecheck` — `next typegen && tsc --noEmit`
 - `npm test` — `node:test` via `tsx`, **liste explicite de fichiers** dans `package.json` : tout nouveau `*.test.ts` doit y être ajouté
+- `npm run test:hooks` — tests des gardes shell/lecture de `.cursor/hooks/` (`node --test`, aussi lancé en CI) ; à relancer après toute modification de `guard-rules.mjs`
 - `npm run build`
 
 Avant d'ouvrir une PR : lint, typecheck et `npm test` verts, ou écart expliqué dans le corps de la PR.
