@@ -51,8 +51,7 @@ export function isCertificateError(code: string) {
   return (
     CERTIFICATE_ERROR_CODES.has(code) ||
     code.startsWith("CERT_") ||
-    code.startsWith("UNABLE_TO_") ||
-    code.startsWith("ERR_SSL_")
+    code.startsWith("UNABLE_TO_")
   );
 }
 

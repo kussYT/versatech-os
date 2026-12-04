@@ -184,7 +184,7 @@ describe("errorCodeFromNetworkError", () => {
     for (const code of ["CERT_HAS_EXPIRED", "DEPTH_ZERO_SELF_SIGNED_CERT", "ERR_TLS_CERT_ALTNAME_INVALID", "UNABLE_TO_VERIFY_LEAF_SIGNATURE"]) {
       assert.equal(isCertificateError(code), true, code);
     }
-    for (const code of ["ECONNRESET", "ETIMEDOUT", "ENOTFOUND", ""]) {
+    for (const code of ["ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "ERR_SSL_SSLV3_ALERT_HANDSHAKE_FAILURE", ""]) {
       assert.equal(isCertificateError(code), false, code);
     }
   });
