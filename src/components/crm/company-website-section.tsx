@@ -7,14 +7,23 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MAINTENANCE_STATUS_LABELS } from "@/lib/crm/constants";
 import { formatDate, formatMoney } from "@/lib/crm/form-data";
+import { WebsiteProjectPicker, type WebsiteProjectOption } from "@/components/website/website-project-picker";
 import { cn } from "@/lib/cn";
 import type { WebsiteStatusView } from "@/lib/website/status";
 
 type CompanyWebsiteSectionProps = {
+  companyId: string;
   model: WebsiteStatusView;
+  projects: readonly WebsiteProjectOption[];
+  selectedProjectId: string | null;
 };
 
-export function CompanyWebsiteSection({ model }: CompanyWebsiteSectionProps) {
+export function CompanyWebsiteSection({
+  companyId,
+  model,
+  projects,
+  selectedProjectId,
+}: CompanyWebsiteSectionProps) {
   const isEmpty = model.status === "NO_WEBSITE" && !model.url && !model.project;
 
   return (
@@ -28,6 +37,16 @@ export function CompanyWebsiteSection({ model }: CompanyWebsiteSectionProps) {
           <WebsiteStatusBadge status={model.status} />
         ) : null}
       </div>
+
+      {projects.length > 0 ? (
+        <div className="mt-4">
+          <WebsiteProjectPicker
+            companyId={companyId}
+            projects={projects}
+            selectedProjectId={selectedProjectId}
+          />
+        </div>
+      ) : null}
 
       {isEmpty ? (
         <EmptyState

@@ -16,6 +16,7 @@ export type NavHref =
   | "/finances"
   | "/documents"
   | "/analytics"
+  | "/sites"
   | "/parametres";
 
 export type NavIconName =
@@ -36,6 +37,7 @@ export type NavIconName =
   | "finance"
   | "documents"
   | "analytics"
+  | "sites"
   | "settings";
 
 export type NavItemConfig = {
@@ -101,6 +103,7 @@ export const secondaryNavSections: NavSection[] = [
       { href: "/clients", label: "Clients", icon: "clients" },
       { href: "/github", label: "GitHub", icon: "github" },
       { href: "/analytics", label: "Analytics", icon: "analytics" },
+      { href: "/sites", label: "Sites", icon: "sites" },
     ],
   },
 ];

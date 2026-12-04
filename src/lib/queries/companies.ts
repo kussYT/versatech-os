@@ -214,6 +214,8 @@ export type CompanyDetail = {
     label: string;
   } | null;
   websiteStatus: WebsiteStatusView;
+  websiteProjectId: string | null;
+  websiteProjectOptions: { id: string; name: string; status: ProjectStatus }[];
   acceptedQuotes: {
     id: string;
     reference: string;
@@ -377,6 +379,7 @@ export type CompanyCompactLoad = {
   lifecycleStatus: CompanyLifecycle;
   industry: string | null;
   website: string | null;
+  websiteProjectId: string | null;
   phone: string | null;
   email: string | null;
   address: string | null;
@@ -447,6 +450,7 @@ export async function loadCompanyCompact(id: string): Promise<CompanyCompactLoad
       lifecycleStatus: true,
       industry: true,
       website: true,
+      websiteProjectId: true,
       phone: true,
       email: true,
       address: true,
@@ -539,6 +543,7 @@ export async function loadCompanyCompact(id: string): Promise<CompanyCompactLoad
     lifecycleStatus: company.lifecycleStatus,
     industry: company.industry,
     website: company.website,
+    websiteProjectId: company.websiteProjectId,
     phone: company.phone,
     email: company.email,
     address: company.address,
@@ -826,6 +831,7 @@ export async function loadCompanyDetail(id: string): Promise<CompanyDetail | nul
     website: company.website,
     projects: journeyInput.projects,
     contracts: journeyInput.contracts,
+    selectedProjectId: company.websiteProjectId,
     now,
   });
 
@@ -978,6 +984,12 @@ export async function loadCompanyDetail(id: string): Promise<CompanyDetail | nul
         }
       : null,
     websiteStatus,
+    websiteProjectId: company.websiteProjectId,
+    websiteProjectOptions: company.projects.map((project) => ({
+      id: project.id,
+      name: project.name,
+      status: project.status,
+    })),
     allowedLifecycleStatuses: allowedManualLifecycles({
       current: company.lifecycleStatus,
       wonOpportunityCount: company.opportunities.filter((opportunity) => opportunity.stage === "WON")
