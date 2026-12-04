@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private readonly Diagnostics _log;
     private readonly CockpitFetcher _fetcher = new();
     private readonly FetchGate _gate = new(TimeSpan.FromSeconds(5));
+    private int _configVersion;
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(800) };
     private readonly DispatcherTimer _retryTimer = new();
     private readonly bool _forceConfigure;
@@ -306,6 +307,7 @@ public partial class MainWindow : Window
     private async Task AnswerFetchAsync(int id)
     {
         var settings = _settings;
+        var version = _configVersion;
         var reply = await _gate.RunAsync(async () =>
         {
             string? token = null;
@@ -319,6 +321,14 @@ public partial class MainWindow : Window
             }
             return await _fetcher.FetchAsync(settings.BaseUrl, token);
         });
+
+        if (version != _configVersion)
+        {
+            // La configuration (adresse ou jeton) a change pendant l'appel : la page qui l'attendait est rechargee,
+            // cette reponse (ancien jeton ou ancienne adresse) ne doit jamais lui parvenir.
+            _log.Event("fetch.stale");
+            return;
+        }
 
         _log.Event("fetch " + Bridge.OutcomeName(reply.Outcome));
         Web.CoreWebView2?.PostWebMessageAsJson(Bridge.BuildResult(id, reply, settings.TokenExpiresAt));
@@ -420,6 +430,7 @@ public partial class MainWindow : Window
             _settings = dialog.Result with { Left = _settings.Left, Top = _settings.Top, Width = _settings.Width, Height = _settings.Height, Backdrop = _settings.Backdrop, Format = _settings.Format };
             SaveSettings();
             _gate.Reset();
+            _configVersion++;
             _retryStep = 0;
             NavigateToHost();
             _log.Event("config.saved");

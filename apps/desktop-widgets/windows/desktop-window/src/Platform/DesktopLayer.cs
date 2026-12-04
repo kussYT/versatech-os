@@ -74,7 +74,8 @@ internal sealed class DesktopLayer : IDisposable
         {
             var shell = FindShellHost();
             var minimized = NativeMethods.IsIconic(_hwnd);
-            var above = shell != IntPtr.Zero && ShellZOrder.IsAbove(WindowsAbove(shell), _hwnd);
+            var above = shell != IntPtr.Zero &&
+                ShellZOrder.IsDirectlyAbove(NativeMethods.GetWindow(shell, NativeMethods.GW_HWNDPREV), _hwnd);
             var action = ShellZOrder.Decide(shell != IntPtr.Zero, minimized, above);
             LastAction = action;
 
@@ -188,15 +189,5 @@ internal sealed class DesktopLayer : IDisposable
             return true;
         }, IntPtr.Zero);
         return found;
-    }
-
-    private static IEnumerable<IntPtr> WindowsAbove(IntPtr shell)
-    {
-        var current = NativeMethods.GetWindow(shell, NativeMethods.GW_HWNDPREV);
-        while (current != IntPtr.Zero)
-        {
-            yield return current;
-            current = NativeMethods.GetWindow(current, NativeMethods.GW_HWNDPREV);
-        }
     }
 }

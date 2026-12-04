@@ -41,17 +41,12 @@ public static class ShellZOrder
     }
 
     /// <summary>
-    /// <paramref name="chainAboveShell"/> : fenetres de premier niveau au-dessus de la fenetre shell, de la plus proche a la
-    /// plus haute. Le widget est au-dessus du bureau s'il y figure.
+    /// Le widget est bien place s'il est <b>immediatement</b> au-dessus de la fenetre shell (rien entre les deux). Etre
+    /// simplement quelque part au-dessus ne suffit pas : apres Win + D il est replace au sommet, et doit redescendre
+    /// sous les applications quand elles reviennent.
     /// </summary>
-    public static bool IsAbove(IEnumerable<IntPtr> chainAboveShell, IntPtr widget)
-    {
-        foreach (var window in chainAboveShell)
-        {
-            if (window == widget) return true;
-        }
-        return false;
-    }
+    public static bool IsDirectlyAbove(IntPtr windowJustAboveShell, IntPtr widget) =>
+        widget != IntPtr.Zero && windowJustAboveShell == widget;
 
     /// <summary>
     /// Valeur de <c>hWndInsertAfter</c> de SetWindowPos pour placer le widget juste au-dessus de la fenetre shell.

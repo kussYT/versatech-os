@@ -306,12 +306,14 @@ public class ShellZOrderTests
     }
 
     [Fact]
-    public void Widget_is_above_the_shell_only_when_it_is_in_the_chain_above_it()
+    public void Widget_is_well_placed_only_when_it_is_directly_above_the_shell()
     {
         var widget = new IntPtr(42);
-        Assert.True(ShellZOrder.IsAbove(new[] { new IntPtr(7), widget, new IntPtr(9) }, widget));
-        Assert.False(ShellZOrder.IsAbove(new[] { new IntPtr(7), new IntPtr(9) }, widget));
-        Assert.False(ShellZOrder.IsAbove(Array.Empty<IntPtr>(), widget));
+        Assert.True(ShellZOrder.IsDirectlyAbove(widget, widget));
+        // Une application entre le widget et le shell, ou le widget au sommet apres Win + D : il doit redescendre.
+        Assert.False(ShellZOrder.IsDirectlyAbove(new IntPtr(7), widget));
+        Assert.False(ShellZOrder.IsDirectlyAbove(IntPtr.Zero, widget));
+        Assert.False(ShellZOrder.IsDirectlyAbove(IntPtr.Zero, IntPtr.Zero));
     }
 
     [Fact]
