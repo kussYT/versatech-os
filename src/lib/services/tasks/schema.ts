@@ -21,6 +21,8 @@ export const COMPANY_NOT_FOUND_MESSAGE = "Entreprise introuvable.";
 export const PROJECT_NOT_FOUND_MESSAGE = "Projet introuvable.";
 export const TASK_NOT_FOUND_MESSAGE = "Tâche introuvable.";
 export const TASK_ANCHOR_REQUIRED_MESSAGE = "Rattachez la tâche à une entreprise ou un projet.";
+export const TASK_PERSONAL_ANCHOR_MESSAGE =
+  "Une tâche personnelle ne peut pas être rattachée à un projet ou une entreprise.";
 export const TASK_PROJECT_COMPANY_MISMATCH_MESSAGE =
   "Ce projet n'appartient pas à cette entreprise.";
 export const TASK_TRANSITION_NOT_ALLOWED_MESSAGE = "Cette transition n'est pas autorisée.";
@@ -39,11 +41,21 @@ export const createTaskInputSchema = z
     requestId: z.string().regex(/^[0-9a-f]{32}$/).optional(),
     projectId: optionalPersistedId,
     companyId: optionalPersistedId,
+    /** Tâche personnelle explicite : assignée à l'acteur, sans projet ni entreprise. */
+    personal: z.boolean().optional(),
   })
   .superRefine((value, ctx) => {
     const hasProject = typeof value.projectId === "string" && value.projectId.length > 0;
     const hasCompany = typeof value.companyId === "string" && value.companyId.length > 0;
-    if (value.requestId && !hasProject) {
+    if (value.personal) {
+      if (hasProject || hasCompany) {
+        ctx.addIssue({
+          code: "custom",
+          message: TASK_PERSONAL_ANCHOR_MESSAGE,
+          path: [hasProject ? "projectId" : "companyId"],
+        });
+      }
+    } else if (value.requestId && !hasProject) {
       ctx.addIssue({
         code: "custom",
         message: "Identifiez le projet de cette tâche.",

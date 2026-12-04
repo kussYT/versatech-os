@@ -7,7 +7,10 @@ import { Priority } from "@/generated/prisma/client";
 const PRIORITIES = Object.keys(PRIORITY_LABELS) as [Priority, ...Priority[]];
 
 export const createTaskSchema = z.object({
-  projectId: z.string().min(1, "Projet introuvable"),
+  /** Absent ou vide : tâche personnelle de l'acteur. */
+  projectId: z
+    .string()
+    .transform((value) => value.trim() || null),
   title: z.string().trim().min(1, "Le titre est obligatoire"),
   priority: z.enum(PRIORITIES, { error: "Priorité invalide" }),
   dueAt: z
