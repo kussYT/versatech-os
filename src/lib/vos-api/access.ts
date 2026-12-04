@@ -8,6 +8,7 @@ export const VOS_OPERATIONS = [
   "tasks.create",
   "notes.create",
   "today.read",
+  "cockpit.read",
 ] as const;
 
 export type VosOperation = (typeof VOS_OPERATIONS)[number];

@@ -1,6 +1,6 @@
 # API VOS v1
 
-Contrat HTTP du premier lot externe. Il couvre la recherche de projet, la création de tâche, l’ajout de note et la lecture « Aujourd’hui ». Le branchement ChatGPT et les widgets ne font pas partie de ce contrat.
+Contrat HTTP du premier lot externe. Il couvre la recherche de projet, la création de tâche, l’ajout de note, la lecture « Aujourd’hui » et la lecture « Cockpit » (VTOS-15). Le branchement ChatGPT et les widgets ne font pas partie de ce contrat.
 
 Les exemples utilisent des sociétés, des projets et des clés fictifs. Aucun montant ni KPI de production n’est renvoyé par ces quatre opérations.
 
@@ -126,6 +126,39 @@ Réponse `data` :
 | `empty` | Journée sans projet actif et sans rendez-vous |
 
 `nextAction` contient `id`, `title`, `dueAt`, `priority`, `timing`, ou `null` s’il n’y a pas de tâche ouverte.
+
+## Lire le cockpit
+
+`GET /api/v1/cockpit` — opération `cockpit.read`.
+
+Lecture seule, compacte. L’instant est celui du serveur ; le jour civil vient de `src/lib/dates.ts` (`Europe/Paris`). Authentification : cookie de session (`ADMIN` ou `MEMBER`, aucun filtre par projet) ou jeton Bearer dont les opérations incluent `cockpit.read`. Un jeton sans cette opération reçoit **403**. Pas de montant, pas de KPI financier, pas de description de tâche.
+
+Chaque section réutilise le code existant, sans règle dupliquée :
+
+| Section | Source |
+| --- | --- |
+| `appointments` | `CalendarEvent` de type `MEETING` qui chevauche le jour civil, filtrés par `countTodayAppointments` (VTOS-4). Les visites terrain, points administratifs, relances et tâches n’y entrent pas. |
+| `tasks` | Tâches `TODO` / `IN_PROGRESS` perso (assignées à l’utilisateur de la session), de priorité `HIGH` / `URGENT`, ou échues aujourd’hui ou avant (Paris). |
+| `plane` | Tickets Plane actifs (`Ready for Agent`, `In Progress`, `In Review`) et PR liée (VTOS-12, `loadPlaneTicketsData`). |
+| `github` | Résumé PR ouvertes et CI agrégée (VTOS-11, `summarizeGitHubHome`). |
+| `siteAlerts` | Alertes dérivées de « État des sites » (VTOS-6, `buildWebsitePortfolio`) : `no_status` (URL ou projet sans statut dérivable) et `live_without_maintenance` (site en ligne sans contrat de maintenance actif). Pas de monitoring HTTP en V1. |
+
+Réponse `data` :
+
+| Champ | Sens |
+| --- | --- |
+| `generatedAt`, `civilDate`, `timezone` | Instant ISO, jour `YYYY-MM-DD` à Paris, `Europe/Paris` |
+| `appointments` | `count` (tous les rendez-vous du jour) et `items` (10 au plus, triés par début) : `id`, `title`, `startsAt`, `endsAt`, `allDay`, `company`, `project` |
+| `tasks` | `total` et `items` (8 au plus) triés retard, aujourd’hui, à venir, sans échéance, puis priorité : `id`, `title`, `status`, `priority`, `dueAt`, `timing`, `mine`, `project` |
+| `plane` | `state` (`ok`, `unconfigured`, `error`), `total`, `items` (8 au plus : `key`, `title`, `url`, `status`, `priority`, `pullRequest`, `project`), `warning` |
+| `github` | `status` (`ok`, `unconfigured`, `error`, `empty`), `repositoryCount`, `failedRepositoryCount`, `openPullRequests`, `ci` (`success`, `failure`, `pending`, `none`, `unknown`) |
+| `siteAlerts` | `total` et `items` (10 au plus) : `companyId`, `companyName`, `kind`, `message`, `project` |
+
+`mine` n’est vrai que pour une session. Un jeton n’a pas d’utilisateur : il ne voit pas de tâche « perso ».
+
+Plane et GitHub sont des services externes (délai de 6 s). S’ils sont absents ou en erreur, la section le dit (`state` / `status`) et le reste de la réponse reste valable. Le message d’erreur du fournisseur n’est jamais renvoyé.
+
+Périmètre d’un jeton : seuls les projets de sa liste comptent. Rendez-vous et tâches sont filtrés par `projectId` (un rendez-vous sans projet est exclu). Les tickets Plane ne sont gardés que s’ils sont liés à un projet autorisé. Le résumé GitHub ne porte que sur les dépôts de ces projets. Les alertes sites ne portent que sur les sites dont le projet est autorisé. Une liste vide ne renvoie rien.
 
 ## Exemple fictif
 

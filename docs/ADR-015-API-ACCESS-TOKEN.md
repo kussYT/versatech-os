@@ -11,7 +11,7 @@ Le contrat `/api/v1` accepte deux identités, jamais mélangées sur un même ap
 
 Le jeton est `vos_` suivi de 32 octets aléatoires en base64url. PostgreSQL ne stocke que `tokenHash`, l'empreinte SHA-256 du secret complet. Le secret n'est pas réversible et n'est pas écrit dans `ActivityLog`, les logs applicatifs, ni la documentation. Il est remis une seule fois à l'administrateur qui l'émet.
 
-Chaque jeton a une date d'expiration obligatoire, au plus 90 jours, et peut être révoqué. Son périmètre est explicite : un sous-ensemble de `projects.search`, `tasks.create`, `notes.create`, `today.read`, et une liste de projets. Une liste vide n'autorise aucun projet. Il n'existe pas de jeton « tous les projets ».
+Chaque jeton a une date d'expiration obligatoire, au plus 90 jours, et peut être révoqué. Son périmètre est explicite : un sous-ensemble de `projects.search`, `tasks.create`, `notes.create`, `today.read`, `cockpit.read`, et une liste de projets. Une liste vide n'autorise aucun projet. Il n'existe pas de jeton « tous les projets ».
 
 Si l'en-tête `Authorization` est présent, il est le seul moyen d'authentification de l'appel. Un jeton inconnu, mal formé, expiré ou révoqué répond **401**. Le cookie n'est pas consulté dans ce cas.
 
@@ -23,6 +23,7 @@ L'application des droits se fait dans les services, pas dans le client.
 - Une tâche ou une note vise le projet de l'URL. S'il n'est pas dans la liste, **403**, sans indiquer s'il existe.
 - S'il est dans la liste mais absent de la base, **404**.
 - « Aujourd'hui » est disponible pour le jeton. Le jour civil reste `Europe/Paris`. Les projets actifs, leur prochaine action et le compteur de rendez-vous ne comptent que les projets autorisés. Un rendez-vous sans `projectId` est hors périmètre et ne compte pas. Une visite terrain n'est pas un événement `MEETING` : elle reste hors compteur, comme pour l'accueil.
+- « Cockpit » (`cockpit.read`) est une lecture composée : rendez-vous du jour, tâches, tickets Plane, résumé PR/CI et alertes sites. Pour un jeton, chaque section est filtrée par la liste de projets (rendez-vous et tâches par `projectId`, Plane par projet lié, GitHub par dépôt du projet, alertes par projet du site). Les tâches « perso » n'existent que pour une session.
 
 Un utilisateur du navigateur n'est pas limité par projet : le schéma n'a toujours pas d'ACL par utilisateur.
 
