@@ -6,6 +6,7 @@
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         ShowInTaskbar="True"
+        Topmost="True"
         FontFamily="Segoe UI" FontSize="13">
     <StackPanel Margin="20">
         <TextBlock Text="Adresse de Versatech OS" FontWeight="SemiBold" />

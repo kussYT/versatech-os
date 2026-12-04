@@ -102,8 +102,10 @@ Cochez ce qui marche, signalez le reste.
 - [ ] La fenêtre s'ouvre sans bordure, déplaçable par la barre du haut, redimensionnable par les bords (marge de 6 px).
 - [ ] **Fond translucide** : acrylique (Win 10/11) et Mica (Win 11). Le fond d'une WebView2 transparente posée sur un fond DWM dans WPF est le point le plus fragile.
 - [ ] Reste **sous** les autres fenêtres, y compris après un clic dessus, **Win + D** et un changement de bureau virtuel. (Technique : style fenêtre d'outil non activable + `HWND_BOTTOM` ; non vérifiée.)
-- [ ] Le **clic droit** ouvre bien le menu du widget (l'événement WebView2 de menu contextuel).
+- [ ] Le **clic droit** ouvre bien le menu du widget (l'événement WebView2 de menu contextuel), et le menu se ferme au clic ailleurs (la fenêtre n'est pas activable).
+- [ ] Si la WebView2 s'arrête, le widget se ferme proprement et revient à la prochaine ouverture de session (relancez `VersatechOS.DesktopWidget.exe` à la main sinon).
 - [ ] Position et taille retenues, y compris avec **plusieurs écrans** ou **plusieurs échelles d'affichage** ; fenêtre ramenée à l'écran si l'écran a disparu.
+- [ ] Changer l'adresse dans Configurer… demande de recoller le jeton.
 - [ ] Jeton écrit/lu/supprimé dans le Credential Manager (`VersatechOS/ApiAccessToken`).
 - [ ] Démarrage automatique après fermeture/réouverture de session ; reprise propre quand le réseau n'est pas encore là.
 - [ ] Thème clair/sombre, « Effets de transparence » désactivés, contraste élevé.

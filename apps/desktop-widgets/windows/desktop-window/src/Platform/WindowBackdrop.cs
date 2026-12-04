@@ -1,6 +1,7 @@
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media;
 using Microsoft.Win32;
 using VersatechOs.DesktopWidget.Core;
@@ -47,10 +48,13 @@ internal static class WindowBackdrop
         {
             case Backdrops.Acrylic:
                 window.Background = Brushes.Transparent;
+                SetCompositionTransparent(hwnd);
+                SetFrameExtension(hwnd, extend: true);
                 SetAccent(hwnd, NativeMethods.ACCENT_ENABLE_ACRYLICBLURBEHIND, Tint(dark));
                 break;
             case Backdrops.Mica:
                 window.Background = Brushes.Transparent;
+                SetCompositionTransparent(hwnd);
                 SetFrameExtension(hwnd, extend: true);
                 SetInt(hwnd, NativeMethods.DWMWA_SYSTEMBACKDROP_TYPE, NativeMethods.DWMSBT_MAINWINDOW);
                 break;
@@ -66,6 +70,13 @@ internal static class WindowBackdrop
         const uint alpha = 0x99;
         var (r, g, b) = dark ? ((uint)0x12, (uint)0x14, (uint)0x20) : ((uint)0xF0, (uint)0xF4, (uint)0xFF);
         return (alpha << 24) | (b << 16) | (g << 8) | r;
+    }
+
+    /// <summary>Sans fond de composition transparent, WPF peint en noir sous le flou DWM.</summary>
+    private static void SetCompositionTransparent(IntPtr hwnd)
+    {
+        var target = HwndSource.FromHwnd(hwnd)?.CompositionTarget;
+        if (target is not null) target.BackgroundColor = Colors.Transparent;
     }
 
     private static void SetInt(IntPtr hwnd, int attribute, int value) =>

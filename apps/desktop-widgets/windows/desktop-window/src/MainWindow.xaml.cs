@@ -187,6 +187,12 @@ public partial class MainWindow : Window
         core.ProcessFailed += (_, args) =>
         {
             _log.Event("webview.process-failed " + args.ProcessFailedKind);
+            if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+            {
+                // La WebView2 est inutilisable : sortie propre, le raccourci de demarrage relancera le widget.
+                Application.Current.Shutdown(2);
+                return;
+            }
             ScheduleRetry();
         };
         core.WebMessageReceived += OnWebMessageReceived;
@@ -215,7 +221,10 @@ public partial class MainWindow : Window
     {
         if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var target) && LinkPolicy.IsAllowedInternalNavigation(target, _settings.BaseUrl)) return;
         e.Cancel = true;
-        OpenExternal(e.Uri);
+        // Une redirection (ex. vers /connexion sur une instance sans /widget/host) ne doit pas ouvrir le navigateur
+        // a chaque nouvelle tentative : seul un clic de l'utilisateur le fait.
+        if (e.IsUserInitiated && !e.IsRedirected) OpenExternal(e.Uri);
+        else _log.Event("navigation.blocked");
     }
 
     private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
@@ -390,7 +399,7 @@ public partial class MainWindow : Window
                 _tokens.Write(token);
             }
 
-            _settings = dialog.Result with { Left = _settings.Left, Top = _settings.Top, Width = _settings.Width, Height = _settings.Height, Backdrop = _settings.Backdrop };
+            _settings = dialog.Result with { Left = _settings.Left, Top = _settings.Top, Width = _settings.Width, Height = _settings.Height, Backdrop = _settings.Backdrop, Format = _settings.Format };
             SaveSettings();
             _gate.Reset();
             _retryStep = 0;

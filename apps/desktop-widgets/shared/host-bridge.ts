@@ -8,7 +8,7 @@ import { parseWidgetSize, type WidgetSize } from "./types";
  * corps JSON brut ; la page le valide avec `parseCockpitEnvelope` (même code que la PWA). Le jeton ne traverse jamais ce
  * pont : aucun message ne le contient, dans un sens comme dans l'autre.
  *
- * Les noms de messages sont recopiés dans `windows/desktop-window/Bridge/BridgeMessages.cs` ; un test garde les deux
+ * Les noms de messages sont recopiés dans `windows/desktop-window/src/Core/Bridge.cs` ; un test garde les deux
  * côtés alignés.
  */
 export const BRIDGE_TYPES = {

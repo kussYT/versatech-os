@@ -50,6 +50,11 @@ public partial class ConfigWindow : Window
             ShowError("Collez le jeton d'accès.");
             return;
         }
+        if (token.Length == 0 && _hasToken && !string.Equals(baseUrl, _current.BaseUrl, StringComparison.OrdinalIgnoreCase))
+        {
+            ShowError("L'adresse a changé : collez à nouveau le jeton. Le jeton enregistré n'est jamais envoyé à une autre adresse sans votre accord.");
+            return;
+        }
         if (token.Length > 0 && !CockpitFetcher.IsPlausibleToken(token))
         {
             ShowError("Ce jeton n'a pas le format attendu (caractères ASCII, sans espace). Recopiez-le en entier.");
