@@ -15,6 +15,7 @@ Lecture V1 :
 Écriture GitHub : hors scope initial.
 Sécurité : token serveur uniquement, permissions minimales, jamais dans le navigateur.
 Variable : GITHUB_TOKEN (optionnelle). Sans token, l'association locale reste possible ; l'activité live est masquée.
+Suggestion de repository : pour un projet sans repository, la fiche projet propose 1 à 3 dépôts accessibles au token (`GET /user/repos`, lecture seule) dont le nom est proche du nom du projet (et de l'entreprise). Appariement pur dans `src/lib/integrations/github-repo-match.ts`. Jamais de rattachement automatique : chaque suggestion est un bouton « Associer » qui appelle l'action existante `associateGitHubRepository` ; en cas de plusieurs candidats, l'utilisateur choisit. Les dépôts déjà rattachés à un projet ne sont pas proposés.
 
 CALENDRIER / GOOGLE CALENDAR (V2.3 — figé)
 Direction : Google Calendar → VersaTech OS en lecture, avec push optionnel des rendez-vous CRM (CalendarEvent type MEETING uniquement) vers Google.

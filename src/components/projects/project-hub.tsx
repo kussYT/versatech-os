@@ -28,6 +28,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import type { ReactNode } from "react";
 import { PRIORITY_LABELS, TASK_STATUS_LABELS, TASK_STATUSES } from "@/lib/crm/constants";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/crm/form-data";
+import type { RepositorySuggestions } from "@/lib/integrations/github-repo-match";
 import type { GitHubProjectSnapshot } from "@/lib/queries/github";
 import type { ProjectPlaneSnapshot } from "@/lib/queries/plane";
 import type { PaymentFormOptions } from "@/lib/queries/payments";
@@ -38,11 +39,18 @@ import type { TaskStatus } from "@/generated/prisma/client";
 type ProjectHubProps = {
   project: ProjectDetail;
   github: GitHubProjectSnapshot;
+  repositorySuggestions: RepositorySuggestions;
   plane: ProjectPlaneSnapshot;
   paymentOptions: PaymentFormOptions;
 };
 
-export function ProjectHub({ project, github, plane, paymentOptions }: ProjectHubProps) {
+export function ProjectHub({
+  project,
+  github,
+  repositorySuggestions,
+  plane,
+  paymentOptions,
+}: ProjectHubProps) {
   const [taskOpen, setTaskOpen] = useState(false);
   const [milestoneOpen, setMilestoneOpen] = useState(false);
   const openTasks = project.tasks.filter(
@@ -186,7 +194,11 @@ export function ProjectHub({ project, github, plane, paymentOptions }: ProjectHu
 
       <ProjectNotes key={project.id} projectId={project.id} notes={project.notes} />
 
-      <ProjectGithubSection projectId={project.id} github={github} />
+      <ProjectGithubSection
+        projectId={project.id}
+        github={github}
+        suggestions={repositorySuggestions}
+      />
 
       <ProjectPlaneSection projectId={project.id} plane={plane} />
 

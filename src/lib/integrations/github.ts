@@ -10,6 +10,7 @@ import {
   type GitHubPullRequest,
   type GitHubReviewInput,
 } from "@/lib/integrations/github-pulls";
+import type { GitHubRepositoryCandidate } from "@/lib/integrations/github-repo-match";
 import type { PlanePullRequestLink } from "@/lib/integrations/plane-tickets";
 import { logServerError } from "@/lib/observability/log-error";
 
@@ -18,6 +19,7 @@ const GITHUB_API_VERSION = "2022-11-28";
 const REQUEST_TIMEOUT_MS = 8_000;
 const COMMIT_PAGE_SIZE = 8;
 const PULL_REQUEST_PAGE_SIZE = 10;
+const ACCESSIBLE_REPOSITORY_PAGES = 3;
 
 export type {
   GitHubCiState,
@@ -66,6 +68,9 @@ type GitHubRepoResponse = {
   name: string;
   html_url: string;
   default_branch: string;
+  description?: string | null;
+  private?: boolean;
+  archived?: boolean;
   pushed_at: string | null;
   updated_at: string | null;
   owner: {
@@ -117,6 +122,41 @@ export async function fetchGitHubRepository(
   }
 
   return { ok: true, data: mapRepository(result.data) };
+}
+
+/**
+ * Dépôts accessibles avec le jeton (lecture seule), pour suggérer un rattachement.
+ * Les pages au-delà de la première sont facultatives : leur échec n'invalide pas la liste.
+ */
+export async function listAccessibleGitHubRepositories(): Promise<
+  GitHubFetchResult<GitHubRepositoryCandidate[]>
+> {
+  const pages = await Promise.all(
+    Array.from({ length: ACCESSIBLE_REPOSITORY_PAGES }, (_, index) =>
+      githubGet<GitHubRepoResponse[]>(
+        `/user/repos?per_page=100&page=${index + 1}&sort=pushed&direction=desc&affiliation=owner,collaborator,organization_member`,
+      ),
+    ),
+  );
+
+  const first = pages[0];
+  if (!first.ok) {
+    return first;
+  }
+
+  const repositories = pages.flatMap((page) => (page.ok ? page.data : []));
+  return {
+    ok: true,
+    data: repositories.map((repository) => ({
+      owner: repository.owner.login,
+      name: repository.name,
+      url: repository.html_url,
+      description: repository.description ?? null,
+      isPrivate: repository.private === true,
+      archived: repository.archived === true,
+      pushedAt: repository.pushed_at ?? repository.updated_at,
+    })),
+  };
 }
 
 export async function fetchGitHubRepositoryActivity(
