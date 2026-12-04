@@ -52,4 +52,18 @@ public static class ShellZOrder
         }
         return false;
     }
+
+    /// <summary>
+    /// Valeur de <c>hWndInsertAfter</c> de SetWindowPos pour placer le widget juste au-dessus de la fenetre shell.
+    /// ATTENTION : SetWindowPos place la fenetre DERRIERE <c>hWndInsertAfter</c>. Passer la fenetre shell elle-meme la
+    /// mettrait donc derriere le bureau ; il faut passer la fenetre qui est juste AU-DESSUS du shell.
+    /// <list type="bullet">
+    /// <item>Aucune fenetre au-dessus du shell (apres Win + D), ou celle-ci est « toujours au premier plan » (passer une
+    /// fenetre topmost rendrait le widget topmost) : <see cref="IntPtr.Zero"/> = HWND_TOP, au sommet des fenetres normales.</item>
+    /// <item>Sinon la fenetre juste au-dessus du shell. Si c'est le widget lui-meme, il est deja bien place : le
+    /// widget est renvoye et l'appelant ne doit pas toucher au z-order.</item>
+    /// </list>
+    /// </summary>
+    public static IntPtr InsertAfterTarget(IntPtr windowJustAboveShell, bool thatWindowIsTopmost) =>
+        windowJustAboveShell == IntPtr.Zero || thatWindowIsTopmost ? IntPtr.Zero : windowJustAboveShell;
 }

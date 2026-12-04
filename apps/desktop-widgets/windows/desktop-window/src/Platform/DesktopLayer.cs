@@ -16,6 +16,7 @@ namespace VersatechOs.DesktopWidget.Platform;
 ///  1. fenetre d'outil non activable (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE), sans bouton reduire : Win + D ne la reduit
 ///     normalement pas ;
 ///  2. z-order : jamais HWND_BOTTOM (derriere le bureau), mais juste AU-DESSUS de la fenetre shell qui porte les icones
+///     (SetWindowPos place derriere hWndInsertAfter : on passe la fenetre qui est juste au-dessus du shell, pas le shell)
 ///     (Progman, ou le WorkerW qui contient SHELLDLL_DefView). Chaque changement de z-order demande par le systeme
 ///     (WM_WINDOWPOSCHANGING) est redirige vers cette position ;
 ///  3. Win + D remonte la fenetre shell au premier plan : on le detecte (evenement systeme « premier plan » + veille
@@ -109,10 +110,33 @@ internal sealed class DesktopLayer : IDisposable
         HwndSource.FromHwnd(_hwnd)?.RemoveHook(_hook);
     }
 
-    private void PlaceAbove(IntPtr shell) =>
+    private void PlaceAbove(IntPtr shell)
+    {
+        if (shell == IntPtr.Zero)
+        {
+            SetZOrder(NativeMethods.HWND_BOTTOM);
+            return;
+        }
+        var insertAfter = InsertAfterFor(shell);
+        if (insertAfter != _hwnd) SetZOrder(insertAfter);
+    }
+
+    private void SetZOrder(IntPtr insertAfter) =>
         NativeMethods.SetWindowPos(
-            _hwnd, shell == IntPtr.Zero ? NativeMethods.HWND_BOTTOM : shell, 0, 0, 0, 0,
+            _hwnd, insertAfter, 0, 0, 0, 0,
             NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+
+    /// <summary>
+    /// hWndInsertAfter pour se placer juste au-dessus du shell. SetWindowPos place la fenetre DERRIERE ce parametre :
+    /// on passe donc la fenetre qui est juste au-dessus du shell (voir <see cref="ShellZOrder.InsertAfterTarget"/>).
+    /// </summary>
+    private IntPtr InsertAfterFor(IntPtr shell)
+    {
+        var above = NativeMethods.GetWindow(shell, NativeMethods.GW_HWNDPREV);
+        var topmost = above != IntPtr.Zero &&
+            (NativeMethods.GetWindowLong(above, NativeMethods.GWL_EXSTYLE) & NativeMethods.WS_EX_TOPMOST) != 0;
+        return ShellZOrder.InsertAfterTarget(above, topmost);
+    }
 
     private IntPtr WndProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
@@ -122,7 +146,16 @@ internal sealed class DesktopLayer : IDisposable
             if ((position.flags & NativeMethods.SWP_NOZORDER) == 0)
             {
                 var shell = FindShellHost();
-                position.hwndInsertAfter = shell == IntPtr.Zero ? NativeMethods.HWND_BOTTOM : shell;
+                if (shell == IntPtr.Zero)
+                {
+                    position.hwndInsertAfter = NativeMethods.HWND_BOTTOM;
+                }
+                else
+                {
+                    var insertAfter = InsertAfterFor(shell);
+                    if (insertAfter == hwnd) position.flags |= NativeMethods.SWP_NOZORDER;
+                    else position.hwndInsertAfter = insertAfter;
+                }
                 Marshal.StructureToPtr(position, lParam, false);
             }
         }

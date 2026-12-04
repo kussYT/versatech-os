@@ -93,5 +93,13 @@ internal sealed class WindowsTokenStore : ITokenStore
         }
     }
 
-    public void Delete() => CredDelete(Target, CredTypeGeneric, 0);
+    private const int ErrorNotFound = 1168;
+
+    public void Delete()
+    {
+        if (CredDelete(Target, CredTypeGeneric, 0)) return;
+        var error = Marshal.GetLastWin32Error();
+        // Aucun jeton enregistre : l'etat voulu est deja atteint. Toute autre erreur doit etre visible.
+        if (error != ErrorNotFound) throw new System.ComponentModel.Win32Exception(error);
+    }
 }

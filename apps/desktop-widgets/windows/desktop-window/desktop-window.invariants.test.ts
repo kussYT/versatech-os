@@ -80,7 +80,10 @@ describe("desktop window (W-5) invariants", () => {
   test("the window stays just above the desktop shell and survives Show Desktop (Win+D)", () => {
     const layer = read(join(src, "Platform", "DesktopLayer.cs"));
     assert.match(layer, /WM_WINDOWPOSCHANGING/);
-    assert.match(layer, /hwndInsertAfter = shell == IntPtr\.Zero \? NativeMethods\.HWND_BOTTOM : shell/);
+    assert.match(layer, /GetWindow\(shell, NativeMethods\.GW_HWNDPREV\)/);
+    // SetWindowPos place DERRIERE hWndInsertAfter : ne jamais passer la fenetre shell elle-meme.
+    assert.doesNotMatch(layer, /hwndInsertAfter = shell\b/);
+    assert.doesNotMatch(layer, /SetZOrder\(shell\)/);
     assert.match(layer, /EVENT_SYSTEM_FOREGROUND/);
     assert.match(layer, /TaskbarCreated/);
     assert.match(layer, /WS_EX_TOOLWINDOW \| NativeMethods\.WS_EX_NOACTIVATE/);

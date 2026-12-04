@@ -313,4 +313,14 @@ public class ShellZOrderTests
         Assert.False(ShellZOrder.IsAbove(new[] { new IntPtr(7), new IntPtr(9) }, widget));
         Assert.False(ShellZOrder.IsAbove(Array.Empty<IntPtr>(), widget));
     }
+
+    [Fact]
+    public void Inserts_after_the_window_above_the_shell_never_after_the_shell_itself()
+    {
+        var shellPrev = new IntPtr(77);
+        // SetWindowPos place derriere hWndInsertAfter : jamais la fenetre shell, sinon le widget passe derriere le bureau.
+        Assert.Equal(shellPrev, ShellZOrder.InsertAfterTarget(shellPrev, thatWindowIsTopmost: false));
+        Assert.Equal(IntPtr.Zero, ShellZOrder.InsertAfterTarget(IntPtr.Zero, thatWindowIsTopmost: false));
+        Assert.Equal(IntPtr.Zero, ShellZOrder.InsertAfterTarget(shellPrev, thatWindowIsTopmost: true));
+    }
 }
