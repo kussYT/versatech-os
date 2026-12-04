@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { fromParisDateTime } from "@/lib/dates";
 import type { MaintenanceStatus, ProjectStatus } from "@/generated/prisma/client";
-import { buildWebsiteStatus, type WebsiteContractInput, type WebsiteProjectInput } from "./status";
+import { unknownMonitoring, buildWebsiteStatus, type WebsiteContractInput, type WebsiteProjectInput } from "./status";
 
 const now = fromParisDateTime(2026, 9, 16, 15, 0, 0, 0);
 
@@ -320,21 +320,45 @@ describe("buildWebsiteStatus — plusieurs projets (selectPrincipalProject parta
   });
 });
 
-describe("buildWebsiteStatus — V2 non implémenté", () => {
-  it("ne peuple aucun champ de monitoring HTTP", () => {
+describe("buildWebsiteStatus — monitoring (VTOS-14)", () => {
+  const liveProject = project({
+    id: "p1",
+    name: "Site",
+    status: "COMPLETED",
+    completedAt: fromParisDateTime(2026, 1, 1, 10, 0, 0, 0),
+  });
+
+  it("URL sans contrôle → UNKNOWN explicite, jamais null ni valeur inventée", () => {
+    const view = buildWebsiteStatus({ website: "https://live.test", projects: [liveProject], now });
+
+    assert.deepEqual(view.monitoring, unknownMonitoring());
+    assert.equal(view.monitoring?.availability, "UNKNOWN");
+    assert.equal(view.monitoring?.lastCheckedAt, null);
+  });
+
+  it("sans URL → pas de monitoring", () => {
+    const view = buildWebsiteStatus({ website: null, projects: [liveProject], now });
+    assert.equal(view.monitoring, null);
+  });
+
+  it("remonte tel quel le dernier contrôle fourni", () => {
+    const monitoring = {
+      ...unknownMonitoring(),
+      httpStatus: 200,
+      availability: "UP" as const,
+      sslValid: true,
+      sslExpiresAt: "2027-03-01T00:00:00.000Z",
+      responseTimeMs: 182,
+      lastCheckedAt: "2026-12-04T13:55:00.000Z",
+    };
     const view = buildWebsiteStatus({
       website: "https://live.test",
-      projects: [
-        project({
-          id: "p1",
-          name: "Site",
-          status: "COMPLETED",
-          completedAt: fromParisDateTime(2026, 1, 1, 10, 0, 0, 0),
-        }),
-      ],
+      projects: [liveProject],
+      monitoring,
       now,
     });
 
-    assert.equal(view.monitoring, null);
+    assert.deepEqual(view.monitoring, monitoring);
+    assert.equal(view.status, "LIVE");
   });
 });

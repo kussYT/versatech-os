@@ -2,7 +2,8 @@
  * Vue cockpit « État des sites » — agrégat de `buildWebsiteStatus` par entreprise.
  *
  * Aucune règle de statut ici : tout passe par `buildWebsiteStatus`
- * (LIVE = ProjectStatus.COMPLETED, monitoring toujours null en V1).
+ * (LIVE = ProjectStatus.COMPLETED). Le monitoring HTTP/SSL est fourni par ligne (VTOS-14) ;
+ * seuls les sites LIVE / MAINTENANCE remontent des alertes.
  */
 
 import {
@@ -10,6 +11,7 @@ import {
   WEBSITE_STATUS_LABELS,
   type WebsiteContractInput,
   type WebsiteMaintenanceView,
+  type WebsiteMonitoringV2,
   type WebsiteProjectInput,
   type WebsiteProjectView,
   type WebsiteStatusCode,
@@ -32,6 +34,7 @@ export type WebsiteCompanyInput = {
   websiteProjectId: string | null;
   projects: readonly WebsiteProjectInput[];
   contracts: readonly WebsiteContractInput[];
+  monitoring?: WebsiteMonitoringV2 | null;
 };
 
 export type WebsitePortfolioRow = {
@@ -45,6 +48,17 @@ export type WebsitePortfolioRow = {
   goLiveAt: string | null;
   maintenance: WebsiteMaintenanceView | null;
   selectedExplicitly: boolean;
+  monitoring: WebsiteMonitoringV2 | null;
+};
+
+/** Alerte de supervision d'un site en ligne : DOWN ou SSL (< 14 j, expiré ou invalide). */
+export type WebsiteMonitoringAlertRow = {
+  companyId: string;
+  companyName: string;
+  href: string;
+  host: string | null;
+  kind: "down" | "ssl";
+  message: string;
 };
 
 /** Entreprise avec URL ou projet mais sans statut site dérivable. */
@@ -60,6 +74,7 @@ export type WebsitePortfolio = {
   rows: WebsitePortfolioRow[];
   unresolved: WebsiteUnresolvedRow[];
   counts: Record<PortfolioStatusCode, number>;
+  monitoringAlerts: WebsiteMonitoringAlertRow[];
 };
 
 export function isPortfolioStatus(value: WebsiteStatusCode | null): value is PortfolioStatusCode {
@@ -94,6 +109,7 @@ export function buildWebsitePortfolio(
 ): WebsitePortfolio {
   const rows: WebsitePortfolioRow[] = [];
   const unresolved: WebsiteUnresolvedRow[] = [];
+  const monitoringAlerts: WebsiteMonitoringAlertRow[] = [];
   const counts: Record<PortfolioStatusCode, number> = {
     IN_DEVELOPMENT: 0,
     LIVE: 0,
@@ -107,6 +123,7 @@ export function buildWebsitePortfolio(
       projects: company.projects,
       contracts: company.contracts,
       selectedProjectId: company.websiteProjectId,
+      monitoring: company.monitoring,
       now,
     });
     const href = `/entreprises/${company.id}`;
@@ -123,7 +140,20 @@ export function buildWebsitePortfolio(
         goLiveAt: view.goLive?.at ?? null,
         maintenance: view.maintenance,
         selectedExplicitly: view.project?.source === "explicit",
+        monitoring: view.monitoring,
       });
+      if (view.status === "LIVE" || view.status === "MAINTENANCE") {
+        for (const alert of view.monitoring?.alerts ?? []) {
+          monitoringAlerts.push({
+            companyId: company.id,
+            companyName: company.name,
+            href,
+            host: view.url?.host ?? null,
+            kind: alert.kind,
+            message: alert.message,
+          });
+        }
+      }
       continue;
     }
 
@@ -149,7 +179,14 @@ export function buildWebsitePortfolio(
       compareNames(left.companyName, right.companyName) || left.companyId.localeCompare(right.companyId),
   );
 
-  return { rows, unresolved, counts };
+  monitoringAlerts.sort(
+    (left, right) =>
+      (left.kind === right.kind ? 0 : left.kind === "down" ? -1 : 1) ||
+      compareNames(left.companyName, right.companyName) ||
+      left.companyId.localeCompare(right.companyId),
+  );
+
+  return { rows, unresolved, counts, monitoringAlerts };
 }
 
 export function filterPortfolioRows(

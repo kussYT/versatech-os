@@ -15,11 +15,13 @@ import { HomePriorityActions } from "@/components/dashboard/home-priority-action
 import { HomeRecentActivity } from "@/components/dashboard/home-recent-activity";
 import { HomeRecentClients } from "@/components/dashboard/home-recent-clients";
 import { HomeTourCard } from "@/components/dashboard/home-tour-card";
+import { SitesAlertsCard } from "@/components/website/site-monitoring";
 import { requireAuthenticatedUser } from "@/lib/auth/dal";
 import { formatLongDate, parisParts } from "@/lib/dates";
 import { loadDashboardHome } from "@/lib/queries/dashboard-home";
 import { loadGitHubHomeSummary } from "@/lib/queries/github-home";
 import { loadPersonalHomeTasks } from "@/lib/queries/projects";
+import { loadSiteMonitoringAlerts } from "@/lib/queries/websites";
 
 export const dynamic = "force-dynamic";
 
@@ -49,10 +51,11 @@ export default async function TodayPage({
       ? requested
       : currentYear;
 
-  const [home, personalTasks, github] = await Promise.all([
+  const [home, personalTasks, github, siteAlerts] = await Promise.all([
     loadDashboardHome(now, collectionYear),
     loadPersonalHomeTasks(actor.id, now),
     loadGitHubHomeSummary(),
+    loadSiteMonitoringAlerts(now),
   ]);
 
   return (
@@ -64,6 +67,8 @@ export default async function TodayPage({
         longDate={formatLongDate(now)}
         clock={`${String(parisParts(now).hour).padStart(2, "0")}:${String(parisParts(now).minute).padStart(2, "0")}`}
       />
+
+      <SitesAlertsCard alerts={siteAlerts} title="Sites en alerte" />
 
       <HomeKpis
         finance={home.finance}
