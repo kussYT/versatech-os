@@ -5,7 +5,9 @@ import { describe, it } from "node:test";
 import { SSL_ALERT_DAYS } from "./evaluate";
 import {
   errorCodeFromNetworkError,
+  isCertificateError,
   nodeTransport,
+  TlsVerificationError,
   probeWebsite,
   type Transport,
   type TransportResponse,
@@ -43,17 +45,24 @@ describe("probeWebsite", () => {
     assert.ok(result.responseTimeMs !== null && result.responseTimeMs >= 0);
   });
 
-  it("certificat invalide mais site joignable : UP + sslValid false", async () => {
+  it("certificat non vérifiable : aucune requête lue, DOWN + SSL invalide + expiration", async () => {
+    const { transport } = scripted([new TlsVerificationError("CERT_HAS_EXPIRED", "Jan  1 00:00:00 2020 GMT")]);
+    const result = await probeWebsite("https://exemple.fr", { resolve: publicResolver, transport });
+    assert.equal(result.availability, "DOWN");
+    assert.equal(result.httpStatus, null);
+    assert.equal(result.errorCode, "tls");
+    assert.equal(result.sslValid, false);
+    assert.equal(result.sslExpiresAt?.toISOString(), "2020-01-01T00:00:00.000Z");
+  });
+
+  it("un résultat UNKNOWN (redirection refusée) ne transporte pas le certificat d'un saut précédent", async () => {
     const { transport } = scripted([
-      {
-        status: 200,
-        location: null,
-        tls: { authorized: false, authorizationError: "CERT_HAS_EXPIRED", validTo: "Jan  1 00:00:00 2020 GMT" },
-      },
+      { status: 302, location: "http://127.0.0.1/", tls: tlsOk("Mar  1 12:00:00 2027 GMT") },
     ]);
     const result = await probeWebsite("https://exemple.fr", { resolve: publicResolver, transport });
-    assert.equal(result.availability, "UP");
-    assert.equal(result.sslValid, false);
+    assert.equal(result.availability, "UNKNOWN");
+    assert.equal(result.sslValid, null);
+    assert.equal(result.sslExpiresAt, null);
   });
 
   it("5xx → DOWN avec statut conservé", async () => {

@@ -3,15 +3,17 @@
  *
  * - une seule requête GET par saut, corps jamais lu, aucun cookie ni identifiant envoyé ;
  * - redirections suivies à la main (max 3), chaque saut repasse par la garde anti-SSRF ;
- * - connexion épinglée sur l'adresse validée ; certificat lu sans être imposé pour pouvoir
- *   distinguer « site joignable mais certificat invalide » de « site injoignable » ;
+ * - connexion épinglée sur l'adresse validée ;
+ * - certificat toujours vérifié avant d'envoyer la requête HTTP : si la vérification échoue,
+ *   aucune requête n'est envoyée ; une poignée de main séparée, sans requête, lit seulement la
+ *   date d'expiration pour l'alerte SSL. Le statut HTTP n'est donc jamais lu sur un TLS non vérifié ;
  * - délai global court partagé entre les sauts.
  */
 
 import dns from "node:dns";
 import http from "node:http";
 import https from "node:https";
-import type { TLSSocket } from "node:tls";
+import tls, { type TLSSocket } from "node:tls";
 import { classifyAvailability, type ProbeResult } from "./evaluate";
 import {
   resolvePinnedTarget,
@@ -24,6 +26,35 @@ import {
 export const MONITOR_TIMEOUT_MS = 8_000;
 export const MONITOR_MAX_REDIRECTS = 3;
 export const MONITOR_USER_AGENT = "VersaTechOS-Monitor/1.0 (+availability check)";
+
+/** Échec de vérification du certificat (expiré, auto-signé, nom invalide…). */
+export class TlsVerificationError extends Error {
+  readonly code: string;
+  readonly validTo: string | null;
+
+  constructor(code: string, validTo: string | null) {
+    super(`TLS certificate verification failed: ${code}`);
+    this.name = "TlsVerificationError";
+    this.code = code;
+    this.validTo = validTo;
+  }
+}
+
+const CERTIFICATE_ERROR_CODES = new Set([
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "ERR_TLS_CERT_ALTNAME_INVALID",
+  "HOSTNAME_MISMATCH",
+]);
+
+export function isCertificateError(code: string) {
+  return (
+    CERTIFICATE_ERROR_CODES.has(code) ||
+    code.startsWith("CERT_") ||
+    code.startsWith("UNABLE_TO_") ||
+    code.startsWith("ERR_SSL_")
+  );
+}
 
 export type TlsObservation = {
   authorized: boolean;
@@ -64,6 +95,37 @@ function timeoutError() {
   return Object.assign(new Error("Monitoring request timed out"), { code: "ETIMEDOUT" });
 }
 
+/** Poignée de main TLS sans requête HTTP : ne sert qu'à lire la date d'expiration du certificat. */
+function peekCertificateValidTo(
+  target: MonitorTarget,
+  address: ResolvedAddress,
+  timeoutMs: number,
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const socket = tls.connect({
+      host: address.address,
+      port: target.port,
+      servername: target.hostname,
+      rejectUnauthorized: false,
+    });
+    const done = (value: string | null) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        socket.destroy();
+        resolve(value);
+      }
+    };
+    const timer = setTimeout(() => done(null), Math.max(1, timeoutMs));
+    socket.once("secureConnect", () => {
+      const certificate = socket.getPeerCertificate();
+      done(certificate && "valid_to" in certificate ? certificate.valid_to : null);
+    });
+    socket.once("error", () => done(null));
+  });
+}
+
 export const nodeTransport: Transport = ({ target, address, timeoutMs }) =>
   new Promise<TransportResponse>((resolve, reject) => {
     const secure = target.protocol === "https:";
@@ -98,7 +160,7 @@ export const nodeTransport: Transport = ({ target, address, timeoutMs }) =>
           callback(null, entry.address, entry.family);
         }
       },
-      ...(secure ? { servername: target.hostname, rejectUnauthorized: false } : {}),
+      ...(secure ? { servername: target.hostname, rejectUnauthorized: true } : {}),
     });
 
     const timer = setTimeout(() => {
@@ -125,7 +187,16 @@ export const nodeTransport: Transport = ({ target, address, timeoutMs }) =>
       );
     });
 
-    request.on("error", (error) => finish(() => reject(error)));
+    request.on("error", (error) => {
+      const code = (error as NodeJS.ErrnoException).code ?? "";
+      if (secure && isCertificateError(code)) {
+        void peekCertificateValidTo(target, address, Math.min(timeoutMs, 3_000)).then((validTo) =>
+          finish(() => reject(new TlsVerificationError(code, validTo))),
+        );
+        return;
+      }
+      finish(() => reject(error));
+    });
     request.end();
   });
 
@@ -197,11 +268,11 @@ export async function probeWebsite(rawUrl: string, deps: ProbeDeps = {}): Promis
     if (!pinned.ok) {
       if (pinned.reason === "dns_failure") {
         return pinned.dnsTemporary
-          ? { ...emptyResult("dns_unavailable", "UNKNOWN", elapsed()), ...tlsFields(tls) }
+          ? emptyResult("dns_unavailable", "UNKNOWN", elapsed())
           : { ...emptyResult("dns", "DOWN", elapsed()), ...tlsFields(tls) };
       }
       const errorCode = pinned.reason === "invalid_url" ? "invalid_url" : "blocked_url";
-      return { ...emptyResult(errorCode, "UNKNOWN", elapsed()), ...tlsFields(tls) };
+      return emptyResult(errorCode, "UNKNOWN", elapsed());
     }
 
     let response: TransportResponse;
@@ -212,6 +283,13 @@ export async function probeWebsite(rawUrl: string, deps: ProbeDeps = {}): Promis
         timeoutMs: Math.max(1, timeoutMs - (clock() - startedAt)),
       });
     } catch (error) {
+      if (error instanceof TlsVerificationError) {
+        return {
+          ...emptyResult("tls", "DOWN", elapsed()),
+          sslValid: false,
+          sslExpiresAt: parseValidTo(error.validTo),
+        };
+      }
       return { ...emptyResult(errorCodeFromNetworkError(error), "DOWN", elapsed()), ...tlsFields(tls) };
     }
 
@@ -222,7 +300,7 @@ export async function probeWebsite(rawUrl: string, deps: ProbeDeps = {}): Promis
       try {
         next = new URL(response.location, pinned.target.url);
       } catch {
-        return { ...emptyResult("invalid_url", "UNKNOWN", elapsed()), ...tlsFields(tls) };
+        return emptyResult("invalid_url", "UNKNOWN", elapsed());
       }
       current = next.toString();
       continue;

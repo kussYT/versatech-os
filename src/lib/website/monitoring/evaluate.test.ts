@@ -104,6 +104,13 @@ describe("planIncidentActions", () => {
     assert.deepEqual(planIncidentActions(plain, [{ id: "s1", kind: "SSL" }], now), []);
   });
 
+  it("un contrôle UNKNOWN ne touche pas aux incidents SSL, même avec un certificat renseigné", () => {
+    const refused = check({ availability: "UNKNOWN", httpStatus: null, sslValid: true, sslExpiresAt: inDays(90) });
+    assert.deepEqual(planIncidentActions(refused, [{ id: "s1", kind: "SSL" }], now), []);
+    const expiring = check({ availability: "UNKNOWN", httpStatus: null, sslValid: true, sslExpiresAt: inDays(3) });
+    assert.deepEqual(planIncidentActions(expiring, [], now), []);
+  });
+
   it("DOWN et SSL indépendants", () => {
     const both = check({ availability: "DOWN", httpStatus: 500, sslExpiresAt: inDays(2) });
     assert.deepEqual(

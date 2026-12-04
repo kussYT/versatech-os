@@ -136,7 +136,10 @@ export async function runMonitoring(
     let result = await deps.probe(target.url);
     if (result.availability === "DOWN") {
       await sleep(options.retryDelayMs);
-      result = await deps.probe(target.url);
+      const retry = await deps.probe(target.url);
+      if (retry.availability !== "UNKNOWN") {
+        result = retry;
+      }
     }
 
     const actions = await deps.store.recordCheck({

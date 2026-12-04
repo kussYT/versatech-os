@@ -111,6 +111,28 @@ describe("runMonitoring", () => {
     assert.equal(recorded[0]?.result.availability, "UP");
   });
 
+  it("garde le DOWN confirmé quand le retry est UNKNOWN (DNS temporaire, URL refusée)", async () => {
+    const { store, recorded } = memoryStore([{ companyId: "a", url: "https://a.test", lastCheckedAt: null }]);
+    let calls = 0;
+    const summary = await runMonitoring(
+      {
+        store,
+        probe: async () => {
+          calls += 1;
+          return calls === 1
+            ? down()
+            : { httpStatus: null, availability: "UNKNOWN", sslValid: null, sslExpiresAt: null, responseTimeMs: 1, errorCode: "dns_unavailable" };
+        },
+        now: () => now,
+      },
+      options,
+    );
+
+    assert.equal(summary.down, 1);
+    assert.equal(summary.unknown, 0);
+    assert.equal(recorded[0]?.result.availability, "DOWN");
+  });
+
   it("respecte la concurrence maximale", async () => {
     const targets = Array.from({ length: 10 }, (_, index) => ({
       companyId: `c${index}`,

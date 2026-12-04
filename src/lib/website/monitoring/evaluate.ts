@@ -109,7 +109,7 @@ export function sslSummary(state: SslState, expiresAt: Date | null, now: Date) {
 
 /**
  * Transitions d'incidents après un contrôle. UNKNOWN (URL refusée, DNS indisponible côté worker)
- * n'ouvre ni ne ferme rien. Le SSL n'est évalué que si le certificat a été lu.
+ * n'ouvre ni ne ferme rien. Le SSL n'est évalué que si le certificat a été lu lors d'un contrôle abouti (pas UNKNOWN).
  */
 export function planIncidentActions(
   check: CheckSnapshot,
@@ -128,7 +128,8 @@ export function planIncidentActions(
     }
   }
 
-  const certificateRead = check.sslValid !== null || check.sslExpiresAt !== null;
+  const certificateRead =
+    check.availability !== "UNKNOWN" && (check.sslValid !== null || check.sslExpiresAt !== null);
   if (certificateRead) {
     const state = sslState(check, now);
     const openSsl = openOf("SSL");
