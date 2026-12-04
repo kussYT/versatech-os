@@ -197,6 +197,30 @@ public class FetchGateTests
     }
 
     [Fact]
+    public async Task A_reply_started_before_Reset_is_neither_cached_nor_shared()
+    {
+        var gate = new FetchGate(TimeSpan.FromSeconds(5));
+        var old = new TaskCompletionSource<CockpitReply>();
+        var fresh = new TaskCompletionSource<CockpitReply>();
+        var queue = new Queue<TaskCompletionSource<CockpitReply>>(new[] { old, fresh });
+        var calls = 0;
+        Task<CockpitReply> Fetch() { calls++; return queue.Dequeue().Task; }
+
+        var stale = gate.RunAsync(Fetch);
+        gate.Reset();
+        var current = gate.RunAsync(Fetch);
+        Assert.Equal(2, calls);
+
+        fresh.SetResult(new CockpitReply(CockpitOutcome.Ok, "new"));
+        old.SetResult(new CockpitReply(CockpitOutcome.Unauthorized));
+        Assert.Equal(CockpitOutcome.Ok, (await current).Outcome);
+        Assert.Equal(CockpitOutcome.Unauthorized, (await stale).Outcome);
+
+        var again = await gate.RunAsync(() => throw new InvalidOperationException("must be served from cache"));
+        Assert.Equal(CockpitOutcome.Ok, again.Outcome);
+    }
+
+    [Fact]
     public async Task Concurrent_calls_share_one_request()
     {
         var gate = new FetchGate(TimeSpan.Zero);

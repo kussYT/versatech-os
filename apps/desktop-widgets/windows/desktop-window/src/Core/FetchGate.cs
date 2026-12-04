@@ -12,6 +12,7 @@ public sealed class FetchGate
     private CockpitReply? _last;
     private DateTimeOffset _lastAt;
     private Task<CockpitReply>? _inFlight;
+    private int _generation;
 
     public FetchGate(TimeSpan minGap, Func<DateTimeOffset>? now = null)
     {
@@ -19,26 +20,38 @@ public sealed class FetchGate
         _now = now ?? (() => DateTimeOffset.UtcNow);
     }
 
-    /// <summary>Oublie la reponse memorisee (configuration modifiee : la suivante doit etre un vrai appel).</summary>
-    public void Reset() => _last = null;
+    /// <summary>
+    /// Oublie la reponse memorisee et l'appel en cours (configuration modifiee : la suivante doit etre un vrai appel).
+    /// La reponse d'un appel lance avant la reinitialisation n'est jamais memorisee ni partagee avec les suivants.
+    /// </summary>
+    public void Reset()
+    {
+        _generation++;
+        _last = null;
+        _inFlight = null;
+    }
 
     public async Task<CockpitReply> RunAsync(Func<Task<CockpitReply>> fetch)
     {
         if (_inFlight is { } running) return await running.ConfigureAwait(true);
         if (_last is { } cached && _now() - _lastAt < _minGap) return cached;
 
+        var generation = _generation;
         var task = fetch();
         _inFlight = task;
         try
         {
             var reply = await task.ConfigureAwait(true);
-            _last = reply;
-            _lastAt = _now();
+            if (generation == _generation)
+            {
+                _last = reply;
+                _lastAt = _now();
+            }
             return reply;
         }
         finally
         {
-            _inFlight = null;
+            if (ReferenceEquals(_inFlight, task)) _inFlight = null;
         }
     }
 }

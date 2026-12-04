@@ -54,6 +54,15 @@ function Stop-Widget {
 
 if ($Uninstall) {
     Stop-Widget
+    if ($PurgeData -and (Test-Path -LiteralPath $exe) -and $PSCmdlet.ShouldProcess('VersatechOS/ApiAccessToken', 'Supprimer le jeton du Credential Manager')) {
+        # L'application supprime elle-meme son identifiant (--delete-token) : cmdkey ne sait pas cibler un identifiant generique par son nom.
+        $deletion = Start-Process -FilePath $exe -ArgumentList '--delete-token' -Wait -PassThru
+        if ($deletion.ExitCode -ne 0) {
+            Write-Warning 'Le jeton n a pas pu etre supprime. Panneau de configuration > Gestionnaire d informations d identification > Informations d identification Windows > VersatechOS/ApiAccessToken.'
+        }
+    } elseif ($PurgeData -and -not (Test-Path -LiteralPath $exe)) {
+        Write-Warning 'Executable introuvable : supprimez le jeton a la main (Gestionnaire d informations d identification > VersatechOS/ApiAccessToken).'
+    }
     & $autostart -Mode Native -Remove -WhatIf:$WhatIfPreference
     if ((Test-Path -LiteralPath $appDir) -and $PSCmdlet.ShouldProcess($appDir, 'Supprimer les fichiers de l application')) {
         Remove-Item -LiteralPath $appDir -Recurse -Force
@@ -61,10 +70,6 @@ if ($Uninstall) {
     if ($PurgeData) {
         if ((Test-Path -LiteralPath $dataDir) -and $PSCmdlet.ShouldProcess($dataDir, 'Supprimer reglages, journal et donnees WebView2')) {
             Remove-Item -LiteralPath $dataDir -Recurse -Force
-        }
-        if ($PSCmdlet.ShouldProcess('VersatechOS/ApiAccessToken', 'Supprimer le jeton du Credential Manager')) {
-            # cmdkey /delete ne prend que le NOM de la cible, jamais la valeur du jeton.
-            cmdkey /delete:VersatechOS/ApiAccessToken | Out-Null
         }
     }
     Write-Host 'Desinstallation terminee.'

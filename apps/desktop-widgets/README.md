@@ -51,7 +51,7 @@ Dev local : `npm run dev`, puis `http://localhost:3000/widget`. L'installation P
 
 ## Voie C : fenêtre native sur le bureau (WPF + WebView2) : livrée, à valider sur Windows
 
-Lot W-5 : [`windows/desktop-window/README.md`](windows/desktop-window/README.md) (installation pas à pas, liste de ce qui n'est pas validé) et [ADR-016, addendum 2](../../docs/ADR-016-DESKTOP-WIDGETS.md). Le code compile sous Linux, ses règles pures sont testées (`npm run test:windows-core`, 101 tests) ; l'affichage translucide, le placement sous les autres fenêtres et l'installation n'ont **jamais été exécutés sur Windows**. La PWA reste le repli.
+Lot W-5 : [`windows/desktop-window/README.md`](windows/desktop-window/README.md) (installation pas à pas, liste de ce qui n'est pas validé) et [ADR-016, addendum 2](../../docs/ADR-016-DESKTOP-WIDGETS.md). Le code compile sous Linux, ses règles pures sont testées (`npm run test:windows-core`, 102 tests) ; l'affichage translucide, le placement sous les autres fenêtres et l'installation n'ont **jamais été exécutés sur Windows**. La PWA reste le repli.
 
 ## Voie native (Widget Board) : non livrée
 

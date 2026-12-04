@@ -63,7 +63,7 @@ Si dans Windows les **Effets de transparence** sont désactivés (Paramètres �
 | La fenêtre passe au-dessus de mes applications | Notez dans quelles circonstances (après Win + D ? au démarrage ?). |
 | « Reconnexion nécessaire » | Le jeton est refusé ou expiré : Menu → Configurer…, collez un nouveau jeton. |
 | « Pas de connexion » | Réseau ou adresse : Menu → Configurer… pour vérifier l'adresse ; le widget réessaie seul. |
-| Rouvrir la configuration | `...\VersatechOS.DesktopWidget.exe --configure` |
+| Rouvrir la configuration | `...\VersatechOS.DesktopWidget.exe --configure` (marche aussi si le widget tourne déjà : l'option est transmise à la fenêtre ouverte) |
 
 Journal (codes d'erreur seulement, **jamais** le jeton, ni l'adresse, ni les chiffres) : `%LOCALAPPDATA%\VersatechOS\Widget\widget.log`. Si vous me signalez un problème, joignez-le (relisez-le d'abord).
 
@@ -84,7 +84,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall -PurgeData
 ```
 
-Retrait manuel du seul démarrage automatique : supprimer `Versatech OS - Widget bureau.lnk` dans le dossier `shell:startup`, ou `..\autostart\install-autostart.ps1 -Mode Native -Remove`. Le jeton peut aussi être supprimé à la main : Panneau de configuration → Gestionnaire d'informations d'identification → Informations d'identification Windows → `VersatechOS/ApiAccessToken`. Mettre à jour le widget = relancer `install.ps1` (il arrête l'ancienne version).
+Retrait manuel du seul démarrage automatique : supprimer `Versatech OS - Widget bureau.lnk` dans le dossier `shell:startup`, ou `..\autostart\install-autostart.ps1 -Mode Native -Remove`. Le jeton est supprimé par l'application elle-même (`VersatechOS.DesktopWidget.exe --delete-token`, appelé par `-PurgeData`). Il peut aussi être supprimé à la main : Panneau de configuration → Gestionnaire d'informations d'identification → Informations d'identification Windows → `VersatechOS/ApiAccessToken`. Mettre à jour le widget = relancer `install.ps1` (il arrête l'ancienne version).
 
 ## Comment ça marche (court)
 
@@ -92,7 +92,7 @@ Retrait manuel du seul démarrage automatique : supprimer `Versatech OS - Widget
 - C'est **la fenêtre native** (pas la page) qui appelle `/api/v1/cockpit` avec le jeton (lu dans le Credential Manager à chaque appel) et renvoie le résultat à la page, qui l'affiche. Le jeton ne passe jamais dans la page, un cookie, un fichier, une ligne de commande ou le journal.
 - Un seul appel à la fois, 5 secondes d'écart au minimum ; mêmes cadences et mêmes états (chargement, ok, périmé, hors ligne, reconnexion, jeton bientôt expiré) que la PWA.
 - La navigation est verrouillée à votre adresse ; les liens externes s'ouvrent dans le navigateur.
-- Code : `src/Core` (logique pure, 101 tests `dotnet test` sous Linux), `src/Platform` (Win32), `src/MainWindow.xaml(.cs)`, `src/ConfigWindow.xaml(.cs)`. Décision : [ADR-016, addendum 2](../../../../docs/ADR-016-DESKTOP-WIDGETS.md).
+- Code : `src/Core` (logique pure, 102 tests `dotnet test` sous Linux), `src/Platform` (Win32), `src/MainWindow.xaml(.cs)`, `src/ConfigWindow.xaml(.cs)`. Décision : [ADR-016, addendum 2](../../../../docs/ADR-016-DESKTOP-WIDGETS.md).
 
 ## Ce qui n'est PAS validé (à tester sur Windows)
 
@@ -109,6 +109,7 @@ Cochez ce qui marche, signalez le reste.
 - [ ] Jeton écrit/lu/supprimé dans le Credential Manager (`VersatechOS/ApiAccessToken`).
 - [ ] Démarrage automatique après fermeture/réouverture de session ; reprise propre quand le réseau n'est pas encore là.
 - [ ] Thème clair/sombre, « Effets de transparence » désactivés, contraste élevé.
-- [ ] Une seule instance : relancer l'exe ne crée pas de seconde fenêtre.
+- [ ] Une seule instance : relancer l'exe ne crée pas de seconde fenêtre ; `--reset-position` et `--configure` agissent sur la fenêtre déjà ouverte.
+- [ ] `install.ps1 -Uninstall -PurgeData` supprime bien le jeton (vérifier dans le Gestionnaire d'informations d'identification).
 - [ ] Une seule fenêtre au démarrage : si le raccourci de la PWA existe aussi, retirez-le (`..\autostart\install-autostart.ps1 -Mode Pwa -Remove`).
 - [ ] Cas particulier non géré : les ordinateurs gérés par une entreprise (AppLocker, WDAC) peuvent bloquer un exécutable non signé ; le widget n'est **pas signé** (voir lot W-4 pour la signature).

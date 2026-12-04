@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     private DesktopLayer? _layer;
     private HwndSource? _source;
     private bool _navigatingToHost;
+    private ulong _hostNavigationId;
     private bool _configOpen;
     private int _retryStep;
 
@@ -213,13 +214,19 @@ public partial class MainWindow : Window
             return;
         }
 
+        _retryTimer.Stop();
         _navigatingToHost = true;
+        _hostNavigationId = 0;
         core.Navigate(BaseUrl.HostPage(_settings.BaseUrl, _settings.Format).AbsoluteUri);
     }
 
     private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
     {
-        if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var target) && LinkPolicy.IsAllowedInternalNavigation(target, _settings.BaseUrl)) return;
+        if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var target) && LinkPolicy.IsAllowedInternalNavigation(target, _settings.BaseUrl))
+        {
+            if (_navigatingToHost && _hostNavigationId == 0 && target.Scheme != "data") _hostNavigationId = e.NavigationId;
+            return;
+        }
         e.Cancel = true;
         // Une redirection (ex. vers /connexion sur une instance sans /widget/host) ne doit pas ouvrir le navigateur
         // a chaque nouvelle tentative : seul un clic de l'utilisateur le fait.
@@ -229,8 +236,11 @@ public partial class MainWindow : Window
 
     private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
-        if (!_navigatingToHost) return;
+        // Un Completed d'une navigation remplacee (configuration enregistree entre-temps) ne doit ni afficher la page
+        // hors ligne ni programmer de nouvelle tentative qui annulerait la navigation en cours.
+        if (!_navigatingToHost || _hostNavigationId == 0 || e.NavigationId != _hostNavigationId) return;
         _navigatingToHost = false;
+        _hostNavigationId = 0;
 
         if (e.IsSuccess && e.HttpStatusCode is >= 200 and < 400)
         {
@@ -373,6 +383,12 @@ public partial class MainWindow : Window
         item.IsChecked = _settings.Backdrop == mode;
         return item;
     }
+
+    /// <summary>Appelee par App quand une seconde instance est lancee avec --reset-position.</summary>
+    public void ResetBoundsFromSecondInstance() => ResetBounds();
+
+    /// <summary>Appelee par App quand une seconde instance est lancee avec --configure.</summary>
+    public void ConfigureFromSecondInstance() => ShowConfiguration();
 
     private void ResetBounds()
     {
