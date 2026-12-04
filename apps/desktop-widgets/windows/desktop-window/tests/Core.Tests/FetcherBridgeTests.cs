@@ -283,3 +283,34 @@ public class InlinePagesTests
         Assert.Contains("a &amp; b", escaped);
     }
 }
+
+public class ShellZOrderTests
+{
+    [Theory]
+    [InlineData("Progman", true)]
+    [InlineData("WorkerW", true)]
+    [InlineData("progman", false)]
+    [InlineData("Shell_TrayWnd", false)]
+    [InlineData(null, false)]
+    public void Recognizes_desktop_host_classes(string? className, bool expected) =>
+        Assert.Equal(expected, ShellZOrder.IsDesktopHostClass(className));
+
+    [Fact]
+    public void Decides_the_action_from_the_window_state()
+    {
+        Assert.Equal(ShellZOrder.Action.Restore, ShellZOrder.Decide(shellHostFound: true, minimized: true, aboveShellHost: false));
+        Assert.Equal(ShellZOrder.Action.Restore, ShellZOrder.Decide(shellHostFound: false, minimized: true, aboveShellHost: false));
+        Assert.Equal(ShellZOrder.Action.Bottom, ShellZOrder.Decide(shellHostFound: false, minimized: false, aboveShellHost: false));
+        Assert.Equal(ShellZOrder.Action.Raise, ShellZOrder.Decide(shellHostFound: true, minimized: false, aboveShellHost: false));
+        Assert.Equal(ShellZOrder.Action.None, ShellZOrder.Decide(shellHostFound: true, minimized: false, aboveShellHost: true));
+    }
+
+    [Fact]
+    public void Widget_is_above_the_shell_only_when_it_is_in_the_chain_above_it()
+    {
+        var widget = new IntPtr(42);
+        Assert.True(ShellZOrder.IsAbove(new[] { new IntPtr(7), widget, new IntPtr(9) }, widget));
+        Assert.False(ShellZOrder.IsAbove(new[] { new IntPtr(7), new IntPtr(9) }, widget));
+        Assert.False(ShellZOrder.IsAbove(Array.Empty<IntPtr>(), widget));
+    }
+}

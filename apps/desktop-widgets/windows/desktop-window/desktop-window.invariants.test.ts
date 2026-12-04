@@ -77,12 +77,17 @@ describe("desktop window (W-5) invariants", () => {
     assert.doesNotMatch(diagnostics, /\.Message\b/, "never log exception messages (they can embed URLs)");
   });
 
-  test("the window is pinned to the bottom of the z-order", () => {
-    assert.match(read(join(src, "Platform", "NativeMethods.cs")), /HWND_BOTTOM = new\(1\)/);
+  test("the window stays just above the desktop shell and survives Show Desktop (Win+D)", () => {
     const layer = read(join(src, "Platform", "DesktopLayer.cs"));
     assert.match(layer, /WM_WINDOWPOSCHANGING/);
-    assert.match(layer, /hwndInsertAfter = NativeMethods\.HWND_BOTTOM/);
+    assert.match(layer, /hwndInsertAfter = shell == IntPtr\.Zero \? NativeMethods\.HWND_BOTTOM : shell/);
+    assert.match(layer, /EVENT_SYSTEM_FOREGROUND/);
+    assert.match(layer, /TaskbarCreated/);
+    assert.match(layer, /WS_EX_TOOLWINDOW \| NativeMethods\.WS_EX_NOACTIVATE/);
+    assert.match(read(join(src, "Core", "ShellZOrder.cs")), /DefViewClass = "SHELLDLL_DefView"/);
+    assert.match(read(join(src, "Platform", "NativeMethods.cs")), /HWND_BOTTOM = new\(1\)/);
     assert.match(read(join(src, "MainWindow.xaml")), /ShowActivated="False"/);
+    assert.match(read(join(src, "MainWindow.xaml")), /ShowInTaskbar="False"/);
   });
 
   test("only the main window may open an external process", () => {

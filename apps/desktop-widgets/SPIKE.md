@@ -11,7 +11,7 @@ Spike lui-même : **non exécuté**. Il exige un Windows 11 de test et un MSIX, 
 | Jetons glass communs PWA + cartes (`design/glass-tokens.ts`), cartes glass (`cards/glass/`), polish glass de `/widget` | Livrés, testés sous Linux (Chromium headless) |
 | Démarrage auto PWA (`windows/autostart/install-autostart.ps1`) | Écrit, **jamais exécuté** |
 | Build / installation MSIX, Widget Board, Credential Manager, signature, distribution | **À faire sur Windows** (lots dans `windows/TICKETS.md`) |
-| Widget posé librement sur le bureau (et non dans le panneau Widgets) | **Inconnu** pour le Widget Board : voir étape 8. **Voie C livrée (W-5)** : fenêtre native WPF + WebView2 sur le bureau (`windows/desktop-window/`), compilée sous Linux, **jamais exécutée sur Windows** |
+| Widget posé librement sur le bureau (et non dans le panneau Widgets) | **Inconnu** pour le Widget Board : voir étape 8. **Voie C livrée (W-5)** : fenêtre native WPF + WebView2 collée au bureau et replacée au-dessus du bureau à chaque Win + D (`windows/desktop-window/`), compilée sous Linux, **jamais exécutée sur Windows** |
 
 Rappel : « sur le bureau » peut vouloir dire le panneau Widgets (Win + W) ou le fond d'écran. Le Widget Board n'offre a priori que le panneau ; un vrai verre translucide sur le bureau demande une fenêtre native : elle est livrée (lot W-5, [ADR-016 addendum 2](../../docs/ADR-016-DESKTOP-WIDGETS.md), installation dans [`windows/desktop-window/README.md`](windows/desktop-window/README.md)) et attend sa validation sur Windows. Les étapes ci-dessous concernent le Widget Board seul ; la validation de la fenêtre native suit la liste à cocher de son README.
 

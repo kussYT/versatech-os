@@ -6,7 +6,7 @@ Cible confirmée par Marius (2026-12-04) : **widget natif sur le bureau Windows,
 
 ## Trois voies, une seule logique
 
-**Voie C (lot W-5, la voie « sur le bureau »)** : fenêtre native sans bordure, posée sous les autres fenêtres, verre acrylique / Mica, démarrage automatique, jeton dans le Credential Manager. Installation pas à pas : **[desktop-window/README.md](desktop-window/README.md)**. Écrite et compilée sous Linux, **jamais exécutée sur Windows**.
+**Voie C (lot W-5, la voie « sur le bureau »)** : fenêtre native sans bordure, posée sous les autres fenêtres et visible avec Win + D, verre acrylique / Mica, démarrage automatique, jeton dans le Credential Manager. Installation pas à pas : **[desktop-window/README.md](desktop-window/README.md)**. Écrite et compilée sous Linux, **jamais exécutée sur Windows**.
 
 | | Voie A : PWA « Aujourd'hui » (Edge) | Voie B : Widget Board (natif, MSIX) |
 | --- | --- | --- |

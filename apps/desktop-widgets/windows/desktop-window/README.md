@@ -1,6 +1,6 @@
 # Widget bureau Windows (fenêtre native) : installation pas à pas
 
-Lot **W-5**. Une petite fenêtre **sans bordure, posée sur le bureau, sous toutes vos autres fenêtres**, avec un fond translucide (verre) et le contenu de la page `/widget` de Versatech OS. Elle se relance seule à l'ouverture de session, retient sa position et sa taille, et range le jeton d'accès dans le **Gestionnaire d'informations d'identification de Windows** (Credential Manager), jamais dans un fichier.
+Lot **W-5**. Une petite fenêtre **sans bordure, posée sur le bureau, sous toutes vos autres fenêtres et qui reste visible avec Win + D (« Afficher le bureau »)**, avec un fond translucide (verre) et le contenu de la page `/widget` de Versatech OS. Elle se relance seule à l'ouverture de session, retient sa position et sa taille, et range le jeton d'accès dans le **Gestionnaire d'informations d'identification de Windows** (Credential Manager), jamais dans un fichier.
 
 > **Honnêteté** : ce code a été écrit et compilé (vérification de syntaxe seulement) depuis une machine Linux. **Il n'a jamais tourné sur Windows.** Il est possible que l'affichage translucide, le placement « sous les autres fenêtres » ou un détail d'installation demande un correctif. La liste de ce qui reste à vérifier est tout en bas ; merci de la cocher et de me dire ce qui ne va pas. La PWA reste disponible en repli (voir [../README.md](../README.md)).
 
@@ -52,6 +52,18 @@ Pour vérifier le démarrage automatique : fermez votre session Windows et rouvr
 
 Si dans Windows les **Effets de transparence** sont désactivés (Paramètres → Personnalisation → Couleurs), le widget passe tout seul en opaque.
 
+## Win + D (« Afficher le bureau ») : ce qui est fait, ce qui n'est pas garanti
+
+Objectif : le widget est un HUD collé au bureau ; Win + D ne doit pas le cacher comme une fenêtre normale. Ce que fait le code (`src/Platform/DesktopLayer.cs`, technique de Rainmeter en mode « sur le bureau ») :
+
+1. La fenêtre est une **fenêtre d'outil non activable** (pas de barre des tâches, pas de Alt + Tab, pas de bouton réduire), que Win + D ne réduit normalement pas.
+2. Elle est placée **juste au-dessus de la fenêtre du bureau** (celle qui porte les icônes : `Progman` ou le `WorkerW` qui contient `SHELLDLL_DefView`), donc sous toutes les applications. Elle n'est **pas** mise tout en bas (`HWND_BOTTOM`) : elle passerait derrière le bureau.
+3. Win + D remonte la fenêtre du bureau au premier plan : le widget le détecte (évènement système « premier plan », contrôle toutes les 750 ms, message `TaskbarCreated` après un redémarrage d'Explorer) et **se replace au-dessus d'elle**. Si Windows l'a quand même réduite, elle est restaurée sans prendre le focus.
+
+**Pourquoi pas un enfant du bureau (parentage `WorkerW` / `Progman`) ?** C'est l'autre technique connue (utilisée par les fonds d'écran animés). Elle a été écartée pour cette version : une fenêtre enfant du bureau perd le **flou acrylique réel** (réservé aux fenêtres de premier niveau) et la **transparence de la WebView2**, et ne reçoit pas toujours la souris (menu, déplacement). La structure des fenêtres du bureau change aussi selon la version de Windows (Windows 10, Windows 11 24H2). Si la technique ci-dessus ne tient pas sur votre poste, c'est la prochaine piste, au prix du flou réel (le verre resterait celui de la page, sans flou du fond d'écran).
+
+**Note honnête :** ce code n'a **jamais été exécuté sur Windows** (il est écrit et compilé depuis Linux). Je n'ai donc **aucune garantie que Win + D laisse le widget visible à 100 %** : le comportement de l'Explorateur varie selon la version de Windows, le thème et les réglages (Aero Peek, bureaux virtuels, plusieurs écrans). Au pire, vous pouvez voir le widget **disparaître puis réapparaître** au bout de moins d'une seconde. Le fichier journal (`widget.log`) ne trace pas ces repositionnements ; si vous constatez un défaut, notez : version de Windows, nombre d'écrans, ce qui se passe pendant Win + D (disparaît / clignote / reste), et après un second Win + D.
+
 ## Si ça ne marche pas
 
 | Symptôme | À essayer |
@@ -61,6 +73,7 @@ Si dans Windows les **Effets de transparence** sont désactivés (Paramètres �
 | Fenêtre invisible ou hors écran | `%LOCALAPPDATA%\VersatechOS\Widget\app\VersatechOS.DesktopWidget.exe --reset-position` |
 | Fenêtre noire ou fond blanc plein | Menu → **Fond → Opaque**, et dites-moi quel fond ne marche pas. |
 | La fenêtre passe au-dessus de mes applications | Notez dans quelles circonstances (après Win + D ? au démarrage ?). |
+| Le widget disparaît pendant Win + D | Voir la section « Win + D » ci-dessus : notez la version de Windows et ce que vous voyez, je passerai à la technique du parentage au bureau. |
 | « Reconnexion nécessaire » | Le jeton est refusé ou expiré : Menu → Configurer…, collez un nouveau jeton. |
 | « Pas de connexion » | Réseau ou adresse : Menu → Configurer… pour vérifier l'adresse ; le widget réessaie seul. |
 | Rouvrir la configuration | `...\VersatechOS.DesktopWidget.exe --configure` (marche aussi si le widget tourne déjà : l'option est transmise à la fenêtre ouverte) |
@@ -92,7 +105,7 @@ Retrait manuel du seul démarrage automatique : supprimer `Versatech OS - Widget
 - C'est **la fenêtre native** (pas la page) qui appelle `/api/v1/cockpit` avec le jeton (lu dans le Credential Manager à chaque appel) et renvoie le résultat à la page, qui l'affiche. Le jeton ne passe jamais dans la page, un cookie, un fichier, une ligne de commande ou le journal.
 - Un seul appel à la fois, 5 secondes d'écart au minimum ; mêmes cadences et mêmes états (chargement, ok, périmé, hors ligne, reconnexion, jeton bientôt expiré) que la PWA.
 - La navigation est verrouillée à votre adresse ; les liens externes s'ouvrent dans le navigateur.
-- Code : `src/Core` (logique pure, 102 tests `dotnet test` sous Linux), `src/Platform` (Win32), `src/MainWindow.xaml(.cs)`, `src/ConfigWindow.xaml(.cs)`. Décision : [ADR-016, addendum 2](../../../../docs/ADR-016-DESKTOP-WIDGETS.md).
+- Code : `src/Core` (logique pure, 109 tests `dotnet test` sous Linux), `src/Platform` (Win32), `src/MainWindow.xaml(.cs)`, `src/ConfigWindow.xaml(.cs)`. Décision : [ADR-016, addendum 2](../../../../docs/ADR-016-DESKTOP-WIDGETS.md).
 
 ## Ce qui n'est PAS validé (à tester sur Windows)
 
@@ -101,7 +114,8 @@ Cochez ce qui marche, signalez le reste.
 - [ ] `install.ps1` compile et installe (jamais exécuté).
 - [ ] La fenêtre s'ouvre sans bordure, déplaçable par la barre du haut, redimensionnable par les bords (marge de 6 px).
 - [ ] **Fond translucide** : acrylique (Win 10/11) et Mica (Win 11). Le fond d'une WebView2 transparente posée sur un fond DWM dans WPF est le point le plus fragile.
-- [ ] Reste **sous** les autres fenêtres, y compris après un clic dessus, **Win + D** et un changement de bureau virtuel. (Technique : style fenêtre d'outil non activable + `HWND_BOTTOM` ; non vérifiée.)
+- [ ] Reste **sous** les autres fenêtres, y compris après un clic dessus et un changement de bureau virtuel.
+- [ ] **Win + D** : le widget reste visible (ou ne disparaît que très brièvement), et le second Win + D rend bien la main aux applications. Tester aussi avec le clic sur la zone « Afficher le bureau » de la barre des tâches et avec Win + Virgule (aperçu du bureau). Technique : fenêtre d'outil non activable placée juste au-dessus de la fenêtre du bureau et replacée à chaque Win + D ; non vérifiée.
 - [ ] Le **clic droit** ouvre bien le menu du widget (l'événement WebView2 de menu contextuel), et le menu se ferme au clic ailleurs (la fenêtre n'est pas activable).
 - [ ] Si la WebView2 s'arrête, le widget se ferme proprement et revient à la prochaine ouverture de session (relancez `VersatechOS.DesktopWidget.exe` à la main sinon).
 - [ ] Position et taille retenues, y compris avec **plusieurs écrans** ou **plusieurs échelles d'affichage** ; fenêtre ramenée à l'écran si l'écran a disparu.

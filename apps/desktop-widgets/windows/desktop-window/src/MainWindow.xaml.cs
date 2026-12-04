@@ -90,14 +90,15 @@ public partial class MainWindow : Window
         }
     }
 
-    // « Afficher le bureau » minimise les fenetres : un widget de bureau doit rester la. A valider sur Windows.
+    // Filet de securite : si « Afficher le bureau » (Win + D) reduit quand meme la fenetre, on la restaure aussitot
+    // (DesktopLayer le fait aussi, toutes les 750 ms et sur les evenements systeme). A valider sur Windows.
     private void OnStateChanged(object? sender, EventArgs e)
     {
         if (WindowState != WindowState.Minimized) return;
         Dispatcher.BeginInvoke(() =>
         {
             WindowState = WindowState.Normal;
-            _layer?.SendToBottom();
+            _layer?.Reassert();
         });
     }
 
@@ -106,6 +107,7 @@ public partial class MainWindow : Window
         SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         _saveTimer.Stop();
         _retryTimer.Stop();
+        _layer?.Dispose();
         PersistBounds();
         _fetcher.Dispose();
     }
