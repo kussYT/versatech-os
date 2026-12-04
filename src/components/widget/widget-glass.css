@@ -181,3 +181,32 @@
     transition: none;
   }
 }
+
+/*
+ * Fenêtre native Windows (/widget/host, W-5) : le fond est celui de la fenêtre (acrylique / Mica posé par Windows).
+ * La page ne peint donc ni canevas ni halos ; un voile léger garde le texte lisible sur n'importe quel fond d'écran.
+ */
+html:has(.wg-host),
+body:has(.wg-host) {
+  background: transparent;
+}
+
+.wg-root.wg-host {
+  background-color: color-mix(in srgb, var(--wg-canvas) 28%, transparent);
+}
+
+.wg-root.wg-host::before {
+  display: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .wg-root.wg-host {
+    background-color: var(--wg-canvas);
+  }
+}
+
+@media (forced-colors: active) {
+  .wg-root.wg-host {
+    background-color: Canvas;
+  }
+}

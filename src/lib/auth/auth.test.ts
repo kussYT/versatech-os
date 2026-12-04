@@ -9,6 +9,7 @@ import {
   isLoginPath,
   isPublicPath,
   isVosApiPath,
+  isWidgetHostPath,
   isWidgetPath,
   safeRedirectPath,
   unauthenticatedEntry,
@@ -159,6 +160,26 @@ describe("widget path (VTOS-17)", () => {
     assert.equal(isPublicPath("/widget"), false);
     assert.equal(unauthenticatedEntry("/widget"), "login");
     assert.equal(safeRedirectPath("/widget"), "/widget");
+  });
+});
+
+describe("widget host path (W-5)", () => {
+  test("seule la coquille /widget/host est accessible sans session ; ni /widget ni l'API ne le deviennent", () => {
+    assert.equal(isWidgetHostPath("/widget/host"), true);
+    assert.equal(isWidgetHostPath("/widget/host/"), true);
+    assert.equal(isWidgetPath("/widget/host"), true);
+    assert.equal(unauthenticatedEntry("/widget/host"), "allow");
+    assert.equal(isPublicPath("/widget/host"), false);
+    assert.equal(isWidgetHostPath("/widget"), false);
+    assert.equal(isWidgetHostPath("/widget/host/autre"), false);
+    assert.equal(isWidgetHostPath("/widget/hostile"), false);
+    assert.equal(isWidgetHostPath("/api/widget/host"), false);
+    assert.equal(unauthenticatedEntry("/widget"), "login");
+    assert.equal(unauthenticatedEntry("/widget/manifest.webmanifest"), "login");
+    assert.equal(unauthenticatedEntry("/api/v1/cockpit"), "vos-api");
+    assert.equal(unauthenticatedEntry("/api/ai"), "login");
+    assert.equal(isPublicPath("/api/ai"), false);
+    assert.equal(safeRedirectPath("/widget/host"), "/widget/host");
   });
 });
 

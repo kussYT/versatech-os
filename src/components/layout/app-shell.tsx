@@ -9,7 +9,7 @@ import type { NotificationMenuItem } from "@/components/layout/notifications-men
 import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { ProspectComposerProvider } from "@/components/crm/prospect-composer";
-import { isPublicPath, isWidgetPath } from "@/lib/auth/paths";
+import { isPublicPath, isWidgetHostPath, isWidgetPath } from "@/lib/auth/paths";
 import type { SessionUser } from "@/lib/auth/types";
 
 type AppShellProps = {
@@ -23,7 +23,7 @@ export function AppShell({ children, user, notificationItems = [] }: AppShellPro
   const [navOpen, setNavOpen] = useState(false);
   const closeNav = useCallback(() => setNavOpen(false), []);
 
-  if (isPublicPath(pathname)) {
+  if (isPublicPath(pathname) || isWidgetHostPath(pathname)) {
     return <>{children}</>;
   }
 

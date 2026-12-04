@@ -1,13 +1,22 @@
 <#
 .SYNOPSIS
   Lance le widget "Aujourd'hui" de Versatech OS a l'ouverture de session Windows (raccourci dossier Demarrage).
+  Deux modes : Pwa (fenetre Edge, repli) et Native (fenetre native du lot W-5, desktop-window/).
 
 .DESCRIPTION
   NON TESTE sur Windows (ecrit depuis une VM Linux). Lire le script avant de l'executer ; il ne fait que :
     - creer (ou, avec -Remove, supprimer) UN raccourci dans le dossier Demarrage de l'utilisateur courant ;
     - ne touche ni au registre, ni aux taches planifiees, ni aux droits administrateur ;
-    - ne lit, ne demande et n'ecrit aucun jeton ni mot de passe (la PWA utilise la session du navigateur).
+    - ne lit, ne demande et n'ecrit aucun jeton ni mot de passe (la PWA utilise la session du navigateur ; la fenetre
+      native lit son jeton dans le Credential Manager, configure depuis la fenetre elle-meme).
   -WhatIf affiche ce qui serait fait sans rien ecrire.
+
+.PARAMETER Mode
+  Pwa (defaut) : raccourci vers Edge (BaseUrl obligatoire). Native : raccourci vers la fenetre native (ExePath obligatoire).
+  Chaque mode a son propre raccourci ; -Remove ne retire que celui du mode choisi.
+
+.PARAMETER ExePath
+  Mode Native : chemin de VersatechOS.DesktopWidget.exe (produit par desktop-window/install.ps1).
 
 .PARAMETER BaseUrl
   Adresse de l'instance Versatech OS, HTTPS (ou http://localhost pour le developpement). Ex : https://os.exemple.fr
@@ -33,6 +42,9 @@
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
+    [ValidateSet('Pwa', 'Native')]
+    [string]$Mode = 'Pwa',
+    [string]$ExePath,
     [string]$BaseUrl,
     [ValidateSet('compact', 'medium', 'large')]
     [string]$Format = 'medium',
@@ -47,8 +59,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ShortcutName = 'Versatech OS - Aujourd-hui.lnk'
-$ShortcutPath = Join-Path ([Environment]::GetFolderPath('Startup')) $ShortcutName
+$StartupDir = [Environment]::GetFolderPath('Startup')
+$PwaShortcutPath = Join-Path $StartupDir 'Versatech OS - Aujourd-hui.lnk'
+$NativeShortcutPath = Join-Path $StartupDir 'Versatech OS - Widget bureau.lnk'
+$ShortcutPath = if ($Mode -eq 'Native') { $NativeShortcutPath } else { $PwaShortcutPath }
 
 if ($Remove) {
     if (Test-Path -LiteralPath $ShortcutPath) {
@@ -58,6 +72,30 @@ if ($Remove) {
         }
     } else {
         Write-Host "Aucun raccourci a supprimer : $ShortcutPath"
+    }
+    return
+}
+
+if ($Mode -eq 'Native') {
+    if (-not $ExePath) { throw 'ExePath est obligatoire en mode Native (VersatechOS.DesktopWidget.exe).' }
+    if (-not (Test-Path -LiteralPath $ExePath -PathType Leaf)) { throw "Executable introuvable : $ExePath" }
+    $ExePath = (Resolve-Path -LiteralPath $ExePath).Path
+    if ([IO.Path]::GetExtension($ExePath) -ne '.exe') { throw 'ExePath doit etre un fichier .exe.' }
+
+    Write-Host "Executable : $ExePath"
+    Write-Host "Raccourci  : $ShortcutPath"
+    if (Test-Path -LiteralPath $PwaShortcutPath) {
+        Write-Warning "Le raccourci PWA existe aussi ($PwaShortcutPath) : deux widgets s'ouvriront. Retirez-le avec -Mode Pwa -Remove."
+    }
+    if ($PSCmdlet.ShouldProcess($ShortcutPath, 'Creer le raccourci de demarrage')) {
+        $shell = New-Object -ComObject WScript.Shell
+        $link = $shell.CreateShortcut($ShortcutPath)
+        $link.TargetPath = $ExePath
+        $link.Arguments = ''
+        $link.WorkingDirectory = Split-Path -Parent $ExePath
+        $link.Description = 'Versatech OS - widget bureau'
+        $link.Save()
+        Write-Host 'Raccourci cree. Le widget se lancera a la prochaine ouverture de session.'
     }
     return
 }

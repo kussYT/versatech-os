@@ -11,9 +11,9 @@ Spike lui-même : **non exécuté**. Il exige un Windows 11 de test et un MSIX, 
 | Jetons glass communs PWA + cartes (`design/glass-tokens.ts`), cartes glass (`cards/glass/`), polish glass de `/widget` | Livrés, testés sous Linux (Chromium headless) |
 | Démarrage auto PWA (`windows/autostart/install-autostart.ps1`) | Écrit, **jamais exécuté** |
 | Build / installation MSIX, Widget Board, Credential Manager, signature, distribution | **À faire sur Windows** (lots dans `windows/TICKETS.md`) |
-| Widget posé librement sur le bureau (et non dans le panneau Widgets) | **Inconnu** : voir étape 8 |
+| Widget posé librement sur le bureau (et non dans le panneau Widgets) | **Inconnu** pour le Widget Board : voir étape 8. **Voie C livrée (W-5)** : fenêtre native WPF + WebView2 sur le bureau (`windows/desktop-window/`), compilée sous Linux, **jamais exécutée sur Windows** |
 
-Rappel : « sur le bureau » peut vouloir dire le panneau Widgets (Win + W) ou le fond d'écran. Le Widget Board n'offre a priori que le panneau ; un vrai verre translucide sur le bureau demanderait une fenêtre native (étape 8, décision de Marius).
+Rappel : « sur le bureau » peut vouloir dire le panneau Widgets (Win + W) ou le fond d'écran. Le Widget Board n'offre a priori que le panneau ; un vrai verre translucide sur le bureau demande une fenêtre native : elle est livrée (lot W-5, [ADR-016 addendum 2](../../docs/ADR-016-DESKTOP-WIDGETS.md), installation dans [`windows/desktop-window/README.md`](windows/desktop-window/README.md)) et attend sa validation sur Windows. Les étapes ci-dessous concernent le Widget Board seul ; la validation de la fenêtre native suit la liste à cocher de son README.
 
 Les noms d'API Microsoft ci-dessous viennent de la documentation publique de Windows App SDK et **n'ont pas été vérifiés dans cet environnement**. En cas de divergence, la documentation officielle (learn.microsoft.com, « Widgets » dans Windows App SDK) fait foi, et ce fichier doit être corrigé.
 
@@ -37,7 +37,7 @@ Les noms d'API Microsoft ci-dessous viennent de la documentation publique de Win
 5. **Credential Manager** : écrire une valeur factice dans la cible `VersatechOS/ApiAccessToken` (API `CredWrite`, pas `cmdkey` avec la valeur en argument) ; la relire depuis le provider ; la supprimer. Vérifier qu'elle n'apparaît dans aucun fichier ni journal du provider.
 6. **Distribution** : noter ce qu'il faut pour un poste autre que celui de développement (signature, identité de paquet, installation hors Store) et si les widgets tiers sont disponibles pour la région du poste (EEE incluse). Cette disponibilité dépend de la version de Windows et de la politique de Microsoft.
 7. **Démarrage automatique** : épingler le widget, redémarrer / rouvrir la session Windows, noter s'il revient seul et sans configuration supplémentaire. Pour la PWA, exécuter `windows/autostart/install-autostart.ps1` (`-WhatIf` d'abord) et noter le résultat.
-8. **Bureau vs panneau Widgets** : noter où le widget peut s'afficher (panneau seulement, ou aussi bureau selon la version de Windows). S'il ne peut pas être posé sur le bureau, décider : accepter le panneau, ou lancer le lot « fenêtre native » (`TICKETS.md`, W-5).
+8. **Bureau vs panneau Widgets** : noter où le widget peut s'afficher (panneau seulement, ou aussi bureau selon la version de Windows). S'il ne peut pas être posé sur le bureau, la fenêtre native (W-5, déjà livrée, `windows/desktop-window/`) est la voie ; sinon accepter le panneau.
 9. **Glass** : comparer `cards/ok.*.json` à `cards/glass/ok.*.json` ; noter si `style: emphasis`, `roundedCorners` (1.5) et `backgroundImage` distante sont acceptés, et le rendu en thème clair et sombre.
 10. **Appel réel (facultatif, base fictive uniquement)** : avec un jeton `cockpit.read` émis sur une base `*_test` (voir `README.md`), vérifier un appel `GET /api/v1/cockpit` depuis le provider et le traitement d'un 401.
 
