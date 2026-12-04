@@ -66,4 +66,4 @@ Ce ne sont pas des étapes de démarrage par défaut. Ne les lancer **jamais con
 
 ## Agents et garde-fous
 
-Les agents Cursor travaillent par branche et pull request (l'identifiant du ticket, par exemple `VTOS-3`, figure dans le nom de la branche). Les hooks de [`.cursor/hooks.json`](./.cursor/hooks.json) bloquent notamment les push directs sur `main`, les merges depuis l'agent et la lecture de fichiers sensibles. Aucun merge sans validation humaine.
+Les agents Cursor travaillent par branche et pull request (l'identifiant du ticket, par exemple `VTOS-3`, figure dans le nom de la branche). Les hooks de [`.cursor/hooks.json`](./.cursor/hooks.json) bloquent notamment les push directs sur `main`, les merges directs depuis l'agent (`gh pr merge` sans `--auto`, `--admin`, API de merge) et la lecture de fichiers sensibles. Les agents peuvent seulement activer l'auto-merge (`gh pr merge <N> --auto --merge`), qui ne fusionne qu'une fois la CI et les reviews requises satisfaites.
