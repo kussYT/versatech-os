@@ -5,10 +5,16 @@ import { requireAuthenticatedUser } from "@/lib/auth/dal";
 import {
   fetchGitHubRepositoryActivity,
   isGitHubConfigured,
+  listAccessibleGitHubRepositories,
   type GitHubCommit,
   type GitHubPullRequest,
 } from "@/lib/integrations/github";
+import {
+  suggestRepositories,
+  type RepositorySuggestions,
+} from "@/lib/integrations/github-repo-match";
 import { prisma } from "@/lib/db/prisma";
+import { logServerError } from "@/lib/observability/log-error";
 
 export type LinkedRepository = {
   id: string;
@@ -55,6 +61,44 @@ export async function getGitHubProjectSnapshot(
   );
 
   return { configured, repositories: snapshots };
+}
+
+/**
+ * Suggestions de dépôts pour un projet sans repository. Ne lève jamais et n'écrit rien :
+ * le rattachement passe par l'action d'association explicite.
+ */
+export async function getProjectRepositorySuggestions(project: {
+  name: string;
+  companyName: string;
+  linkedRepositoryCount: number;
+}): Promise<RepositorySuggestions> {
+  await requireAuthenticatedUser();
+  const empty: RepositorySuggestions = { suggestions: [], needsChoice: false };
+  if (project.linkedRepositoryCount > 0 || !isGitHubConfigured()) {
+    return empty;
+  }
+
+  try {
+    const [accessible, linked] = await Promise.all([
+      listAccessibleGitHubRepositories(),
+      prisma.repository.findMany({
+        where: { provider: "github" },
+        select: { owner: true, name: true },
+      }),
+    ]);
+    if (!accessible.ok) {
+      return empty;
+    }
+
+    return suggestRepositories(accessible.data, {
+      projectName: project.name,
+      companyName: project.companyName,
+      excludeFullNames: linked.map((repository) => `${repository.owner}/${repository.name}`),
+    });
+  } catch (error) {
+    logServerError("github", error);
+    return empty;
+  }
 }
 
 export async function getGitHubOverview(): Promise<GitHubOverview> {
