@@ -1,0 +1,15 @@
+---
+description: Business services, server actions and tests conventions
+globs: src/lib/services/**,src/actions/**,src/lib/**/*.test.ts,src/components/**/*.test.ts
+alwaysApply: false
+---
+
+# Services, actions et tests
+
+- Couches : `src/actions/*` (UI, FormData, redirections) → `src/lib/services/*` (logique métier, aucune redirection) → Prisma. Les services retournent un `ServiceResult` (`src/lib/services/_shared/result.ts`) avec un code d'erreur, jamais une exception pour un cas métier.
+- Toute mutation : acteur issu de la session (`requireActor()` ou équivalent) **et** ligne `ActivityLog`. Ne jamais accepter l'acteur depuis l'entrée utilisateur.
+- Entrées validées par un schéma zod (`schema.ts` du service) ; réutiliser les messages d'erreur exportés dans les tests.
+- Règles de statut et de cycle de vie : réutiliser `src/lib/crm/lifecycle.ts` et les `*-rules.ts` existants, ne pas les recopier.
+- Montants : `src/lib/money.ts` (cents en bigint / `Decimal`), jamais `number` pour un calcul d'argent. Dates civiles : `src/lib/dates.ts` (Europe/Paris).
+- Tests : `node:test` + `node:assert/strict`, exécutés par `tsx`. Les services sont testés avec un store injecté (voir `write.test.ts` à côté de chaque service), pas contre la vraie base. Données fictives uniquement.
+- **Un nouveau fichier de test doit être ajouté à la liste explicite du script `test` dans `package.json`**, sinon `npm test` ne l'exécute pas.
