@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  STUB NON VALIDE : structure d'apres la documentation publique des widget providers (Windows App SDK), jamais installee.
+  A comparer ligne a ligne avec le modele officiel pendant le spike. Remplacer Publisher par l'identite du certificat de TEST
+  de Marius (jamais de certificat de production dans le depot).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 com rescap">
+
+  <Identity Name="VersatechOs.Widgets" Publisher="CN=VersatechOS-Dev" Version="0.1.0.0" />
+
+  <Properties>
+    <DisplayName>Versatech OS - Widgets</DisplayName>
+    <PublisherDisplayName>Versatech</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.22621.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="fr-FR" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
+      <uap:VisualElements DisplayName="Versatech OS - Widgets" Description="Widget Aujourd'hui de Versatech OS"
+                          BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png"
+                          Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="VersatechWidgets.Provider.exe" Arguments="-RegisterProcessAsComServer"
+                           DisplayName="Versatech OS widget provider">
+              <com:Class Id="4f415f3f-88dd-4251-b55e-e4f5329bd3f8" DisplayName="VersatechWidgetProvider" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+
+        <uap3:Extension Category="windows.appExtension">
+          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="Versatech OS" Id="VersatechOs"
+                             PublicFolder="Public">
+            <uap3:Properties>
+              <WidgetProvider>
+                <ProviderIcons>
+                  <Icon Path="Assets\StoreLogo.png" />
+                </ProviderIcons>
+                <Activation>
+                  <CreateInstance ClassId="4f415f3f-88dd-4251-b55e-e4f5329bd3f8" />
+                </Activation>
+                <Definitions>
+                  <Definition Id="VersatechOs_Today" DisplayName="Aujourd'hui"
+                              Description="Rendez-vous et taches du jour" AllowMultiple="false">
+                    <Capabilities>
+                      <Capability><Size Name="small" /></Capability>
+                      <Capability><Size Name="medium" /></Capability>
+                      <Capability><Size Name="large" /></Capability>
+                    </Capabilities>
+                    <ThemeResources>
+                      <Icons><Icon Path="Assets\StoreLogo.png" /></Icons>
+                      <Screenshots><Screenshot Path="Assets\ScreenshotMedium.png" DisplayAltText="Widget Aujourd'hui" /></Screenshots>
+                    </ThemeResources>
+                  </Definition>
+                </Definitions>
+              </WidgetProvider>
+            </uap3:Properties>
+          </uap3:AppExtension>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <Capability Name="internetClient" />
+  </Capabilities>
+</Package>

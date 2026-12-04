@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { buildAdaptiveCard } from "./adaptive-card";
 import { FIXTURE_BASE_URL, FIXTURE_COCKPIT } from "./fixtures";
-import { buildSampleCards, SAMPLE_NOW_MS, serializeSample } from "./samples";
+import { buildGlassSampleCards, buildSampleCards, SAMPLE_NOW_MS, serializeSample } from "./samples";
 import { applyResult, initialState } from "./state";
 import { buildWidgetView } from "./view-model";
 
@@ -33,6 +33,33 @@ describe("cartes d'exemple", () => {
     assert.deepEqual(committed, Object.keys(samples).sort());
     for (const [name, card] of Object.entries(samples)) {
       assert.equal(readFileSync(path.join(cardsDir, name), "utf8"), serializeSample(card), name);
+    }
+  });
+
+  test("les cartes glass committed sont à jour et ont une image de fond HTTPS sur l'instance", () => {
+    const glass = buildGlassSampleCards();
+    assert.equal(Object.keys(glass).length, 3);
+    for (const [name, card] of Object.entries(glass)) {
+      assert.equal(readFileSync(path.join(cardsDir, "glass", name), "utf8"), serializeSample(card), name);
+      const value = card as { backgroundImage?: { url: string; fillMode: string } };
+      assert.equal(value.backgroundImage?.url, `${FIXTURE_BASE_URL}/widget/glass-bg.png`, name);
+    }
+    for (const [name, card] of Object.entries(samples)) {
+      assert.equal((card as { backgroundImage?: unknown }).backgroundImage, undefined, name);
+    }
+  });
+
+  test("les lignes et compteurs portent le style glass (conteneur emphasis arrondi)", () => {
+    for (const [name, card] of Object.entries(samples)) {
+      if (!name.startsWith("ok.")) continue;
+      let styled = 0;
+      visit(card, (element) => {
+        if (element.style === "emphasis") {
+          styled += 1;
+          assert.equal(element.roundedCorners, true, name);
+        }
+      });
+      assert.ok(styled >= 2, name);
     }
   });
 

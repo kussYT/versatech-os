@@ -19,14 +19,16 @@ import {
   type WidgetTone,
 } from "@widgets/view-model";
 import { cn } from "@/lib/cn";
+import "./glass-tokens.generated.css";
+import "./widget-glass.css";
 
 const SIZE_LABELS: Record<WidgetSize, string> = { compact: "Compact", medium: "Moyen", large: "Large" };
 
 const TONE_TEXT: Record<WidgetTone, string> = {
-  neutral: "text-muted",
-  info: "text-primary",
-  warning: "text-warning",
-  danger: "text-danger",
+  neutral: "wg-tone-neutral",
+  info: "wg-tone-info",
+  warning: "wg-tone-warning",
+  danger: "wg-tone-danger",
 };
 
 function subscribeVisibility(onChange: () => void) {
@@ -106,11 +108,11 @@ function Row({ row, linkProps }: { row: WidgetRow; linkProps: (path: string) => 
     <li>
       <a
         {...linkProps(row.path)}
-        className="block rounded-xl border border-border bg-surface px-3 py-2 transition-colors hover:bg-surface-high"
+        className="wg-row"
       >
-        <span className="block truncate text-sm font-semibold text-foreground">{row.title}</span>
+        <span className="block truncate text-sm font-semibold">{row.title}</span>
         {row.badge || row.subtitle ? (
-          <span className="block truncate text-xs text-muted">
+          <span className="wg-muted block truncate text-xs">
             {row.badge ? (
               <span className={cn("font-medium", TONE_TEXT[row.badge.tone])}>{row.badge.label}</span>
             ) : null}
@@ -135,7 +137,7 @@ function Section({
   if (rows.length === 0) return null;
   return (
     <section className="space-y-1.5">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-faint">{title}</h2>
+      <h2 className="wg-faint text-xs font-semibold uppercase tracking-wide">{title}</h2>
       <ul className="space-y-1.5">
         {rows.map((row) => (
           <Row key={row.id} row={row} linkProps={linkProps} />
@@ -147,7 +149,7 @@ function Section({
 
 function Banner({ banner }: { banner: WidgetBanner }) {
   return (
-    <p role="status" className={cn("rounded-lg bg-surface-high px-3 py-1.5 text-xs font-medium", TONE_TEXT[banner.tone])}>
+    <p role="status" className={cn("wg-panel wg-panel-strong px-3 py-1.5 text-xs font-medium", TONE_TEXT[banner.tone])}>
       {banner.text}
     </p>
   );
@@ -164,27 +166,27 @@ function Board({
 }) {
   return (
     <div className="space-y-3">
-      <a {...linkProps(board.headerPath)} className="block rounded-xl">
-        <span className="block text-base font-semibold text-foreground">Aujourd&apos;hui</span>
+      <a {...linkProps(board.headerPath)} className="wg-header">
+        <span className="block text-base font-semibold">Aujourd&apos;hui</span>
         {board.size !== "compact" && board.dateLabel ? (
-          <span className="block text-xs text-muted">{board.dateLabel}</span>
+          <span className="wg-muted block text-xs">{board.dateLabel}</span>
         ) : null}
       </a>
       <dl className="grid grid-cols-2 gap-2">
-        <div className="rounded-xl bg-surface px-3 py-2">
-          <dd className="text-3xl font-semibold tabular-nums text-foreground">{board.counts.appointments}</dd>
-          <dt className="text-xs text-muted">rendez-vous</dt>
+        <div className="wg-panel px-3 py-2">
+          <dd className="wg-stat-value">{board.counts.appointments}</dd>
+          <dt className="wg-muted text-xs">rendez-vous</dt>
         </div>
-        <div className="rounded-xl bg-surface px-3 py-2">
-          <dd className="text-3xl font-semibold tabular-nums text-foreground">{board.counts.tasks}</dd>
-          <dt className="text-xs text-muted">{board.counts.tasks > 1 ? "tâches" : "tâche"}</dt>
+        <div className="wg-panel px-3 py-2">
+          <dd className="wg-stat-value">{board.counts.tasks}</dd>
+          <dt className="wg-muted text-xs">{board.counts.tasks > 1 ? "tâches" : "tâche"}</dt>
         </div>
       </dl>
       {banner ? <Banner banner={banner} /> : null}
       {board.size === "compact" ? (
         board.nextAction ? (
           <section className="space-y-1.5">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-faint">Prochaine action</h2>
+            <h2 className="wg-faint text-xs font-semibold uppercase tracking-wide">Prochaine action</h2>
             <ul>
               <Row row={board.nextAction} linkProps={linkProps} />
             </ul>
@@ -196,14 +198,14 @@ function Board({
           <Section title="Tâches" rows={board.tasks} linkProps={linkProps} />
         </>
       )}
-      {board.footer.length > 0 ? <p className="text-xs text-muted">{board.footer.join(" · ")}</p> : null}
+      {board.footer.length > 0 ? <p className="wg-muted text-xs">{board.footer.join(" · ")}</p> : null}
       {board.shortcuts.length > 0 ? (
         <nav aria-label="Raccourcis" className="flex flex-wrap gap-2">
           {board.shortcuts.map((shortcut: WidgetShortcut) => (
             <a
               key={shortcut.path}
               {...linkProps(shortcut.path)}
-              className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-high"
+              className="wg-chip"
             >
               {shortcut.label}
             </a>
@@ -211,7 +213,7 @@ function Board({
         </nav>
       ) : null}
       {board.size === "large" && board.dataTime ? (
-        <p className="text-xs text-faint">Données de {board.dataTime}</p>
+        <p className="wg-faint text-xs">Données de {board.dataTime}</p>
       ) : null}
     </div>
   );
@@ -243,18 +245,18 @@ export function WidgetClient({ initialSize }: { initialSize: WidgetSize }) {
   }, []);
 
   return (
-    <main className="min-h-screen bg-background px-3 py-3 text-foreground">
-      <div className="mx-auto flex max-w-md flex-col gap-3">
+    <main className="wg-root">
+      <div className="wg-stack">
         {view.kind === "board" ? (
           <Board board={view.board} banner={view.banner} linkProps={linkProps} />
         ) : (
-          <section className="space-y-2 rounded-xl bg-surface px-4 py-5" aria-live="polite">
+          <section className="wg-panel wg-panel-strong space-y-2 px-4 py-5" aria-live="polite">
             <h1 className={cn("text-base font-semibold", TONE_TEXT[view.tone])}>{view.title}</h1>
-            {view.detail ? <p className="text-sm text-muted">{view.detail}</p> : null}
+            {view.detail ? <p className="wg-muted text-sm">{view.detail}</p> : null}
             {view.action ? (
               <a
                 {...linkProps(view.action.path)}
-                className="inline-block rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-hover"
+                className="wg-button-primary"
               >
                 {view.action.label}
               </a>
@@ -262,7 +264,7 @@ export function WidgetClient({ initialSize }: { initialSize: WidgetSize }) {
           </section>
         )}
 
-        <footer className="flex items-center justify-between gap-2 border-t border-border pt-2">
+        <footer className="wg-panel flex items-center justify-between gap-2 px-2.5 py-2">
           <div role="group" aria-label="Format du widget" className="flex gap-1">
             {WIDGET_SIZES.map((option) => (
               <button
@@ -270,10 +272,7 @@ export function WidgetClient({ initialSize }: { initialSize: WidgetSize }) {
                 type="button"
                 onClick={() => selectSize(option)}
                 aria-pressed={size === option}
-                className={cn(
-                  "rounded-full px-2.5 py-1 text-xs font-medium",
-                  size === option ? "bg-primary text-white" : "text-muted hover:bg-surface-high",
-                )}
+                className="wg-chip"
               >
                 {SIZE_LABELS[option]}
               </button>
@@ -284,7 +283,7 @@ export function WidgetClient({ initialSize }: { initialSize: WidgetSize }) {
               type="button"
               onClick={refresh}
               disabled={refreshing}
-              className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-high disabled:opacity-50"
+              className="wg-chip"
             >
               {refreshing ? "Actualisation…" : "Actualiser"}
             </button>

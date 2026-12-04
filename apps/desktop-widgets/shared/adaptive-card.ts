@@ -1,3 +1,4 @@
+import { ADAPTIVE_GLASS } from "../design/glass-tokens";
 import { deepLink } from "./links";
 import type { WidgetBoard, WidgetRow, WidgetShortcut, WidgetTone, WidgetView } from "./view-model";
 
@@ -6,6 +7,8 @@ import type { WidgetBoard, WidgetRow, WidgetShortcut, WidgetTone, WidgetView } f
  * Version 1.5 : à confirmer par le spike sur un poste réel (voir SPIKE.md).
  * Les liens passent par `Action.OpenUrl`, ou par `Action.Execute` (verbe `open`) si le spike montre que le Widget Board
  * ne gère pas `OpenUrl` ; le provider natif ouvre alors `data.url`.
+ * Habillage « glass » : conteneurs `emphasis` à coins arrondis (jetons dans `design/glass-tokens.ts`) et, en option,
+ * une image de fond translucide. Le flou réel n'existe pas dans une Adaptive Card : voir SPIKE.md.
  */
 export const ADAPTIVE_CARD_VERSION = "1.5";
 export const ADAPTIVE_CARD_SCHEMA = "http://adaptivecards.io/schemas/adaptive-card.json";
@@ -15,6 +18,8 @@ export type CardLinkMode = "openUrl" | "execute";
 export type CardOptions = {
   baseUrl: string;
   linkMode?: CardLinkMode;
+  /** Ajoute `backgroundImage` (`{baseUrl}/widget/glass-bg.png`). Désactivé par défaut : non validé sur le Widget Board. */
+  glassBackground?: boolean;
 };
 
 type CardElement = Record<string, unknown>;
@@ -54,7 +59,14 @@ function row(item: WidgetRow, options: CardOptions): CardElement {
   } else if (meta) {
     items.push(text(meta, { size: "Small", isSubtle: true, spacing: "None", maxLines: 1, wrap: false }));
   }
-  return { type: "Container", spacing: "Small", items, selectAction: action(item.path, undefined, options) };
+  return {
+    type: "Container",
+    style: ADAPTIVE_GLASS.rowStyle,
+    roundedCorners: ADAPTIVE_GLASS.roundedCorners,
+    spacing: "Small",
+    items,
+    selectAction: action(item.path, undefined, options),
+  };
 }
 
 function section(title: string, rows: WidgetRow[], options: CardOptions): CardElement[] {
@@ -69,6 +81,8 @@ function counter(value: number, label: string): CardElement {
   return {
     type: "Column",
     width: "stretch",
+    style: ADAPTIVE_GLASS.counterStyle,
+    roundedCorners: ADAPTIVE_GLASS.roundedCorners,
     items: [
       text(String(value), { size: "ExtraLarge", weight: "Bolder", wrap: false }),
       text(label, { size: "Small", isSubtle: true, spacing: "None", wrap: false }),
@@ -156,6 +170,14 @@ export function buildAdaptiveCard(view: WidgetView, size: "compact" | "medium" |
     type: "AdaptiveCard",
     $schema: ADAPTIVE_CARD_SCHEMA,
     version: ADAPTIVE_CARD_VERSION,
+    ...(options.glassBackground
+      ? {
+          backgroundImage: {
+            url: deepLink(options.baseUrl, ADAPTIVE_GLASS.backgroundImagePath),
+            fillMode: "cover",
+          },
+        }
+      : {}),
     body,
     ...(actions.length > 0 ? { actions } : {}),
   };

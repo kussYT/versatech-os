@@ -1,6 +1,6 @@
 # ADR-016 — Widgets bureau Windows (Widget Board)
 
-Statut : proposé — décision de cible OS prise par Marius le 2026-12-04 (**Windows**). Ticket : Plane VTOS-16. Implémentation : VTOS-17 (voir « Mise à jour VTOS-17 » en fin de document).
+Statut : proposé — décision de cible OS prise par Marius le 2026-12-04 (**Windows**) ; cible produit confirmée le même jour : **widget bureau natif + visuel glass + démarrage automatique** (voir « Mise à jour glass et démarrage »). Ticket : Plane VTOS-16. Implémentation : VTOS-17 (voir « Mise à jour VTOS-17 » en fin de document).
 
 Cet ADR ne change aucun code. Il fixe l'architecture et le périmètre avant d'écrire le widget. Il s'appuie sur ADR-015 (jeton `ApiAccessToken`) et `docs/VOS-API-V1.md` (contrat HTTP).
 
@@ -151,3 +151,12 @@ Le spike natif exige un poste Windows 11 (MSIX signé, Widget Board, identité d
 - **Source de données : `GET /api/v1/cockpit`** (VTOS-15), pas `today`. Le cockpit contient la liste de tâches et les rendez-vous dont les formats ont besoin ; `today` ne fournit pas de liste de tâches. Les sections « projets actifs » de la section 5 deviennent « tâches » (avec leur projet) ; l'ordre du serveur fait toujours foi.
 - **Opération de jeton : `cockpit.read`** au lieu de `today.read` (section 2). Limite connue : un jeton `cockpit.read` donne aussi accès aux sections Plane (titres et URL de tickets), GitHub et alertes sites de son périmètre ; le widget ne les affiche pas (Plane / GitHub : compteurs seulement, format Large) mais le jeton les permet. Mitigation : liste de projets minimale et rotation.
 - Seule modification de l'application hors dossier du widget : `/widget` n'affiche pas le chrome de l'application (barre latérale, notifications), reste protégée par la session (hors `isPublicPath`), et son manifeste statique `public/widget/manifest.webmanifest` est exclu du proxy comme les autres fichiers statiques. Aucun changement de schéma, de migration ni d'endpoint.
+
+## Mise à jour glass et démarrage (2026-12-04)
+
+Marius confirme que la cible est un **widget natif sur le bureau Windows**, au visuel glass simple, lancé au démarrage ; la PWA ne reste qu'un repli et la base du visuel. Décisions de livraison (aucun changement de schéma, de migration, d'endpoint ni d'`isPublicPath`) :
+
+- **Jetons glass communs** : `apps/desktop-widgets/design/glass-tokens.ts` alimente le CSS de `/widget` (généré) et le style des Adaptive Cards (conteneurs `emphasis`, coins arrondis, image de fond `public/widget/glass-bg.png` en option). Le flou réel n'existe pas dans une Adaptive Card : il dépend du thème Windows.
+- **Démarrage automatique** : PWA, raccourci dans le dossier Démarrage (`apps/desktop-widgets/windows/autostart/install-autostart.ps1`, sans droits administrateur, sans jeton). Widget Board : lancé par Windows à la demande, rien à installer côté démarrage (à valider).
+- **Structure native** : `apps/desktop-widgets/windows/` (README d'installation, stubs C# et manifeste MSIX non compilés, lots restants). **Rien n'a été exécuté sur Windows.**
+- **Question ouverte** : le Widget Board vit dans le panneau Widgets, pas librement sur le bureau. Si le widget doit être posé sur le fond d'écran avec un vrai verre (Mica / acrylique), il faudra une fenêtre native (WinUI 3 / WebView2) qui réutilise `/widget` ; elle reste hors scope tant que le spike n'a pas tranché (lot W-5).
