@@ -6,6 +6,7 @@ import {
   fetchGitHubRepositoryActivity,
   isGitHubConfigured,
   type GitHubCommit,
+  type GitHubPullRequest,
 } from "@/lib/integrations/github";
 import { prisma } from "@/lib/db/prisma";
 
@@ -20,6 +21,8 @@ export type LinkedRepository = {
 export type GitHubRepositorySnapshot = LinkedRepository & {
   lastActivityAt: string | null;
   commits: GitHubCommit[];
+  pullRequests: GitHubPullRequest[];
+  pullRequestsError: string | null;
   live: "ok" | "unconfigured" | "error";
   errorMessage: string | null;
 };
@@ -107,6 +110,8 @@ async function loadRepositorySnapshot(
       ...repository,
       lastActivityAt: null,
       commits: [],
+      pullRequests: [],
+      pullRequestsError: null,
       live: "unconfigured",
       errorMessage: null,
     };
@@ -118,6 +123,8 @@ async function loadRepositorySnapshot(
       ...repository,
       lastActivityAt: null,
       commits: [],
+      pullRequests: [],
+      pullRequestsError: null,
       live: "error",
       errorMessage: activity.error.message,
     };
@@ -131,6 +138,8 @@ async function loadRepositorySnapshot(
     defaultBranch: activity.data.repository.defaultBranch,
     lastActivityAt: activity.data.repository.lastActivityAt,
     commits: activity.data.commits,
+    pullRequests: activity.data.pullRequests,
+    pullRequestsError: activity.data.pullRequestsError,
     live: "ok",
     errorMessage: null,
   };

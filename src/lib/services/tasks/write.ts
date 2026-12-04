@@ -18,6 +18,7 @@ import {
   companyScopedTaskLinks,
   completedAtForTaskStatus,
   emptyToNull,
+  personalTaskLinks,
   projectScopedTaskLinks,
   taskCreatedMetadata,
   type ProjectTaskRow,
@@ -46,6 +47,8 @@ export type CreateTaskInput = {
   description?: string | null;
   projectId?: string | null;
   companyId?: string | null;
+  /** Tâche perso (assignée à l'acteur, hors projet). Refusée pour une intégration. */
+  personal?: boolean;
   source?: ActivitySource;
   requestId?: string;
 };
@@ -197,11 +200,16 @@ async function resolveCreateLinks(
   db: Pick<TaskWriteStore, "project" | "company">,
   projectId?: string | null,
   companyId?: string | null,
+  personal = false,
 ): Promise<ServiceResult<ResolvedTaskLinks>> {
-  const anchor = classifyTaskAnchor(projectId, companyId);
+  const anchor = classifyTaskAnchor(projectId, companyId, personal);
 
   if (anchor.kind === "none") {
     return serviceFail("VALIDATION", TASK_CREATE_VALIDATION_MESSAGE);
+  }
+
+  if (anchor.kind === "personal") {
+    return serviceOk(personalTaskLinks());
   }
 
   if (anchor.kind === "company") {
@@ -234,6 +242,7 @@ async function resolveCreateLinks(
  * Crée une tâche TODO.
  * Projet : company / opportunity copiés depuis le projet (comportement UI actuel).
  * Entreprise seule : `Task.companyId` sans `projectId` — pas de projet fantôme.
+ * Perso (`personal: true`) : ni projet ni entreprise, `assignedToId` = acteur.
  */
 export async function createTask(
   input: CreateTaskInput,
@@ -247,6 +256,10 @@ export async function createTask(
     }
   }
 
+  if (input.personal && integrationId) {
+    return serviceFail("VALIDATION", TASK_CREATE_VALIDATION_MESSAGE);
+  }
+
   const parsed = createTaskInputSchema.safeParse({
     requestId: input.requestId,
     title: input.title,
@@ -255,6 +268,7 @@ export async function createTask(
     description: input.description,
     projectId: input.projectId,
     companyId: input.companyId,
+    ...(input.personal ? { personal: true } : {}),
   });
   if (!parsed.success) {
     return serviceFail(
@@ -265,7 +279,12 @@ export async function createTask(
   }
 
   const { read, runWrite } = await resolveWriteClients(deps);
-  const linksResult = await resolveCreateLinks(read, parsed.data.projectId, parsed.data.companyId);
+  const linksResult = await resolveCreateLinks(
+    read,
+    parsed.data.projectId,
+    parsed.data.companyId,
+    parsed.data.personal === true,
+  );
   if (!linksResult.ok) {
     return linksResult;
   }
