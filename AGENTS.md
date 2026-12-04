@@ -17,6 +17,20 @@ Lire le ticket (Plane) et la spec, lire le code concerné (Graphify si dispo, si
 - **Aucun secret** : ne pas lire `.env*` (hors `.env.example`), ne pas afficher ni committer de secret. Ces règles sont appliquées par `.cursor/hooks.json`.
 - Données réelles (ALEX'CEPTION, prospects importés) : ne jamais inventer d'entreprise, montant, étape ou KPI.
 
+## Identité GitHub (merges et commits sous `kussYT`)
+
+Par défaut l'environnement cloud s'authentifie avec le **token d'installation de la GitHub App Cursor** (`ghs_…`, compte `cursor`) et `git config` pointe sur `Cursor Agent <cursoragent@cursor.com>`. Résultat : `gh pr merge` crée des merge commits `cursor[bot]` (ex. PR #22) et les commits des agents apparaissent sous `cursoragent` dans les Contributors. Un merge fait dans l'UI GitHub par Marius est, lui, attribué à `kussYT`.
+
+Fix durable (une seule action manuelle de Marius) :
+
+1. Créer un **PAT fine-grained** sur le compte `kussYT` (GitHub → Settings → Developer settings → Fine-grained tokens), ressource limitée au dépôt `kussYT/versatech-os`, permissions : *Contents* Read & write, *Pull requests* Read & write, *Metadata* Read, *Workflows* Read & write (PAT classic équivalent : scopes `repo` + `workflow`). Expiration courte et renouvelée.
+2. L'ajouter dans Cursor Dashboard → Cloud Agents → Secrets (personnel, injecté dans l'environnement `versatech-os`) sous le nom exact **`GH_TOKEN`**. `gh` donne la priorité à `GH_TOKEN` sur le token de l'App : `gh pr merge --auto --merge` s'exécute alors en tant que `kussYT` et le merge commit lui est attribué.
+3. Ne jamais écrire la valeur dans le dépôt, un prompt ou une PR.
+
+Au début de chaque session d'agent, lancer `scripts/agent-identity.sh` : il règle `user.name`/`user.email` du dépôt sur `kussYT` (email noreply `102167419+kussYT@users.noreply.github.com`) et vérifie que `gh api user` renvoie bien `kussYT` (code retour 1 sinon). Si la vérif échoue, l'agent le signale et **n'active pas** l'auto-merge : il laisse Marius merger. Le `git push` passe toujours par le token de l'App (`url.*.insteadOf`), ce qui n'affecte pas l'auteur des commits.
+
+Limite : l'historique existant n'est pas réécrit (pas de force-push sur `main`). Les 5 merges `cursor[bot]` et les commits `cursoragent` restent comptés dans les Contributors ; seuls les futurs changent.
+
 ## Commandes
 
 Node + npm (`package-lock.json`). Pas de CI GitHub ni de formateur (Prettier) dans le repo ; ESLint (`eslint.config.mjs`) fait foi.
