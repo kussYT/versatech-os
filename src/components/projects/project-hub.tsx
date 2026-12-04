@@ -9,6 +9,7 @@ import { ProjectNotes } from "@/components/projects/project-notes";
 import { MilestoneStatusActions } from "@/components/projects/milestone-status-actions";
 import { DocumentSection } from "@/components/documents/document-section";
 import { FinanceSection } from "@/components/finances/finance-section";
+import { ProjectPlaneSection } from "@/components/projects/project-plane-section";
 import { ProjectGithubSection } from "@/components/projects/project-github-section";
 import { ProjectStatusActions } from "@/components/projects/project-status-actions";
 import { ProjectStartDateForm } from "@/components/projects/project-start-date-form";
@@ -28,6 +29,7 @@ import type { ReactNode } from "react";
 import { PRIORITY_LABELS, TASK_STATUS_LABELS, TASK_STATUSES } from "@/lib/crm/constants";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/crm/form-data";
 import type { GitHubProjectSnapshot } from "@/lib/queries/github";
+import type { ProjectPlaneSnapshot } from "@/lib/queries/plane";
 import type { PaymentFormOptions } from "@/lib/queries/payments";
 import { ACTIVITY_LABELS } from "@/lib/crm/activity-labels";
 import type { ProjectDetail } from "@/lib/queries/projects";
@@ -36,10 +38,11 @@ import type { TaskStatus } from "@/generated/prisma/client";
 type ProjectHubProps = {
   project: ProjectDetail;
   github: GitHubProjectSnapshot;
+  plane: ProjectPlaneSnapshot;
   paymentOptions: PaymentFormOptions;
 };
 
-export function ProjectHub({ project, github, paymentOptions }: ProjectHubProps) {
+export function ProjectHub({ project, github, plane, paymentOptions }: ProjectHubProps) {
   const [taskOpen, setTaskOpen] = useState(false);
   const [milestoneOpen, setMilestoneOpen] = useState(false);
   const openTasks = project.tasks.filter(
@@ -184,6 +187,8 @@ export function ProjectHub({ project, github, paymentOptions }: ProjectHubProps)
       <ProjectNotes key={project.id} projectId={project.id} notes={project.notes} />
 
       <ProjectGithubSection projectId={project.id} github={github} />
+
+      <ProjectPlaneSection projectId={project.id} plane={plane} />
 
       <DocumentSection
         documents={project.documents}

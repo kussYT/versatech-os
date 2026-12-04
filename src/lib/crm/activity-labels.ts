@@ -26,6 +26,8 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   "calendar.updated": "Événement modifié",
   "repository.linked": "Repository GitHub associé",
   "repository.unlinked": "Repository GitHub retiré",
+  "plane.linked": "Projet Plane lié",
+  "plane.unlinked": "Lien Plane retiré",
   "document.created": "Document ajouté",
   "document.updated": "Document modifié",
   "payment.created": "Paiement enregistré",

@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { CollectionsChart } from "@/components/dashboard/collections-chart";
 import { HomeActiveProjects } from "@/components/dashboard/home-active-projects";
 import { HomeCalendarCard } from "@/components/dashboard/home-calendar-card";
 import { HomeGitHubCard } from "@/components/dashboard/home-github-card";
 import { HomeHero } from "@/components/dashboard/home-hero";
 import { HomeKpis } from "@/components/dashboard/home-kpis";
+import {
+  HomePlaneTickets,
+  HomePlaneTicketsFallback,
+} from "@/components/dashboard/home-plane-tickets";
 import { HomePersonalTasks } from "@/components/dashboard/home-personal-tasks";
 import { HomePriorityActions } from "@/components/dashboard/home-priority-actions";
 import { HomeRecentActivity } from "@/components/dashboard/home-recent-activity";
@@ -101,6 +106,10 @@ export default async function TodayPage({
           <HomeRecentActivity items={home.recentActivity} />
         </div>
       </div>
+
+      <Suspense fallback={<HomePlaneTicketsFallback />}>
+        <HomePlaneTickets />
+      </Suspense>
 
       <HomePersonalTasks tasks={personalTasks} />
 

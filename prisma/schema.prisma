@@ -384,6 +384,9 @@ model Project {
   abandonReason  String?
   amount         Decimal?      @db.Decimal(12, 2)
   progress       Int           @default(0)
+  /// Liaison Plane (VTOS-12) : id du projet Plane et préfixe des tickets (ex. VTOS).
+  planeProjectId  String?
+  planeIdentifier String?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -404,6 +407,7 @@ model Project {
 
   @@index([status])
   @@index([dueDate])
+  @@index([planeProjectId])
 }
 
 model ProjectNote {
