@@ -4,7 +4,9 @@ Cible confirmée par Marius (2026-12-04) : **widget natif sur le bureau Windows,
 
 > **Rien dans ce dossier n'a été exécuté sur Windows.** Il a été écrit depuis une VM Linux. Chaque étape ci-dessous est marquée **[livré et testé sur Linux]** ou **[à valider sur Windows]**.
 
-## Deux voies, une seule logique
+## Trois voies, une seule logique
+
+**Voie C (lot W-5, la voie « sur le bureau »)** : fenêtre native sans bordure, posée sous les autres fenêtres et visible avec Win + D, verre acrylique / Mica, démarrage automatique, jeton dans le Credential Manager. Installation pas à pas : **[desktop-window/README.md](desktop-window/README.md)**. Écrite et compilée sous Linux, **jamais exécutée sur Windows**.
 
 | | Voie A : PWA « Aujourd'hui » (Edge) | Voie B : Widget Board (natif, MSIX) |
 | --- | --- | --- |
@@ -18,7 +20,7 @@ Les deux voies partagent `shared/` (états, cadence, textes, liens) et `design/g
 
 ### Limite à connaître avant d'aller plus loin
 
-Un widget du Widget Board vit dans **le panneau Widgets** (Win + W), pas librement posé sur le bureau. Si l'objectif est un widget **collé sur le fond d'écran**, avec un vrai verre translucide (Mica / acrylique), ni la PWA ni le Widget Board ne le font : ce serait une fenêtre native sans bordure (WinUI 3 ou WebView2) qui réutilise la même page `/widget`. Ce n'est pas construit ; c'est un lot à part (voir `TICKETS.md`, lot W-5). **À trancher par Marius après avoir vu la voie A.**
+Un widget du Widget Board vit dans **le panneau Widgets** (Win + W), pas librement posé sur le bureau. Si l'objectif est un widget **collé sur le fond d'écran**, avec un vrai verre translucide (Mica / acrylique), ni la PWA ni le Widget Board ne le font : c'est la **voie C** (fenêtre WPF + WebView2, lot W-5, livrée, à valider sur Windows) qui réutilise la logique et le rendu de `/widget` via la page `/widget/host`.
 
 ## Voie A : PWA (à utiliser dès maintenant)
 

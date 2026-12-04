@@ -1,7 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { fetchCockpit } from "@widgets/cockpit-client";
+import { fetchCockpit, type CockpitFetchResult } from "@widgets/cockpit-client";
+import {
+  announceReady,
+  announceSize,
+  getWebViewBridge,
+  onHostRefresh,
+  requestHostCockpit,
+  type WebViewBridge,
+} from "@widgets/host-bridge";
 import { deepLink } from "@widgets/links";
 import {
   canManualRefresh,
@@ -48,8 +56,9 @@ function usePageVisible() {
  * Lit `GET /api/v1/cockpit` avec le cookie de session du navigateur : aucun jeton n'est stocké ni envoyé.
  * Cadence et arrêts : `refresh-policy.ts` (15 min visible, aucun appel masqué, arrêt sur 401 / 403 / 404).
  */
-function useCockpitWidget() {
+function useCockpitWidget(bridge: WebViewBridge | null, enabled: boolean) {
   const [state, setState] = useState<WidgetState>(() => initialState(true));
+  const [tokenExpiresAt, setTokenExpiresAt] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const visible = usePageVisible();
   const stateRef = useRef(state);
@@ -68,7 +77,14 @@ function useCockpitWidget() {
     controller.current = abort;
     setRefreshing(true);
     try {
-      const result = await fetchCockpit({ signal: abort.signal });
+      let result: CockpitFetchResult;
+      if (bridge) {
+        const reply = await requestHostCockpit(bridge, { signal: abort.signal });
+        result = reply.result;
+        if (!abort.signal.aborted) setTokenExpiresAt(reply.tokenExpiresAt);
+      } else {
+        result = await fetchCockpit({ signal: abort.signal });
+      }
       if (!abort.signal.aborted) {
         setState((previous) => applyResult(previous, result, Date.now()));
       }
@@ -76,22 +92,28 @@ function useCockpitWidget() {
       inFlight.current = false;
       if (!abort.signal.aborted) setRefreshing(false);
     }
-  }, []);
+  }, [bridge]);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || !enabled) return;
     const delay = nextRefreshDelayMs(state);
     if (delay === null) return;
     const elapsed = state.status === "ok" && state.fetchedAtMs !== null ? Date.now() - state.fetchedAtMs : 0;
     const timer = setTimeout(() => void load(), Math.max(0, delay - elapsed));
     return () => clearTimeout(timer);
-  }, [state, visible, load]);
+  }, [state, visible, enabled, load]);
 
   useEffect(() => {
-    if (visible && shouldRefreshOnActivate(stateRef.current, Date.now())) void load();
-  }, [visible, load]);
+    if (enabled && visible && shouldRefreshOnActivate(stateRef.current, Date.now())) void load();
+  }, [visible, enabled, load]);
 
   useEffect(() => () => controller.current?.abort(), []);
+
+  useEffect(() => {
+    if (!bridge) return;
+    announceReady(bridge);
+    return onHostRefresh(bridge, () => void load());
+  }, [bridge, load]);
 
   const refresh = useCallback(() => {
     const now = Date.now();
@@ -100,7 +122,7 @@ function useCockpitWidget() {
     void load();
   }, [load]);
 
-  return { state, refreshing, refresh };
+  return { state, refreshing, refresh, tokenExpiresAt };
 }
 
 function Row({ row, linkProps }: { row: WidgetRow; linkProps: (path: string) => object }) {
@@ -219,13 +241,46 @@ function Board({
   );
 }
 
-export function WidgetClient({ initialSize }: { initialSize: WidgetSize }) {
+function subscribeNothing() {
+  return () => {};
+}
+
+/** `window.chrome.webview` n'existe que dans la fenêtre native Windows (WebView2) ; `null` côté serveur et ailleurs. */
+function useWebViewBridge(): WebViewBridge | null {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => getWebViewBridge(window),
+    () => null,
+  );
+}
+
+type WidgetSource = "session" | "host";
+
+/**
+ * `session` : PWA `/widget`, cookie du navigateur.
+ * `host`    : `/widget/host`, fenêtre native Windows : les données viennent du pont WebView2, le jeton reste côté natif.
+ */
+export function WidgetClient({ initialSize, source = "session" }: { initialSize: WidgetSize; source?: WidgetSource }) {
+  const host = source === "host";
+  const detectedBridge = useWebViewBridge();
+  const bridge = host ? detectedBridge : null;
+  const mounted = useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
   const [size, setSize] = useState<WidgetSize>(initialSize);
-  const { state, refreshing, refresh } = useCockpitWidget();
+  const { state, refreshing, refresh, tokenExpiresAt } = useCockpitWidget(bridge, !host || bridge !== null);
 
   const view = useMemo(
-    () => buildWidgetView(state, { size, mode: "session", nowMs: state.fetchedAtMs ?? 0 }),
-    [state, size],
+    () =>
+      buildWidgetView(state, {
+        size,
+        mode: host ? "token" : "session",
+        nowMs: state.fetchedAtMs ?? 0,
+        tokenExpiresAt,
+      }),
+    [state, size, host, tokenExpiresAt],
   );
 
   const selectSize = useCallback((next: WidgetSize) => {
@@ -233,19 +288,39 @@ export function WidgetClient({ initialSize }: { initialSize: WidgetSize }) {
     const url = new URL(window.location.href);
     url.searchParams.set("format", next);
     window.history.replaceState(null, "", url);
-  }, []);
+    if (bridge) announceSize(bridge, next);
+  }, [bridge]);
 
   // La reconnexion reste dans la fenêtre ; les autres liens ouvrent Versatech OS dans le navigateur.
   const linkProps = useCallback((path: string) => {
-    const sameWindow = path.startsWith("/connexion");
+    const sameWindow = !host && path.startsWith("/connexion");
     return {
       href: deepLink("", path),
       ...(sameWindow ? {} : { target: "_blank", rel: "noopener noreferrer" }),
     };
-  }, []);
+  }, [host]);
+
+  if (host && mounted && !bridge) {
+    return (
+      <main className="wg-root wg-host">
+        <div className="wg-stack">
+          <section className="wg-panel wg-panel-strong space-y-2 px-4 py-5" aria-live="polite">
+            <h1 className="text-base font-semibold">Fenêtre Windows uniquement</h1>
+            <p className="wg-muted text-sm">
+              Cette page est affichée par l&apos;application Versatech OS pour Windows. Dans un navigateur, utilisez la
+              page Aujourd&apos;hui.
+            </p>
+            <a href="/widget" className="wg-button-primary">
+              Ouvrir Aujourd&apos;hui
+            </a>
+          </section>
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <main className="wg-root">
+    <main className={cn("wg-root", host && "wg-host")}>
       <div className="wg-stack">
         {view.kind === "board" ? (
           <Board board={view.board} banner={view.banner} linkProps={linkProps} />
@@ -253,6 +328,9 @@ export function WidgetClient({ initialSize }: { initialSize: WidgetSize }) {
           <section className="wg-panel wg-panel-strong space-y-2 px-4 py-5" aria-live="polite">
             <h1 className={cn("text-base font-semibold", TONE_TEXT[view.tone])}>{view.title}</h1>
             {view.detail ? <p className="wg-muted text-sm">{view.detail}</p> : null}
+            {host && state.status === "not_configured" ? (
+              <p className="wg-muted text-sm">Clic droit sur la barre du haut, puis « Configurer… ».</p>
+            ) : null}
             {view.action ? (
               <a
                 {...linkProps(view.action.path)}

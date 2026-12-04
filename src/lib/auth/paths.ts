@@ -19,6 +19,17 @@ export function isWidgetPath(pathname: string) {
   return pathname === "/widget" || pathname.startsWith("/widget/");
 }
 
+/**
+ * Page de la fenêtre native Windows (lot W-5, ADR-016 addendum 2). Coquille sans donnée : le jeton reste dans la fenêtre
+ * native, qui transmet les données à la page. Sans le pont WebView2, la page n'affiche rien d'utile.
+ * Volontairement hors `isPublicPath` : `/widget` (PWA) reste derrière la session.
+ */
+export const WIDGET_HOST_PATH = "/widget/host";
+
+export function isWidgetHostPath(pathname: string) {
+  return pathname === WIDGET_HOST_PATH || pathname === `${WIDGET_HOST_PATH}/`;
+}
+
 /** Versioned VOS HTTP contract. Not public: callers still need a valid session. */
 export function isVosApiPath(pathname: string) {
   return pathname === "/api/v1" || pathname.startsWith("/api/v1/");
@@ -37,7 +48,7 @@ export function anonymousVosApiShouldReject(pathname: string, authorizationHeade
 }
 
 export function unauthenticatedEntry(pathname: string): UnauthenticatedEntry {
-  if (isPublicPath(pathname)) {
+  if (isPublicPath(pathname) || isWidgetHostPath(pathname)) {
     return "allow";
   }
   if (isVosApiPath(pathname)) {

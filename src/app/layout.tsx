@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppShell } from "@/components/layout/app-shell";
 import { requireAuthenticatedUser } from "@/lib/auth/dal";
-import { isPublicPath, isWidgetPath } from "@/lib/auth/paths";
+import { isPublicPath, isWidgetHostPath, isWidgetPath } from "@/lib/auth/paths";
 import { getSessionUser } from "@/lib/auth/session";
 import {
   loadNotificationItems,
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const pathname = (await headers()).get(PATHNAME_HEADER) ?? "";
-  const user = isPublicPath(pathname)
+  const user = isPublicPath(pathname) || isWidgetHostPath(pathname)
     ? await getSessionUser()
     : await requireAuthenticatedUser();
 

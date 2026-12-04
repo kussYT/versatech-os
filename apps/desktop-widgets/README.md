@@ -14,6 +14,7 @@ Ce dossier contient tout ce qui se vérifie sans Windows. **Rien ici n'a été c
 | `design/` | `glass-tokens.ts` : jetons « glass » communs à la PWA (CSS généré par `npm run widgets:glass`) et aux cartes ; test de contraste AA | Oui, `npm test` (CI) |
 | `cards/glass/` | Variante des cartes `ok.*` avec image de fond translucide (`public/widget/glass-bg.png`) | Oui, test de fraîcheur |
 | `windows/` | Voie native : README d'installation Windows, script de démarrage automatique (`autostart/`), stubs C# / manifeste MSIX (`provider/`), lots restants (`TICKETS.md`) | **Non**, jamais exécuté ni compilé |
+| `windows/desktop-window/` | **Voie C (W-5)** : fenêtre native WPF + WebView2 posée sur le bureau (verre, sous les autres fenêtres, démarrage auto, jeton dans le Credential Manager) ; README d'installation pas à pas ; logique pure testée sous Linux (`npm run test:windows-core`) | **Compilée seulement** (Linux), **jamais exécutée sur Windows** |
 | `SPIKE.md` | Procédure du spike Widget Board à exécuter sur Windows, critères d'acceptation, tableau de résultats vide | Non exécutable ici |
 
 Hors de ce dossier, la PWA :
@@ -23,7 +24,8 @@ Hors de ce dossier, la PWA :
 | `src/app/widget/page.tsx`, `src/components/widget/widget-client.tsx` | Route `/widget` (session requise), consomme `shared/` |
 | `src/components/widget/widget-glass.css`, `glass-tokens.generated.css` | Habillage glass borné à `.wg-root` (clair / sombre, transparence réduite, contraste élevé) |
 | `public/widget/manifest.webmanifest`, `public/widget/icon-*.png` | Manifeste et icônes (statiques, sans secret) |
-| `src/lib/auth/paths.ts` (`isWidgetPath`), `src/components/layout/app-shell.tsx`, `src/app/layout.tsx`, `src/proxy.ts` | `/widget` sans barre latérale ni notifications ; manifeste exclu du proxy comme les autres fichiers statiques |
+| `src/app/widget/host/page.tsx` | Coquille `/widget/host` pour la fenêtre native : sans session, sans donnée ; les chiffres viennent du pont natif (`shared/host-bridge.ts`), le jeton reste dans le code natif |
+| `src/lib/auth/paths.ts` (`isWidgetPath`, `isWidgetHostPath`), `src/components/layout/app-shell.tsx`, `src/app/layout.tsx`, `src/proxy.ts` | `/widget` sans barre latérale ni notifications ; manifeste exclu du proxy comme les autres fichiers statiques |
 
 Le code C# de `windows/provider/` est un squelette non compilé, aucun MSIX n'est construit : voir `SPIKE.md` et `windows/README.md`. Cible confirmée par Marius : widget natif + glass + démarrage auto ; la PWA est la voie utilisable en attendant.
 
@@ -46,6 +48,10 @@ La PWA lit `/api/v1/cockpit` avec le **cookie de session du navigateur**. Aucun 
 4. Pas de jeton à créer : la session suit la connexion du navigateur. Une session expirée affiche « Reconnexion nécessaire ».
 
 Dev local : `npm run dev`, puis `http://localhost:3000/widget`. L'installation PWA fonctionne sur `localhost` ; sinon HTTPS est requis.
+
+## Voie C : fenêtre native sur le bureau (WPF + WebView2) : livrée, à valider sur Windows
+
+Lot W-5 : [`windows/desktop-window/README.md`](windows/desktop-window/README.md) (installation pas à pas, liste de ce qui n'est pas validé) et [ADR-016, addendum 2](../../docs/ADR-016-DESKTOP-WIDGETS.md). Le code compile sous Linux, ses règles pures sont testées (`npm run test:windows-core`, 110 tests) ; l'affichage translucide, le placement sous les autres fenêtres et l'installation n'ont **jamais été exécutés sur Windows**. La PWA reste le repli.
 
 ## Voie native (Widget Board) : non livrée
 

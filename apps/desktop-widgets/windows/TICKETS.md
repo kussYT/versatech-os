@@ -8,7 +8,7 @@ Brouillons prêts à copier dans Plane (l'agent n'a pas d'accès Plane : aucun t
 | W-2 | Spike Widget Board : widget « Bonjour » + cartes `cards/` (MSIX de test) | Marius (Windows) | W-1 |
 | W-3 | Provider C# complet : cadence, états, Credential Manager, écran de configuration | Agent + Marius (Windows pour build) | W-2 validé |
 | W-4 | Signature MSIX et distribution hors poste de développement | Marius (Windows) | W-3 |
-| W-5 | Décision et, si besoin, fenêtre native glass (WinUI 3 / WebView2) pour le bureau | Marius décide, puis agent | W-2 (résultat « bureau vs panneau ») |
+| W-5 | Fenêtre native glass (WPF + WebView2) pour le bureau : **livrée, à valider sur Windows** | Agent (fait), puis Marius (Windows) | Indépendant de W-2 |
 | W-6 | Écran admin d'émission / rotation / révocation du jeton `cockpit.read` | Agent | Indépendant |
 
 ## W-1 : Valider la PWA glass et le démarrage auto sur Windows
@@ -36,10 +36,11 @@ Brouillons prêts à copier dans Plane (l'agent n'a pas d'accès Plane : aucun t
 - Certificat de signature (test d'abord, puis choix pour la production), identité de paquet, installation hors Store, mise à jour.
 - Aucun certificat ni clé dans le dépôt. Procédure d'exploitation (installation, mise à jour, désinstallation).
 
-## W-5 : Fenêtre native glass (conditionnel)
+## W-5 : Fenêtre native glass (WPF + WebView2) : livrée, validation Windows à faire
 
-- Si le Widget Board ne peut pas se poser sur le bureau ou si le verre des cartes est jugé insuffisant : petite fenêtre sans bordure (WinUI 3 ou WebView2) qui charge `/widget`, avec Mica / acrylique réel, lancée au démarrage.
-- À reconsidérer seulement après W-2 ; ADR-016 la classe « hors scope » aujourd'hui, un nouvel ADR est nécessaire.
+- Livré : `windows/desktop-window/` (fenêtre sans bordure sous les autres fenêtres, acrylique / Mica / opaque, position mémorisée, démarrage auto `install-autostart.ps1 -Mode Native`, jeton dans le Credential Manager, page `/widget/host`). Décision : ADR-016 addendum 2.
+- À faire par Marius sur Windows : dérouler la liste à cocher de `desktop-window/README.md` (installation, fond translucide, z-order, menu clic droit, multi-écrans, démarrage, jeton) et reporter chaque écart.
+- Critère : la fenêtre apparaît seule à l'ouverture de session, sous les autres applications, avec le cockpit affiché ; sinon corriger puis mettre à jour l'ADR (statut « proposé » tant que ce n'est pas validé).
 
 ## W-6 : Émission du jeton en production
 
