@@ -69,6 +69,7 @@ export const navSections: NavSection[] = [
       { href: "/pipeline", label: "Pipeline", icon: "pipeline" },
       { href: "/relances", label: "Relances", icon: "followups" },
       { href: "/projets", label: "Projets", icon: "projects" },
+      { href: "/github", label: "GitHub", icon: "github" },
     ],
   },
   {
@@ -101,7 +102,6 @@ export const secondaryNavSections: NavSection[] = [
     label: "Plus",
     items: [
       { href: "/clients", label: "Clients", icon: "clients" },
-      { href: "/github", label: "GitHub", icon: "github" },
       { href: "/analytics", label: "Analytics", icon: "analytics" },
       { href: "/sites", label: "Sites", icon: "sites" },
     ],
