@@ -1,0 +1,30 @@
+<!--
+  STUB NON COMPILE : ecrit depuis une VM Linux, jamais construit. A aligner sur le modele officiel
+  « Widget provider » de Windows App SDK (versions des paquets, TargetFramework, MSIX) au premier essai (voir SPIKE.md).
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>VersatechOs.Widgets</RootNamespace>
+    <AssemblyName>VersatechWidgets.Provider</AssemblyName>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsPackageType>MSIX</WindowsPackageType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Versions : prendre celles du modele officiel au moment du spike. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="*" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Gabarits d'Adaptive Card : source unique = ../../cards (genere depuis shared/ par `npm run widgets:cards`). -->
+    <EmbeddedResource Include="..\..\cards\*.json" LinkBase="Cards" />
+    <EmbeddedResource Include="..\..\cards\glass\*.json" LinkBase="Cards\glass" />
+  </ItemGroup>
+</Project>
