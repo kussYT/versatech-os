@@ -12,7 +12,8 @@ import type { Priority } from "@/generated/prisma/client";
 type CreateTaskDialogProps = {
   open: boolean;
   onClose: () => void;
-  projectId: string;
+  /** Absent : tâche personnelle, assignée à l'utilisateur connecté. */
+  projectId?: string;
 };
 
 export function CreateTaskDialog({ open, onClose, projectId }: CreateTaskDialogProps) {
@@ -20,8 +21,12 @@ export function CreateTaskDialog({ open, onClose, projectId }: CreateTaskDialogP
     <AppDialog
       open={open}
       onClose={onClose}
-      title="Créer une tâche"
-      description="Suivi de production — liste simple, sans Kanban."
+      title={projectId ? "Créer une tâche" : "Nouvelle tâche perso"}
+      description={
+        projectId
+          ? "Suivi de production — liste simple, sans Kanban."
+          : "Hors projet — assignée à vous, visible dans Tâches et sur l'accueil."
+      }
     >
       {open ? <CreateTaskForm projectId={projectId} onClose={onClose} /> : null}
     </AppDialog>
@@ -32,7 +37,7 @@ function CreateTaskForm({
   projectId,
   onClose,
 }: {
-  projectId: string;
+  projectId?: string;
   onClose: () => void;
 }) {
   const requestId = useRef<string | null>(null);
@@ -57,7 +62,7 @@ function CreateTaskForm({
 
   return (
     <form action={formAction} className="space-y-4">
-      <input type="hidden" name="projectId" value={projectId} />
+      {projectId ? <input type="hidden" name="projectId" value={projectId} /> : null}
       {state.message && !state.ok ? (
         <p className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-meta text-danger" role="alert">
           {state.message}

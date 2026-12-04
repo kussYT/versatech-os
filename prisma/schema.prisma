@@ -210,15 +210,18 @@ model Company {
   description         String?
   /// Grouped commercial brief (digital presence, strengths, opportunities, proposal, angle).
   commercialBrief     Json?
+  /// Projet explicite du site client (null = heuristique du projet principal).
+  websiteProjectId    String?
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
 
+  websiteProject        Project?         @relation("CompanyWebsiteProject", fields: [websiteProjectId], references: [id], onDelete: SetNull)
   contacts              Contact[]
   interactions          Interaction[]
   followUps             FollowUp[]
   opportunities         Opportunity[]
   quotes                Quote[]
-  projects              Project[]
+  projects              Project[]             @relation("CompanyProjects")
   tasks                 Task[]
   calendarEvents        CalendarEvent[]
   documents             Document[]
@@ -232,6 +235,7 @@ model Company {
   @@index([lifecycleStatus])
   @@index([industry])
   @@index([city])
+  @@index([websiteProjectId])
 }
 
 model Contact {
@@ -383,7 +387,8 @@ model Project {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  company              Company               @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  company              Company               @relation("CompanyProjects", fields: [companyId], references: [id], onDelete: Restrict)
+  websiteForCompanies  Company[]             @relation("CompanyWebsiteProject")
   opportunity          Opportunity?          @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
   quotes               Quote[]
   tasks                Task[]

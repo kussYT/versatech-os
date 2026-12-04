@@ -273,7 +273,12 @@ export function CompanyHub({ company, paymentOptions, journeyBoard }: CompanyHub
       ) : null}
 
       {tab === "maintenance" ? (
-        <CompanyWebsiteSection model={company.websiteStatus} />
+        <CompanyWebsiteSection
+          companyId={company.id}
+          model={company.websiteStatus}
+          projects={company.websiteProjectOptions}
+          selectedProjectId={company.websiteProjectId}
+        />
       ) : null}
 
       {tab === "history" ? (

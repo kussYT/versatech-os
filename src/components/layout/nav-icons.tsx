@@ -7,6 +7,7 @@ import {
   Files,
   FolderKanban,
   GitBranch,
+  Globe,
   Handshake,
   Kanban,
   LayoutDashboard,
@@ -40,6 +41,7 @@ const icons: Record<NavIconName, LucideIcon> = {
   finance: Wallet,
   documents: Files,
   analytics: ChartColumn,
+  sites: Globe,
   settings: Settings,
 };
 

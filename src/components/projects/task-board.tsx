@@ -6,8 +6,15 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PriorityBadge } from "@/components/ui/priority-badge";
 import { PRIORITY_LABELS } from "@/lib/crm/constants";
 import { formatDateTime } from "@/lib/crm/form-data";
+import { cn } from "@/lib/cn";
 import { dueBucket } from "@/lib/dates";
 import type { TaskListItem } from "@/lib/queries/projects";
+import {
+  TASK_SCOPES,
+  TASK_SCOPE_LABELS,
+  isPersonalTask,
+  type TaskScope,
+} from "@/lib/services/tasks/scope";
 
 type TaskBucket = "overdue" | "today" | "upcoming" | "undated";
 
@@ -28,9 +35,38 @@ function bucketFor(task: TaskListItem): TaskBucket {
 
 type TaskBoardProps = {
   tasks: TaskListItem[];
+  scope?: TaskScope;
 };
 
-export function TaskBoard({ tasks }: TaskBoardProps) {
+function ScopeFilter({ scope }: { scope: TaskScope }) {
+  return (
+    <nav aria-label="Filtrer les tâches" className="flex flex-wrap gap-2">
+      {TASK_SCOPES.map((value) => (
+        <Link
+          key={value}
+          href={value === "all" ? "/taches" : `/taches?portee=${value}`}
+          aria-current={value === scope ? "page" : undefined}
+          className={cn(
+            "rounded-full px-3 py-1.5 text-meta font-medium transition-colors duration-hover",
+            value === scope
+              ? "bg-primary text-white"
+              : "bg-white/60 text-muted hover:bg-white hover:text-foreground",
+          )}
+        >
+          {TASK_SCOPE_LABELS[value]}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+const EMPTY_DESCRIPTIONS: Record<TaskScope, string> = {
+  all: "Créez une tâche perso ou depuis la fiche d'un projet.",
+  personal: "Créez une tâche perso avec « Nouvelle tâche perso » ou le menu +.",
+  project: "Créez des tâches depuis la fiche d'un projet.",
+};
+
+export function TaskBoard({ tasks, scope = "all" }: TaskBoardProps) {
   const board: Record<TaskBucket, TaskListItem[]> = {
     overdue: [],
     today: [],
@@ -44,17 +80,18 @@ export function TaskBoard({ tasks }: TaskBoardProps) {
 
   if (tasks.length === 0) {
     return (
-      <Card className="px-5">
-        <EmptyState
-          title="Aucune tâche ouverte"
-          description="Créez des tâches depuis la fiche d'un projet."
-        />
-      </Card>
+      <div className="space-y-4">
+        <ScopeFilter scope={scope} />
+        <Card className="px-5">
+          <EmptyState title="Aucune tâche ouverte" description={EMPTY_DESCRIPTIONS[scope]} />
+        </Card>
+      </div>
     );
   }
 
   return (
     <div className="space-y-4">
+      <ScopeFilter scope={scope} />
       {SECTIONS.map((section) => {
         const items = board[section.bucket];
         return (
@@ -80,7 +117,12 @@ export function TaskBoard({ tasks }: TaskBoardProps) {
 }
 
 function TaskRow({ task }: { task: TaskListItem }) {
-  const href = task.project ? `/projets/${task.project.id}` : "/projets";
+  const personal = isPersonalTask(task);
+  const href = task.project
+    ? `/projets/${task.project.id}`
+    : task.company
+      ? `/entreprises/${task.company.id}`
+      : "/taches";
 
   return (
     <li className="rounded-xl border border-white/70 bg-white/50 px-4 py-3">
@@ -97,8 +139,9 @@ function TaskRow({ task }: { task: TaskListItem }) {
             />
           </div>
           <p className="mt-1 text-meta text-muted">
-            {task.project?.name ?? "Sans projet"}
-            {task.company ? ` · ${task.company.name}` : ""}
+            {personal
+              ? "Perso"
+              : `${task.project?.name ?? "Sans projet"}${task.company ? ` · ${task.company.name}` : ""}`}
           </p>
           {task.dueAt ? (
             <p className="mt-1 font-mono text-meta text-faint">{formatDateTime(task.dueAt)}</p>

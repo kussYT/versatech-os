@@ -4,6 +4,7 @@ import { requireAuthenticatedUser } from "@/lib/auth/dal";
 
 import type {
   MilestoneStatus,
+  Prisma,
   Priority,
   ProjectStatus,
   QuoteStatus,
@@ -17,6 +18,8 @@ import {
   type FinanceTotals,
 } from "@/lib/finance";
 import { prisma } from "@/lib/db/prisma";
+import { endOfToday } from "@/lib/dates";
+import { taskScopeWhere, type TaskScope } from "@/lib/services/tasks/scope";
 import { loadProjectNotes } from "@/lib/projects/notes";
 import {
   listDocumentsForProject,
@@ -116,6 +119,8 @@ export type LoadOpenTasksInput = {
   };
   /** Upcoming bucket: due after `dueAt.gt` **or** null dueAt (TOOLS-V1). */
   includeNullDueAt?: boolean;
+  /** Filtre de portée (perso / projet) ; voir `taskScopeWhere`. */
+  scopeWhere?: Prisma.TaskWhereInput;
 };
 
 const openTaskSelect = {
@@ -162,6 +167,7 @@ export async function loadOpenTasks(input: LoadOpenTasksInput = {}): Promise<Tas
       ...(input.companyId ? { companyId: input.companyId } : {}),
       ...(input.projectId ? { projectId: input.projectId } : {}),
       ...dueFilter,
+      ...(input.scopeWhere ? { AND: [input.scopeWhere] } : {}),
     },
     orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
     ...(input.take != null ? { take: input.take } : {}),
@@ -171,9 +177,30 @@ export async function loadOpenTasks(input: LoadOpenTasksInput = {}): Promise<Tas
   return tasks.map(toTaskListItem);
 }
 
-export async function listOpenTasks(): Promise<TaskListItem[]> {
-  await requireAuthenticatedUser();
-  return loadOpenTasks();
+export async function listOpenTasks(scope: TaskScope = "all"): Promise<TaskListItem[]> {
+  const actor = await requireAuthenticatedUser();
+  return loadOpenTasks({ scopeWhere: taskScopeWhere(scope, actor.id) });
+}
+
+export const PERSONAL_HOME_TASK_LIMIT = 6;
+
+/**
+ * Tâches perso de l'acteur à surfacer sur l'accueil : urgentes ou échues
+ * (retard + aujourd'hui, Europe/Paris). Lecture seule, nécessite un acteur authentifié.
+ */
+export async function loadPersonalHomeTasks(
+  actorId: string,
+  now: Date = new Date(),
+): Promise<TaskListItem[]> {
+  return loadOpenTasks({
+    take: PERSONAL_HOME_TASK_LIMIT,
+    scopeWhere: {
+      AND: [
+        taskScopeWhere("personal", actorId),
+        { OR: [{ priority: "URGENT" }, { dueAt: { lte: endOfToday(now) } }] },
+      ],
+    },
+  });
 }
 
 /** Caller must authenticate. */
