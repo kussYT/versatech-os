@@ -7,7 +7,11 @@ import { buildWebsitePortfolio, type WebsitePortfolio } from "@/lib/website/port
 /** Entreprises avec une URL ou au moins un projet : base de la vue « État des sites ». */
 export async function getWebsitePortfolio(now: Date = new Date()): Promise<WebsitePortfolio> {
   await requireAuthenticatedUser();
+  return loadWebsitePortfolioData(now);
+}
 
+/** Même lecture que la vue « État des sites », sans redirection. L'appelant doit déjà avoir authentifié l'acteur. */
+export async function loadWebsitePortfolioData(now: Date = new Date()): Promise<WebsitePortfolio> {
   const companies = await prisma.company.findMany({
     where: {
       OR: [{ website: { not: null } }, { projects: { some: {} } }],

@@ -86,6 +86,11 @@ async function loadPullRequestLinks(repositories: RepositoryRef[]): Promise<{
 
 export async function loadHomePlaneTickets(): Promise<HomePlaneTickets> {
   await requireAuthenticatedUser();
+  return loadPlaneTicketsData();
+}
+
+/** Même composition que l'accueil, sans redirection. L'appelant doit déjà avoir authentifié l'acteur. */
+export async function loadPlaneTicketsData(): Promise<HomePlaneTickets> {
   if (!isPlaneConfigured()) {
     return { state: "unconfigured" };
   }

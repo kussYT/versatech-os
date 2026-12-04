@@ -59,6 +59,11 @@ export async function getGitHubProjectSnapshot(
 
 export async function getGitHubOverview(): Promise<GitHubOverview> {
   await requireAuthenticatedUser();
+  return loadGitHubOverviewData();
+}
+
+/** Même lecture que la page GitHub, sans redirection. L'appelant doit déjà avoir authentifié l'acteur. */
+export async function loadGitHubOverviewData(): Promise<GitHubOverview> {
   const configured = isGitHubConfigured();
   const repositories = await prisma.repository.findMany({
     where: { provider: "github" },
