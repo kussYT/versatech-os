@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CollectionsChart } from "@/components/dashboard/collections-chart";
 import { HomeActiveProjects } from "@/components/dashboard/home-active-projects";
 import { HomeCalendarCard } from "@/components/dashboard/home-calendar-card";
+import { HomeGitHubCard } from "@/components/dashboard/home-github-card";
 import { HomeHero } from "@/components/dashboard/home-hero";
 import { HomeKpis } from "@/components/dashboard/home-kpis";
 import { HomePersonalTasks } from "@/components/dashboard/home-personal-tasks";
@@ -12,6 +13,7 @@ import { HomeTourCard } from "@/components/dashboard/home-tour-card";
 import { requireAuthenticatedUser } from "@/lib/auth/dal";
 import { formatLongDate, parisParts } from "@/lib/dates";
 import { loadDashboardHome } from "@/lib/queries/dashboard-home";
+import { loadGitHubHomeSummary } from "@/lib/queries/github-home";
 import { loadPersonalHomeTasks } from "@/lib/queries/projects";
 
 export const dynamic = "force-dynamic";
@@ -42,9 +44,10 @@ export default async function TodayPage({
       ? requested
       : currentYear;
 
-  const [home, personalTasks] = await Promise.all([
+  const [home, personalTasks, github] = await Promise.all([
     loadDashboardHome(now, collectionYear),
     loadPersonalHomeTasks(actor.id, now),
+    loadGitHubHomeSummary(),
   ]);
 
   return (
@@ -100,6 +103,8 @@ export default async function TodayPage({
       </div>
 
       <HomePersonalTasks tasks={personalTasks} />
+
+      <HomeGitHubCard summary={github} />
 
       <HomeTourCard tour={home.tour} />
     </div>
