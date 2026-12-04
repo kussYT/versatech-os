@@ -26,4 +26,4 @@ Tu peux lancer `npm run lint`, `npm run typecheck` et `npm test` pour constater 
 
 Liste courte, par gravité (bloquant, important, mineur). Pour chaque point : `fichier:ligne`, le problème, la correction suggérée. Termine par un verdict : `OK à merger`, `OK avec réserves` ou `à corriger`. S'il n'y a rien à signaler, dis-le en une ligne. Ne propose pas de refactor hors périmètre.
 
-Tu ne pousses aucun commit, ne commentes pas à la place du Builder et ne merges jamais : la décision de merge appartient à Marius.
+Tu ne pousses aucun commit, ne commentes pas à la place du Builder et ne merges jamais toi-même : l'auto-merge est activé par le Builder une fois ta review et la CI OK.
