@@ -10,6 +10,7 @@ import {
   type GitHubPullRequest,
   type GitHubReviewInput,
 } from "@/lib/integrations/github-pulls";
+import type { PlanePullRequestLink } from "@/lib/integrations/plane-tickets";
 import { logServerError } from "@/lib/observability/log-error";
 
 const GITHUB_API_BASE = "https://api.github.com";
@@ -193,6 +194,33 @@ export async function fetchOpenPullRequests(
   );
 
   return { ok: true, data: detailed };
+}
+
+/**
+ * Liste légère des PR ouvertes (sans CI ni reviews) pour relier tickets Plane
+ * et PR : une seule requête GitHub par dépôt.
+ */
+export async function fetchOpenPullRequestLinks(
+  owner: string,
+  name: string,
+): Promise<GitHubFetchResult<PlanePullRequestLink[]>> {
+  const pulls = await githubGet<GitHubPullResponse[]>(
+    `${repoPath(owner, name)}/pulls?state=open&sort=updated&direction=desc&per_page=100`,
+  );
+  if (!pulls.ok) {
+    return pulls;
+  }
+
+  return {
+    ok: true,
+    data: pulls.data.map((pull) => ({
+      number: pull.number,
+      title: pull.title,
+      url: pull.html_url,
+      branch: pull.head.ref,
+      draft: pull.draft === true,
+    })),
+  };
 }
 
 function repoPath(owner: string, name: string) {

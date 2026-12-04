@@ -24,6 +24,8 @@ export const SENSITIVE_ACTION_CONFIRMS = {
     "Revenir à une étape antérieure alors que des faits plus avancés existent ? L'étape déclarée sera mise à jour ; devis, paiements et projets restent inchangés.",
   unlinkGithub: (repo: string) =>
     `Retirer l'association GitHub « ${repo} » de ce projet ? Le dépôt ne sera plus lié dans VersaTech OS.`,
+  unlinkPlane: (label: string) =>
+    `Retirer le lien Plane « ${label} » de ce projet ? Les tickets ne seront plus affichés sur la fiche ni reliés au projet.`,
   removeTourCompany: (companyName: string) =>
     `Retirer « ${companyName} » de la tournée du jour ?`,
 } as const;

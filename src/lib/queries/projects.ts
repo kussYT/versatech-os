@@ -49,6 +49,8 @@ export type ProjectDetail = {
   dueDate: string | null;
   amount: string | null;
   progress: number;
+  planeProjectId: string | null;
+  planeIdentifier: string | null;
   company: {
     id: string;
     name: string;
@@ -314,6 +316,8 @@ export async function getProjectDetail(id: string): Promise<ProjectDetail | null
     dueDate: project.dueDate?.toISOString() ?? null,
     amount: project.amount?.toString() ?? null,
     progress: projectProgress(project.tasks),
+    planeProjectId: project.planeProjectId,
+    planeIdentifier: project.planeIdentifier,
     company: project.company,
     tasks: project.tasks.map((task) => ({
       id: task.id,

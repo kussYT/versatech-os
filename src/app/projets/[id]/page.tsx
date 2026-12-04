@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ProjectHub } from "@/components/projects/project-hub";
 import { getGitHubProjectSnapshot } from "@/lib/queries/github";
 import { listPaymentFormOptions } from "@/lib/queries/payments";
+import { loadProjectPlane } from "@/lib/queries/plane";
 import { getProjectDetail } from "@/lib/queries/projects";
 
 export const dynamic = "force-dynamic";
@@ -25,10 +26,11 @@ export default async function ProjectPage({
     notFound();
   }
 
-  const [github, paymentOptions] = await Promise.all([
+  const [github, paymentOptions, plane] = await Promise.all([
     getGitHubProjectSnapshot(project.repositories),
     listPaymentFormOptions({ companyId: project.company.id, projectId: project.id }),
+    loadProjectPlane(project),
   ]);
 
-  return <ProjectHub project={project} github={github} paymentOptions={paymentOptions} />;
+  return <ProjectHub project={project} github={github} plane={plane} paymentOptions={paymentOptions} />;
 }
