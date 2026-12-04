@@ -5,15 +5,15 @@
  * - redirections suivies à la main (max 3), chaque saut repasse par la garde anti-SSRF ;
  * - connexion épinglée sur l'adresse validée ;
  * - certificat toujours vérifié avant d'envoyer la requête HTTP : si la vérification échoue,
- *   aucune requête n'est envoyée ; une poignée de main séparée, sans requête, lit seulement la
- *   date d'expiration pour l'alerte SSL. Le statut HTTP n'est donc jamais lu sur un TLS non vérifié ;
+ *   aucune requête n'est envoyée et rien n'est lu d'un pair non authentifié (ni statut HTTP, ni
+ *   date d'expiration) : le contrôle est DOWN avec sslValid=false ;
  * - délai global court partagé entre les sauts.
  */
 
 import dns from "node:dns";
 import http from "node:http";
 import https from "node:https";
-import tls, { type TLSSocket } from "node:tls";
+import type { TLSSocket } from "node:tls";
 import { classifyAvailability, type ProbeResult } from "./evaluate";
 import {
   resolvePinnedTarget,
@@ -30,13 +30,11 @@ export const MONITOR_USER_AGENT = "VersaTechOS-Monitor/1.0 (+availability check)
 /** Échec de vérification du certificat (expiré, auto-signé, nom invalide…). */
 export class TlsVerificationError extends Error {
   readonly code: string;
-  readonly validTo: string | null;
 
-  constructor(code: string, validTo: string | null) {
+  constructor(code: string) {
     super(`TLS certificate verification failed: ${code}`);
     this.name = "TlsVerificationError";
     this.code = code;
-    this.validTo = validTo;
   }
 }
 
@@ -92,37 +90,6 @@ export const resolvePublicDns: AddressResolver = async (hostname) => {
 
 function timeoutError() {
   return Object.assign(new Error("Monitoring request timed out"), { code: "ETIMEDOUT" });
-}
-
-/** Poignée de main TLS sans requête HTTP : ne sert qu'à lire la date d'expiration du certificat. */
-function peekCertificateValidTo(
-  target: MonitorTarget,
-  address: ResolvedAddress,
-  timeoutMs: number,
-): Promise<string | null> {
-  return new Promise((resolve) => {
-    let settled = false;
-    const socket = tls.connect({
-      host: address.address,
-      port: target.port,
-      servername: target.hostname,
-      rejectUnauthorized: false,
-    });
-    const done = (value: string | null) => {
-      if (!settled) {
-        settled = true;
-        clearTimeout(timer);
-        socket.destroy();
-        resolve(value);
-      }
-    };
-    const timer = setTimeout(() => done(null), Math.max(1, timeoutMs));
-    socket.once("secureConnect", () => {
-      const certificate = socket.getPeerCertificate();
-      done(certificate && "valid_to" in certificate ? certificate.valid_to : null);
-    });
-    socket.once("error", () => done(null));
-  });
 }
 
 export const nodeTransport: Transport = ({ target, address, timeoutMs }) =>
@@ -188,13 +155,7 @@ export const nodeTransport: Transport = ({ target, address, timeoutMs }) =>
 
     request.on("error", (error) => {
       const code = (error as NodeJS.ErrnoException).code ?? "";
-      if (secure && isCertificateError(code)) {
-        void peekCertificateValidTo(target, address, Math.min(timeoutMs, 3_000)).then((validTo) =>
-          finish(() => reject(new TlsVerificationError(code, validTo))),
-        );
-        return;
-      }
-      finish(() => reject(error));
+      finish(() => reject(secure && isCertificateError(code) ? new TlsVerificationError(code) : error));
     });
     request.end();
   });
@@ -286,7 +247,7 @@ export async function probeWebsite(rawUrl: string, deps: ProbeDeps = {}): Promis
         return {
           ...emptyResult("tls", "DOWN", elapsed()),
           sslValid: false,
-          sslExpiresAt: parseValidTo(error.validTo),
+          sslExpiresAt: null,
         };
       }
       return { ...emptyResult(errorCodeFromNetworkError(error), "DOWN", elapsed()), ...tlsFields(tls) };

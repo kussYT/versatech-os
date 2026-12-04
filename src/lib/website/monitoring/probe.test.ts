@@ -45,14 +45,14 @@ describe("probeWebsite", () => {
     assert.ok(result.responseTimeMs !== null && result.responseTimeMs >= 0);
   });
 
-  it("certificat non vérifiable : aucune requête lue, DOWN + SSL invalide + expiration", async () => {
-    const { transport } = scripted([new TlsVerificationError("CERT_HAS_EXPIRED", "Jan  1 00:00:00 2020 GMT")]);
+  it("certificat non vérifiable : aucune requête lue, DOWN + SSL invalide, expiration non lue", async () => {
+    const { transport } = scripted([new TlsVerificationError("CERT_HAS_EXPIRED")]);
     const result = await probeWebsite("https://exemple.fr", { resolve: publicResolver, transport });
     assert.equal(result.availability, "DOWN");
     assert.equal(result.httpStatus, null);
     assert.equal(result.errorCode, "tls");
     assert.equal(result.sslValid, false);
-    assert.equal(result.sslExpiresAt?.toISOString(), "2020-01-01T00:00:00.000Z");
+    assert.equal(result.sslExpiresAt, null);
   });
 
   it("un résultat UNKNOWN (redirection refusée) ne transporte pas le certificat d'un saut précédent", async () => {
