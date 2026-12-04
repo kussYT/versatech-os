@@ -1,6 +1,6 @@
 # API VOS v1
 
-Contrat HTTP du premier lot externe. Il couvre la recherche de projet, la création de tâche, l’ajout de note, la lecture « Aujourd’hui » et la lecture « Cockpit » (VTOS-15). Le branchement ChatGPT et les widgets ne font pas partie de ce contrat.
+Contrat HTTP du premier lot externe. Il couvre la recherche de projet, la création de tâche, l’ajout de note, la lecture « Aujourd’hui » et la lecture « Cockpit » (VTOS-15). Le branchement ChatGPT ne fait pas partie de ce contrat. Les widgets bureau Windows (VTOS-17, `apps/desktop-widgets/`) sont un consommateur de `GET /api/v1/cockpit` ; ils n'ajoutent aucune route à `/api/v1`.
 
 Les exemples utilisent des sociétés, des projets et des clés fictifs. Aucun montant ni KPI de production n’est renvoyé par ces quatre opérations.
 

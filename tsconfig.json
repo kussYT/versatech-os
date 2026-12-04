@@ -19,7 +19,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@widgets/*": ["./apps/desktop-widgets/shared/*"]
     }
   },
   "include": [

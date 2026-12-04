@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppShell } from "@/components/layout/app-shell";
 import { requireAuthenticatedUser } from "@/lib/auth/dal";
-import { isPublicPath } from "@/lib/auth/paths";
+import { isPublicPath, isWidgetPath } from "@/lib/auth/paths";
 import { getSessionUser } from "@/lib/auth/session";
 import {
   loadNotificationItems,
@@ -38,7 +38,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     : await requireAuthenticatedUser();
 
   let notificationItems: DashboardNotificationItem[] = [];
-  if (user && !isPublicPath(pathname)) {
+  if (user && !isPublicPath(pathname) && !isWidgetPath(pathname)) {
     try {
       notificationItems = await loadNotificationItems();
     } catch (error) {
