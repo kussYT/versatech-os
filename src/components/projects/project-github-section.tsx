@@ -6,6 +6,7 @@ import { GitBranch, Plus } from "lucide-react";
 import { unlinkGitHubRepository } from "@/actions/repositories";
 import { PullRequestList } from "@/components/github/pull-request-list";
 import { AssociateRepositoryDialog } from "@/components/projects/associate-repository-dialog";
+import { RepositorySuggestionsPanel } from "@/components/projects/repository-suggestions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -15,14 +16,20 @@ import {
   SENSITIVE_ACTION_CONFIRMS,
   preventUnconfirmedSubmit,
 } from "@/lib/crm/confirm-sensitive-action";
+import type { RepositorySuggestions } from "@/lib/integrations/github-repo-match";
 import type { GitHubProjectSnapshot, GitHubRepositorySnapshot } from "@/lib/queries/github";
 
 type ProjectGithubSectionProps = {
   projectId: string;
   github: GitHubProjectSnapshot;
+  suggestions: RepositorySuggestions;
 };
 
-export function ProjectGithubSection({ projectId, github }: ProjectGithubSectionProps) {
+export function ProjectGithubSection({
+  projectId,
+  github,
+  suggestions,
+}: ProjectGithubSectionProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -50,16 +57,19 @@ export function ProjectGithubSection({ projectId, github }: ProjectGithubSection
       ) : null}
 
       {github.repositories.length === 0 ? (
-        <EmptyState
-          icon={GitBranch}
-          title="Aucun repository associé"
-          description="Rattachez un dépôt GitHub existant à ce projet. Aucun repository n'est créé automatiquement."
-          action={
-            <Button size="sm" onClick={() => setOpen(true)}>
-              Associer un repository
-            </Button>
-          }
-        />
+        <>
+          <RepositorySuggestionsPanel projectId={projectId} suggestions={suggestions} />
+          <EmptyState
+            icon={GitBranch}
+            title="Aucun repository associé"
+            description="Rattachez un dépôt GitHub existant à ce projet. Aucun repository n'est créé automatiquement."
+            action={
+              <Button size="sm" onClick={() => setOpen(true)}>
+                Associer un repository
+              </Button>
+            }
+          />
+        </>
       ) : (
         <ul className="mt-4 space-y-4">
           {github.repositories.map((repository) => (
