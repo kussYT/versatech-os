@@ -11,6 +11,9 @@ Ce dossier contient tout ce qui se vérifie sans Windows. **Rien ici n'a été c
 | `shared/` | Logique TypeScript sans Prisma ni import de `src/` : client `GET /api/v1/cockpit`, validation de la réponse, états, cadence de rafraîchissement, avertissement J-14, vue Compact / Moyen / Large, liens profonds, générateur d'Adaptive Cards | Oui, `npm test` (CI) |
 | `cards/` | Cartes Adaptive Card d'exemple (3 formats × 6 états), données **fictives**, générées par `npm run widgets:cards` | Oui, le test échoue si elles sont périmées |
 | `scripts/` | Génération des cartes d'exemple et des icônes PNG de la PWA (`npm run widgets:icons`) | — |
+| `design/` | `glass-tokens.ts` : jetons « glass » communs à la PWA (CSS généré par `npm run widgets:glass`) et aux cartes ; test de contraste AA | Oui, `npm test` (CI) |
+| `cards/glass/` | Variante des cartes `ok.*` avec image de fond translucide (`public/widget/glass-bg.png`) | Oui, test de fraîcheur |
+| `windows/` | Voie native : README d'installation Windows, script de démarrage automatique (`autostart/`), stubs C# / manifeste MSIX (`provider/`), lots restants (`TICKETS.md`) | **Non**, jamais exécuté ni compilé |
 | `SPIKE.md` | Procédure du spike Widget Board à exécuter sur Windows, critères d'acceptation, tableau de résultats vide | Non exécutable ici |
 
 Hors de ce dossier, la PWA :
@@ -18,10 +21,11 @@ Hors de ce dossier, la PWA :
 | Chemin | Rôle |
 | --- | --- |
 | `src/app/widget/page.tsx`, `src/components/widget/widget-client.tsx` | Route `/widget` (session requise), consomme `shared/` |
+| `src/components/widget/widget-glass.css`, `glass-tokens.generated.css` | Habillage glass borné à `.wg-root` (clair / sombre, transparence réduite, contraste élevé) |
 | `public/widget/manifest.webmanifest`, `public/widget/icon-*.png` | Manifeste et icônes (statiques, sans secret) |
 | `src/lib/auth/paths.ts` (`isWidgetPath`), `src/components/layout/app-shell.tsx`, `src/app/layout.tsx`, `src/proxy.ts` | `/widget` sans barre latérale ni notifications ; manifeste exclu du proxy comme les autres fichiers statiques |
 
-Aucun code C#, aucun MSIX : voir `SPIKE.md` pour la raison.
+Le code C# de `windows/provider/` est un squelette non compilé, aucun MSIX n'est construit : voir `SPIKE.md` et `windows/README.md`. Cible confirmée par Marius : widget natif + glass + démarrage auto ; la PWA est la voie utilisable en attendant.
 
 ## Voie livrée : PWA « Aujourd'hui »
 
@@ -63,9 +67,10 @@ Le widget Windows 11 natif (provider C# / MSIX / Adaptive Cards) n'a pas pu êtr
 
 | Commande | Effet |
 | --- | --- |
-| `npm test` | Inclut les 5 fichiers `apps/desktop-widgets/shared/*.test.ts` |
+| `npm test` | Inclut les tests de `apps/desktop-widgets/shared/` et `design/` |
 | `npm run widgets:cards` | Régénère `cards/*.json` (à relancer après toute modification de `shared/`) |
-| `npm run widgets:icons` | Régénère `public/widget/icon-*.png` |
+| `npm run widgets:icons` | Régénère `public/widget/icon-*.png` et `glass-bg.png` |
+| `npm run widgets:glass` | Régénère `src/components/widget/glass-tokens.generated.css` depuis `design/glass-tokens.ts` |
 
 ## Ce qui n'est pas testé
 

@@ -1,12 +1,25 @@
 # Spike Widget Board Windows 11 — procédure
 
-Statut : **non exécuté**. Il exige un Windows 11 de test et un MSIX, impossibles sur la VM Linux de VTOS-17. Ce document est la procédure à suivre par Marius, avec les critères d'acceptation de l'[ADR-016](../../docs/ADR-016-DESKTOP-WIDGETS.md).
+Statut : **cible confirmée par Marius (2026-12-04) : widget bureau natif Windows + visuel glass, lancé au démarrage.** La PWA n'est plus qu'un repli et une base de visuel ; elle n'est pas l'objectif.
+
+Spike lui-même : **non exécuté**. Il exige un Windows 11 de test et un MSIX, impossibles sur la VM Linux de l'agent. Ce document est la procédure à suivre par Marius, avec les critères d'acceptation de l'[ADR-016](../../docs/ADR-016-DESKTOP-WIDGETS.md).
+
+| Élément | Statut |
+| --- | --- |
+| Cible produit | Confirmée : widget natif + glass + démarrage auto |
+| Structure `windows/` (README Windows, script de démarrage, stubs C# / manifeste MSIX) | Livrée, **non construite, non installée** |
+| Jetons glass communs PWA + cartes (`design/glass-tokens.ts`), cartes glass (`cards/glass/`), polish glass de `/widget` | Livrés, testés sous Linux (Chromium headless) |
+| Démarrage auto PWA (`windows/autostart/install-autostart.ps1`) | Écrit, **jamais exécuté** |
+| Build / installation MSIX, Widget Board, Credential Manager, signature, distribution | **À faire sur Windows** (lots dans `windows/TICKETS.md`) |
+| Widget posé librement sur le bureau (et non dans le panneau Widgets) | **Inconnu** : voir étape 8 |
+
+Rappel : « sur le bureau » peut vouloir dire le panneau Widgets (Win + W) ou le fond d'écran. Le Widget Board n'offre a priori que le panneau ; un vrai verre translucide sur le bureau demanderait une fenêtre native (étape 8, décision de Marius).
 
 Les noms d'API Microsoft ci-dessous viennent de la documentation publique de Windows App SDK et **n'ont pas été vérifiés dans cet environnement**. En cas de divergence, la documentation officielle (learn.microsoft.com, « Widgets » dans Windows App SDK) fait foi, et ce fichier doit être corrigé.
 
-## Pourquoi pas de C# dans le dépôt
+## C# dans le dépôt : stubs seulement
 
-Écrire un provider COM / MSIX sans pouvoir le compiler ni l'installer livre du code non vérifié, dans un dossier que la CI ne peut pas construire. La partie vérifiable (comportement, cartes, cadence, états) est en TypeScript testé dans `shared/`. Le provider C# sera écrit une fois le spike validé, en suivant `shared/` et `cards/`.
+`windows/provider/` contient un squelette (projet, manifeste MSIX, `IWidgetProvider`, client HTTP, Credential Manager) **jamais compilé** : la CI ne le construit pas et aucune API Microsoft n'y est vérifiée. La partie vérifiable (comportement, cartes, cadence, états) reste en TypeScript testé dans `shared/`. Le provider complet sera écrit sur Windows une fois ce spike validé, en suivant `shared/` et `cards/`. Ne pas considérer les stubs comme une implémentation.
 
 ## Prérequis (à confirmer)
 
@@ -23,7 +36,10 @@ Les noms d'API Microsoft ci-dessous viennent de la documentation publique de Win
 4. **Deep link et session** : l'URL doit ouvrir `/projets/{id}` ; hors session, Versatech OS renvoie vers `/connexion?from=…` puis revient au bon écran (comportement existant du proxy).
 5. **Credential Manager** : écrire une valeur factice dans la cible `VersatechOS/ApiAccessToken` (API `CredWrite`, pas `cmdkey` avec la valeur en argument) ; la relire depuis le provider ; la supprimer. Vérifier qu'elle n'apparaît dans aucun fichier ni journal du provider.
 6. **Distribution** : noter ce qu'il faut pour un poste autre que celui de développement (signature, identité de paquet, installation hors Store) et si les widgets tiers sont disponibles pour la région du poste (EEE incluse). Cette disponibilité dépend de la version de Windows et de la politique de Microsoft.
-7. **Appel réel (facultatif, base fictive uniquement)** : avec un jeton `cockpit.read` émis sur une base `*_test` (voir `README.md`), vérifier un appel `GET /api/v1/cockpit` depuis le provider et le traitement d'un 401.
+7. **Démarrage automatique** : épingler le widget, redémarrer / rouvrir la session Windows, noter s'il revient seul et sans configuration supplémentaire. Pour la PWA, exécuter `windows/autostart/install-autostart.ps1` (`-WhatIf` d'abord) et noter le résultat.
+8. **Bureau vs panneau Widgets** : noter où le widget peut s'afficher (panneau seulement, ou aussi bureau selon la version de Windows). S'il ne peut pas être posé sur le bureau, décider : accepter le panneau, ou lancer le lot « fenêtre native » (`TICKETS.md`, W-5).
+9. **Glass** : comparer `cards/ok.*.json` à `cards/glass/ok.*.json` ; noter si `style: emphasis`, `roundedCorners` (1.5) et `backgroundImage` distante sont acceptés, et le rendu en thème clair et sombre.
+10. **Appel réel (facultatif, base fictive uniquement)** : avec un jeton `cockpit.read` émis sur une base `*_test` (voir `README.md`), vérifier un appel `GET /api/v1/cockpit` depuis le provider et le traitement d'un 401.
 
 ## Critères d'acceptation (ADR-016)
 
@@ -38,6 +54,9 @@ Le Widget Board est retenu si, sur le poste de test : le widget s'installe et s'
 | Clic -> `/projets/{id}` dans le navigateur | | |
 | Jeton lu depuis le Credential Manager | | |
 | Distribution hors poste de développement | | |
+| Démarrage automatique (widget épinglé, redémarrage) | | |
+| Bureau vs panneau Widgets | | |
+| Glass : emphasis / roundedCorners / backgroundImage | | |
 | Disponibilité région (dont EEE) | | |
 | **Décision** : Widget Board ou PWA | | |
 

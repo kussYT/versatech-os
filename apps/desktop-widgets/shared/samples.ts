@@ -37,6 +37,20 @@ export function buildSampleCards(linkMode: CardLinkMode = "openUrl"): Record<str
   return files;
 }
 
+/** Variante « glass » (image de fond translucide) du scénario nominal : à comparer aux cartes sans fond pendant le spike. */
+export function buildGlassSampleCards(): Record<string, unknown> {
+  const files: Record<string, unknown> = {};
+  const ok = scenarios()[0];
+  for (const size of WIDGET_SIZES as readonly WidgetSize[]) {
+    const view = buildWidgetView(ok.state, { size, mode: ok.mode, nowMs: SAMPLE_NOW_MS });
+    files[`${ok.name}.${size}.json`] = buildAdaptiveCard(view, size, {
+      baseUrl: FIXTURE_BASE_URL,
+      glassBackground: true,
+    });
+  }
+  return files;
+}
+
 export function serializeSample(card: unknown): string {
   return `${JSON.stringify(card, null, 2)}\n`;
 }

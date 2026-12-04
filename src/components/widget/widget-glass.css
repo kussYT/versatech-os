@@ -1,0 +1,183 @@
+/*
+ * Verre du widget « Aujourd'hui » (route /widget uniquement). Les valeurs viennent de
+ * apps/desktop-widgets/design/glass-tokens.ts via glass-tokens.generated.css.
+ * Tout est préfixé `wg-` et borné à `.wg-root` : aucun effet sur le reste de l'application.
+ */
+
+.wg-root {
+  color-scheme: light dark;
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  padding: 0.75rem;
+  color: var(--wg-text);
+  background-color: var(--wg-canvas);
+}
+
+.wg-root::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--wg-halos);
+}
+
+.wg-stack {
+  margin-inline: auto;
+  display: flex;
+  max-width: 28rem;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.wg-panel {
+  border: 1px solid var(--wg-panel-border);
+  border-radius: var(--wg-radius-panel);
+  background: var(--wg-panel-bg);
+  box-shadow: var(--wg-panel-shadow), inset 0 1px 0 var(--wg-panel-highlight);
+  -webkit-backdrop-filter: var(--wg-blur);
+  backdrop-filter: var(--wg-blur);
+}
+
+.wg-panel-strong {
+  background: var(--wg-panel-bg-strong);
+}
+
+.wg-row {
+  display: block;
+  border: 1px solid var(--wg-panel-border);
+  border-radius: var(--wg-radius-row);
+  background: var(--wg-panel-bg);
+  box-shadow: inset 0 1px 0 var(--wg-panel-highlight);
+  padding: 0.5rem 0.75rem;
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.wg-row:hover,
+.wg-row:focus-visible {
+  background: var(--wg-row-hover);
+}
+
+.wg-header {
+  display: block;
+  border-radius: var(--wg-radius-row);
+  padding: 0.125rem 0.25rem;
+}
+
+.wg-stat-value {
+  font-size: 1.875rem;
+  line-height: 1.1;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.wg-chip {
+  border: 1px solid var(--wg-panel-border);
+  border-radius: var(--wg-radius-chip);
+  background: var(--wg-panel-bg);
+  color: var(--wg-text);
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  transition: background-color 180ms ease;
+}
+
+.wg-chip:hover:not(:disabled) {
+  background: var(--wg-row-hover);
+}
+
+.wg-chip:disabled {
+  opacity: 0.5;
+}
+
+.wg-chip[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--wg-chip-active-bg);
+  color: var(--wg-chip-active-text);
+}
+
+.wg-button-primary {
+  display: inline-block;
+  border-radius: var(--wg-radius-chip);
+  background: var(--wg-chip-active-bg);
+  color: var(--wg-chip-active-text);
+  padding: 0.375rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.wg-muted {
+  color: var(--wg-text-muted);
+}
+
+.wg-faint {
+  color: var(--wg-text-faint);
+}
+
+.wg-tone-neutral {
+  color: var(--wg-text-muted);
+}
+
+.wg-tone-info {
+  color: var(--wg-primary);
+}
+
+.wg-tone-warning {
+  color: var(--wg-warning);
+}
+
+.wg-tone-danger {
+  color: var(--wg-danger);
+}
+
+.wg-root :focus-visible {
+  outline: 2px solid var(--wg-primary);
+  outline-offset: 2px;
+}
+
+/* Navigateur sans flou d'arrière-plan : panneaux plus opaques pour garder le texte lisible. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .wg-panel,
+  .wg-row,
+  .wg-chip {
+    background: color-mix(in srgb, var(--wg-canvas) 82%, white);
+  }
+}
+
+/* Réglage Windows « Effets de transparence » désactivé, ou contraste élevé : pas de verre, texte net. */
+@media (prefers-reduced-transparency: reduce) {
+  .wg-panel,
+  .wg-row,
+  .wg-chip {
+    background: color-mix(in srgb, var(--wg-canvas) 92%, var(--wg-text));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .wg-root::before {
+    display: none;
+  }
+
+  .wg-panel,
+  .wg-row,
+  .wg-chip {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wg-row,
+  .wg-chip {
+    transition: none;
+  }
+}
