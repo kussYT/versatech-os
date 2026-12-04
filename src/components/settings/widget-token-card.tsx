@@ -29,6 +29,7 @@ type Issued = {
   expiresAt: string;
   projectCount: number;
   revokedPreviousCount: number;
+  rotationIncomplete: boolean;
 };
 
 const subscribeNever = () => () => {};
@@ -99,6 +100,7 @@ export function WidgetTokenCard({ projects, tokens }: WidgetTokenCardProps) {
         expiresAt: result.expiresAt,
         projectCount: result.projectCount,
         revokedPreviousCount: result.revokedPreviousCount,
+        rotationIncomplete: result.rotationIncomplete,
       });
       router.refresh();
     });
@@ -143,6 +145,16 @@ export function WidgetTokenCard({ projects, tokens }: WidgetTokenCardProps) {
                 : ""}
             </p>
           </div>
+
+          {issued.rotationIncomplete ? (
+            <p
+              role="alert"
+              className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-meta text-danger"
+            >
+              La rotation est incomplète : un ancien jeton du widget peut être encore valide.
+              Vérifiez la liste « Jetons actifs » et révoquez-le à la main.
+            </p>
+          ) : null}
 
           <Field label="Adresse à coller dans le widget" htmlFor="widget-url">
             <div className="flex flex-col gap-2 sm:flex-row">

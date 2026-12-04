@@ -94,6 +94,8 @@ export type CockpitWidgetTokenResult =
       expiresAt: string;
       projectCount: number;
       revokedPreviousCount: number;
+      /** Vrai si la rotation demandée n'a pas pu tout révoquer : l'ancien jeton peut rester valide. */
+      rotationIncomplete: boolean;
       /** Remis une seule fois. Ne jamais l'écrire dans un journal, une URL ou le stockage du navigateur. */
       token: string;
     }
@@ -152,6 +154,7 @@ export async function issueCockpitWidgetToken(input: {
     }
 
     let revokedPreviousCount = 0;
+    let rotationIncomplete = false;
     if (request.revokePrevious) {
       try {
         const active = await listActiveApiTokens({ admin: auth.actor });
@@ -164,11 +167,16 @@ export async function issueCockpitWidgetToken(input: {
               const revoked = await revokeApiToken({ admin: auth.actor, tokenId: row.tokenId });
               if (revoked.ok) {
                 revokedPreviousCount += 1;
+              } else {
+                rotationIncomplete = true;
               }
             }
           }
+        } else {
+          rotationIncomplete = true;
         }
       } catch (error) {
+        rotationIncomplete = true;
         logServerError("api-token.rotate", error);
       }
     }
@@ -180,6 +188,7 @@ export async function issueCockpitWidgetToken(input: {
       expiresAt: issued.data.expiresAt,
       projectCount: projectIds.length,
       revokedPreviousCount,
+      rotationIncomplete,
       token: issued.data.token,
     };
   } catch (error) {
