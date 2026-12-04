@@ -99,7 +99,8 @@ function checkSegment(words) {
       if (rest.some((a) => /\/(pulls\/\d+\/merge|merges)$/.test(a) || /mergePullRequest/.test(a))) {
         return "merge via l'API interdit : utiliser gh pr merge <N> --auto --merge";
       }
-      if (positionals[1] === "graphql" && (rest.includes("--input") || rest.some((a) => /(^|=)@/.test(a)))) {
+      const graphql = rest.some((a) => a === "graphql" || /\/graphql$/.test(a));
+      if (graphql && rest.some((a) => /^--input(=|$)/.test(a) || /(^|=)@/.test(a))) {
         return "gh api graphql avec requête externe (--input, @fichier) interdit : le contenu ne peut pas être vérifié";
       }
     }
