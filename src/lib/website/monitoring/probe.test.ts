@@ -179,6 +179,15 @@ describe("errorCodeFromNetworkError", () => {
     assert.equal(errorCodeFromNetworkError({ code: "CERT_HAS_EXPIRED" }), "tls");
     assert.equal(errorCodeFromNetworkError(new Error("x")), "connection");
   });
+
+  it("reconnaît les erreurs de certificat", () => {
+    for (const code of ["CERT_HAS_EXPIRED", "DEPTH_ZERO_SELF_SIGNED_CERT", "ERR_TLS_CERT_ALTNAME_INVALID", "UNABLE_TO_VERIFY_LEAF_SIGNATURE"]) {
+      assert.equal(isCertificateError(code), true, code);
+    }
+    for (const code of ["ECONNRESET", "ETIMEDOUT", "ENOTFOUND", ""]) {
+      assert.equal(isCertificateError(code), false, code);
+    }
+  });
 });
 
 describe("nodeTransport (serveur local, hors garde)", () => {
