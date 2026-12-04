@@ -1,0 +1,142 @@
+# ADR-016 — Widgets bureau Windows (Widget Board)
+
+Statut : proposé — décision de cible OS prise par Marius le 2026-12-04 (**Windows**). Ticket : Plane VTOS-16. Implémentation : VTOS-17.
+
+Cet ADR ne change aucun code. Il fixe l'architecture et le périmètre avant d'écrire le widget. Il s'appuie sur ADR-015 (jeton `ApiAccessToken`) et `docs/VOS-API-V1.md` (contrat HTTP).
+
+## Contexte
+
+Marius veut voir « Aujourd'hui » (rendez-vous du jour, projets actifs, prochaine action) sans ouvrir le navigateur, puis ouvrir Versatech OS d'un clic sur le bon écran.
+
+Ce qui existe déjà :
+
+- `GET /api/v1/today` (lecture seule, jour civil `Europe/Paris`, aucun montant ni KPI financier) ;
+- `GET /api/v1/projects/search?q=` ;
+- un jeton Bearer `vos_…` : empreinte SHA-256 seule en base, expiration obligatoire ≤ 90 jours, révocable, périmètre = opérations + liste de projets (ADR-015) ;
+- les routes web `/`, `/projets/[id]`, `/taches`, `/tournee`, `/calendrier`, `/relances`. Le proxy sait déjà renvoyer vers `/connexion?from=<chemin>` puis rediriger après connexion (`safeRedirectPath`).
+
+Ce qui n'existe pas : endpoint de rotation de jeton, endpoint de santé dédié, client desktop, publication d'application sur Windows.
+
+## Décision
+
+### 1. Surface cible : Windows Widget Board, avec repli PWA
+
+- **Cible principale** : un *widget provider* pour le Widget Board de Windows 11 (Windows App SDK), livré dans un paquet MSIX. Le provider est un petit processus natif (C# / WinRT, .NET) qui appelle `/api/v1/today` et pousse une carte **Adaptive Card** au Widget Board.
+- **WebView2 n'est pas la surface du widget.** Le Widget Board n'affiche que des Adaptive Cards ; il n'héberge pas de page web arbitraire. WebView2 n'est pertinent que pour une fenêtre compagnon facultative (voir « Hors scope »). Ne pas promettre de widget HTML dans le Widget Board.
+- **Repli si le Widget Board est trop limité** (carte trop pauvre, distribution impossible, restrictions de la région, pas de package identity possible) : une **PWA installée** (« Versatech OS — Aujourd'hui ») sur une route dédiée, ouverte dans une petite fenêtre. Elle réutilise la session cookie du navigateur, donc **aucun jeton Bearer à stocker**. Moins « widget », mais zéro secret côté poste. La décision de basculer se prend sur le résultat du spike de VTOS-17 (critères plus bas).
+
+Points à confirmer pendant le spike VTOS-17, parce qu'ils dépendent de la version de Windows et de la politique de Microsoft et non du dépôt : exigences exactes d'identité de paquet (package identity), disponibilité des widgets tiers selon la région (EEE inclus) et la version de Windows 11, comportement de l'ouverture d'URL depuis une carte.
+
+### 2. Stockage sécurisé du jeton
+
+- Le jeton `ApiAccessToken` est stocké dans le **Windows Credential Manager** (API `CredWrite` / `CredRead` / `CredDelete`, ou une bibliothèque mince qui les enveloppe), cible `VersatechOS/ApiAccessToken`, persistance `CRED_PERSIST_LOCAL_MACHINE` (propre au compte Windows de l'utilisateur, non itinérante).
+- Jamais dans : fichier de configuration, registre, variable d'environnement, `appsettings`, Git, journal, carte Adaptive Card, URL, ligne de commande. Jamais écrit dans `ActivityLog` ni en clair dans un log du provider.
+- **Provisionnement** : un `ADMIN` émet le jeton (action `issueApiAccessToken` ; le secret est affiché une seule fois). Marius le colle dans un écran de configuration du provider, qui l'écrit dans le Credential Manager et efface le presse-papiers si possible. Aucune clé d'API distincte du jeton (ADR-015).
+- **Périmètre minimal** : opérations `today.read` uniquement (lecture seule), plus la liste explicite des projets à afficher. Pas de `tasks.create`, `notes.create` ni `projects.search` pour ce widget. Une liste de projets vide n'affiche rien : il n'existe pas de jeton « tous les projets ».
+- **Jeton dédié** au widget (une intégration par poste), pour pouvoir révoquer sans casser Codex/ChatGPT ou un autre client.
+- **Rotation ≤ 90 jours** :
+  - expiration du jeton = 90 jours au plus (règle serveur, ADR-015) ; le widget vise **60 jours** à l'émission pour garder de la marge ;
+  - le provider connaît la date d'expiration saisie à la configuration, la garde à côté du jeton (champ commentaire de l'entrée ou valeur non secrète) et affiche un avertissement sur la carte à **J-14** ;
+  - la rotation est **manuelle** : l'admin émet un nouveau jeton, Marius le colle (le Credential Manager est écrasé), l'ancien est révoqué ;
+  - un **401** (inconnu, expiré, révoqué) arrête les appels, affiche « Reconnexion nécessaire » avec un lien vers les paramètres Versatech OS, et ne réessaie pas en boucle.
+- **Poste perdu ou compromis** : révoquer le jeton côté serveur (`revokeApiAccessToken`, par identifiant de ligne). Le secret n'est plus valide immédiatement ; rien à supprimer sur le poste en urgence.
+- **Cache local** : mémoire du provider seulement, pas de fichier. Si Windows tue le processus, le widget affiche « Aucune donnée » jusqu'au prochain appel réussi. Évite de laisser des noms de clients en clair sur disque.
+
+Rotation automatique via une API (`POST /api/v1/token/rotate`) : **hors scope** ; elle demanderait un nouvel ADR (un jeton qui s'auto-émet change le modèle de menace de ADR-015, où seul un `ADMIN` émet).
+
+### 3. Fréquence de rafraîchissement
+
+Le provider est appelé par Windows ; il n'a pas à tourner en permanence.
+
+| Situation | Comportement |
+| --- | --- |
+| Widget épinglé et visible (`Activate`) | Un appel immédiat si les données ont plus de 5 min, puis toutes les **15 min** |
+| Widget masqué (`Deactivate`) | **Aucun appel** |
+| Action « Actualiser » sur la carte | Un appel, limité à un par 30 s |
+| Erreur réseau / 5xx | Backoff 1 → 2 → 5 → 15 min, sans effacer la dernière carte ; affichage « Données de HH:mm » |
+| 401 | Arrêt ; carte « Reconnexion nécessaire » |
+| 403 / 404 (projet retiré du périmètre ou supprimé) | Afficher l'état, ne pas boucler ; message « Périmètre du jeton à revoir » |
+
+« Aujourd'hui » reste calculé par le serveur (`Europe/Paris`) : le client n'envoie ni date ni fuseau, et n'affiche pas d'heure calculée localement. L'heure « Données de HH:mm » est affichée en `Europe/Paris`.
+
+### 4. Deep links Versatech OS
+
+Les liens sont des URL HTTPS vers l'instance Versatech OS configurée (`VERSATECH_OS_BASE_URL`, valeur non secrète saisie dans la configuration du provider). Pas de schéma personnalisé `versatech-os://` en v1 : une URL HTTPS s'ouvre dans le navigateur par défaut et réutilise la session.
+
+| Intention | Lien |
+| --- | --- |
+| Accueil / « Aujourd'hui » | `{base}/` |
+| Projet | `{base}/projets/{projectId}` |
+| Tâches | `{base}/taches` |
+| Tournée | `{base}/tournee` |
+| Calendrier | `{base}/calendrier` |
+| Relances | `{base}/relances` |
+| Paramètres (reconnexion, jeton) | `{base}/parametres` |
+
+- Pas de session : le proxy redirige vers `/connexion?from=<chemin>` puis revient au bon écran. Le lien ne contient jamais de jeton, de session ni de donnée client autre que l'identifiant de projet déjà fourni par l'API.
+- Le provider ouvre le lien depuis le gestionnaire d'action de la carte (`Action.Execute` → `OnActionInvoked` → ouverture d'URI), pas par un lien intégré à la carte, si le spike montre que `Action.OpenUrl` n'est pas pris en charge dans le Widget Board.
+- Le projet cliqué vient de `activeProjects[].id` de la réponse. Le provider ne fabrique pas d'identifiant.
+
+### 5. Formats Compact / Moyen / Large
+
+Les trois formats correspondent aux tailles *small*, *medium*, *large* du Widget Board. Toutes les données viennent de `GET /api/v1/today` ; aucun montant, aucun KPI financier, aucune description.
+
+| Format | Contenu | Clic |
+| --- | --- | --- |
+| **Compact** | Nombre de rendez-vous du jour (`appointments`) et, s'il existe, titre de la première prochaine action (priorité à `overdue`, puis `today`) | Ouvre `{base}/` |
+| **Moyen** | Compact + jusqu'à **3** projets actifs : nom du projet, société, prochaine action et son `timing` (`overdue` / `today` / `upcoming` / `unscheduled`) | Ligne de projet : `/projets/{id}` ; en-tête : `/` |
+| **Large** | Moyen avec jusqu'à **6** projets, plus l'heure des données, les raccourcis Tâches / Tournée / Calendrier, et l'action « Actualiser » | Comme Moyen + raccourcis |
+
+États communs (même carte, texte différent) : **vide** (`empty: true` → « Rien de prévu aujourd'hui »), **hors ligne** (dernière carte + « Données de HH:mm »), **reconnexion** (401), **non configuré** (pas de jeton dans le Credential Manager → bouton de configuration). Une visite terrain n'est jamais comptée comme rendez-vous (règle serveur déjà appliquée par `today`) ; le widget ne recalcule rien.
+
+Tri et sélection des projets affichés : l'ordre renvoyé par l'API fait foi ; le widget tronque, il ne reclasse pas.
+
+### 6. Stack recommandée
+
+| Brique | Choix | Raison |
+| --- | --- | --- |
+| Provider | C# / .NET + Windows App SDK (`Microsoft.Windows.Widgets.Providers`), COM out-of-proc | Voie documentée pour les widgets tiers |
+| Paquet | MSIX, signé | Identité de paquet exigée par le Widget Board |
+| Rendu | Adaptive Cards (JSON, gabarits + données), un gabarit par format et par état | Seul format accepté par le Widget Board |
+| HTTP | `HttpClient` ; TLS vers l'instance Versatech OS ; en-tête `Authorization: Bearer` ; délai 10 s | Aucune dépendance exotique |
+| Secret | Credential Manager (Win32 `Cred*`) | Décision section 2 |
+| Journal local | Événements sans secret ni donnée client (codes, durées) | Diagnostic sans fuite |
+| Repli | PWA sur une route dédiée, session cookie | Section 1 |
+
+Aucun changement de schéma Prisma, aucune migration, aucun nouvel endpoint n'est requis par cet ADR pour la v1 : `today.read` et le jeton existent. Le code du widget vit dans un répertoire séparé du CRM Next.js (`desktop/widgets-windows/` proposé), sans import Prisma ni de code de `src/`. Le provider parle HTTP, rien d'autre.
+
+## Livré en VTOS-17 (implémentation) vs hors scope
+
+### Dans VTOS-17
+
+1. **Spike de faisabilité** (court, en premier) : widget « Bonjour » installé sur un Windows 11 de test, validation de l'ouverture d'URL, de l'identité de paquet et de la distribution (sideload / signature) ; décision écrite Widget Board **ou** repli PWA.
+2. Provider Widget Board avec les trois formats (Compact, Moyen, Large) et les états vide / hors ligne / reconnexion / non configuré.
+3. Appel `GET /api/v1/today` avec jeton Bearer, rafraîchissement selon la section 3, gestion des 401 / 403 / 404 / 5xx.
+4. Stockage du jeton dans le Credential Manager, écran de configuration (URL de base + jeton), avertissement J-14.
+5. Deep links de la section 4.
+6. Tests : gabarits Adaptive Card avec données fictives, client HTTP contre un faux serveur, aucun jeton dans les journaux. Procédure d'installation pour Marius (sideload MSIX, jeton de test sur base fictive `*_test`).
+7. Documentation d'exploitation : émission du jeton (admin), rotation à 60 jours, révocation.
+8. Si le repli PWA est retenu : route `Aujourd'hui` compacte réutilisant `loadDashboardHomeData`, manifeste, icône. Sans stockage de jeton.
+
+### Hors scope de VTOS-17
+
+- macOS, Linux, Android, iOS, widgets de bureau d'autres systèmes.
+- Écriture depuis le widget (création de tâche, note, changement de statut) : lecture seule en v1.
+- Rotation automatique du jeton, nouvel endpoint d'émission, OAuth, connexion utilisateur depuis le widget.
+- Notifications push / toasts, widget temps réel (SSE, WebSocket).
+- Montants, CA, MRR, KPI financiers sur le widget (le contrat `/api/v1` n'en renvoie pas).
+- VersaTech AI, assistant, chat (retiré du produit ; voir `versatech-ai.mdc`).
+- Publication sur le Microsoft Store, certificat de signature de production, déploiement d'entreprise (Intune).
+- Fenêtre compagnon WebView2 (affichage riche) : à reconsidérer si les cartes Adaptive Card sont jugées insuffisantes ; ce serait un lot distinct.
+- Modification de l'API `/api/v1` ou du schéma de données ; ajout de `/api/v1` à `isPublicPath()` (interdit).
+
+## Conséquences
+
+- Aucun secret n'est créé ni stocké par cet ADR. Le jeton reste celui d'ADR-015, avec un périmètre `today.read` seulement pour le widget.
+- Le widget ne contient aucune règle métier : tout vient de `today`.
+- Risque principal : les limites du Widget Board (cartes statiques, distribution, région) ; le spike VTOS-17 en est le garde-fou, avec la PWA comme issue sans refonte de l'API.
+- Un jeton expiré fait disparaître le contenu du widget : l'avertissement J-14 et la procédure de rotation manuelle sont la mitigation en v1.
+
+## Critères d'acceptation du spike (décision Widget Board vs PWA)
+
+Le Widget Board est retenu si, sur un poste Windows 11 de test : le widget s'installe et s'épingle ; une carte Adaptive Card affiche des données de `today` fictives ; un clic ouvre `/projets/{id}` dans le navigateur ; le jeton est lu depuis le Credential Manager. Sinon, repli PWA, et le présent ADR est mis à jour (statut + section 1).
