@@ -100,5 +100,9 @@ ADR-015 — JETON D'ACCÈS POUR LE CONTRAT /api/v1
 Décision : un client externe s'authentifie avec un jeton Bearer opaque, révocable et expirant (90 jours maximum). Le serveur ne conserve que l'empreinte SHA-256. Le périmètre est une liste explicite d'opérations et de projets. La session cookie du navigateur reste inchangée. Un Bearer invalide refuse l'appel, sans repli sur le cookie. Les écritures sont attribuées à l'intégration dans `ActivityLog`, pas à un utilisateur. Détail : `docs/ADR-015-API-ACCESS-TOKEN.md`.
 Statut : accepté pour le pilote local.
 
+ADR-016 — WIDGETS BUREAU WINDOWS (WIDGET BOARD)
+Décision : cible Windows (Marius, 2026-12-04). Provider Widget Board (Windows App SDK, MSIX, Adaptive Cards) qui lit `GET /api/v1/today` avec un jeton ADR-015 limité à `today.read`, stocké dans le Credential Manager Windows (rotation manuelle, ≤ 90 jours, objectif 60). Formats Compact / Moyen / Large, deep links HTTPS vers Versatech OS, repli PWA si le Widget Board est trop limité. Lecture seule en v1. Détail : `docs/ADR-016-DESKTOP-WIDGETS.md`.
+Statut : proposé (implémentation en VTOS-17, précédée d'un spike de faisabilité).
+
 AJOUT D'ADR
 Créer un ADR lorsqu'une décision est coûteuse à inverser : auth, hébergement, stockage, architecture d'intégration, permissions, etc.
