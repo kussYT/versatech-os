@@ -46,6 +46,7 @@ export async function createTask(
       dueAt: parsed.data.dueAt,
       description: parsed.data.description,
       projectId: parsed.data.projectId,
+      personal: parsed.data.projectId === null,
       requestId: readString(formData, "requestId") || undefined,
     });
     if (!result.ok) {

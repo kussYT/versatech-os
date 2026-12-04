@@ -7,6 +7,7 @@ import {
   canTransitionTask,
   classifyTaskAnchor,
   companyScopedTaskLinks,
+  personalTaskLinks,
   projectScopedTaskLinks,
 } from "./write-rules";
 import {
@@ -16,6 +17,7 @@ import {
   TASK_NOT_FOUND_MESSAGE,
   TASK_PROJECT_COMPANY_MISMATCH_MESSAGE,
   TASK_TRANSITION_NOT_ALLOWED_MESSAGE,
+  TASK_PERSONAL_ANCHOR_MESSAGE,
   createTaskInputSchema,
 } from "./schema";
 
@@ -425,6 +427,102 @@ describe("TaskService.updateTaskStatus", () => {
     }
     assert.equal(result.code, "NOT_FOUND");
     assert.equal(result.message, TASK_NOT_FOUND_MESSAGE);
+  });
+});
+
+describe("personal tasks", () => {
+  test("personal anchor needs the explicit flag and never invents a project", () => {
+    assert.deepEqual(classifyTaskAnchor(null, null, true), { kind: "personal" });
+    assert.deepEqual(classifyTaskAnchor("", "  ", true), { kind: "personal" });
+    assert.deepEqual(classifyTaskAnchor(null, null), { kind: "none" });
+    assert.deepEqual(classifyTaskAnchor("proj_site", null, true), {
+      kind: "project",
+      projectId: "proj_site",
+    });
+    assert.deepEqual(personalTaskLinks(), {
+      companyId: null,
+      projectId: null,
+      opportunityId: null,
+    });
+  });
+
+  test("schema accepts personal without anchor and rejects personal with an anchor", () => {
+    assert.equal(createTaskInputSchema.safeParse({ title: "Perso", personal: true }).success, true);
+    assert.equal(
+      createTaskInputSchema.safeParse({
+        title: "Perso",
+        personal: true,
+        requestId: "a".repeat(32),
+      }).success,
+      true,
+    );
+    const withProject = createTaskInputSchema.safeParse({
+      title: "Perso",
+      personal: true,
+      projectId: "proj_site",
+    });
+    assert.equal(withProject.success, false);
+    assert.equal(createTaskInputSchema.safeParse({ title: "Perso" }).success, false);
+    if (!withProject.success) {
+      assert.equal(withProject.error.issues[0]?.message, TASK_PERSONAL_ANCHOR_MESSAGE);
+    }
+  });
+
+  test("createTask personal: assigned to the actor, no project/company, journaled", async () => {
+    const { store, created, logs, lookups } = createStore({});
+    const result = await createTask(
+      { actor, title: "  Appeler le comptable  ", priority: "URGENT", personal: true },
+      { store },
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) {
+      return;
+    }
+    assert.equal("projectId" in result.data, false);
+    assert.equal("companyId" in result.data, false);
+    assert.equal(created.length, 1);
+    assert.equal(created[0]?.title, "Appeler le comptable");
+    assert.equal(created[0]?.projectId, null);
+    assert.equal(created[0]?.companyId, null);
+    assert.equal(created[0]?.opportunityId, null);
+    assert.equal(created[0]?.assignedToId, actor.id);
+    assert.equal(created[0]?.priority, "URGENT");
+    assert.equal(logs[0]?.action, "task.created");
+    assert.equal(logs[0]?.actorId, actor.id);
+    assert.deepEqual(logs[0]?.metadata, {});
+    assert.equal(lookups.projectLookupsFn(), 0);
+    assert.equal(lookups.companyLookups(), 0);
+  });
+
+  test("createTask personal requires an authenticated actor and refuses integrations", async () => {
+    const { store, created } = createStore({});
+    const anonymous = await createTask({ actor: null, title: "Perso", personal: true }, { store });
+    assert.equal(anonymous.ok, false);
+    if (!anonymous.ok) {
+      assert.equal(anonymous.code, "AUTH_REQUIRED");
+    }
+    const integration = await createTask(
+      { actor: null, integrationId: "int_1", title: "Perso", personal: true },
+      { store },
+    );
+    assert.equal(integration.ok, false);
+    if (!integration.ok) {
+      assert.equal(integration.code, "VALIDATION");
+    }
+    assert.equal(created.length, 0);
+  });
+
+  test("createTask personal with a project is VALIDATION", async () => {
+    const { store, created } = createStore({});
+    const result = await createTask(
+      { actor, title: "Perso", personal: true, projectId: "proj_site" },
+      { store },
+    );
+    assert.equal(result.ok, false);
+    if (!result.ok) {
+      assert.equal(result.code, "VALIDATION");
+    }
+    assert.equal(created.length, 0);
   });
 });
 
