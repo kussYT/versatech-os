@@ -159,9 +159,13 @@ export type ActiveApiToken = {
 };
 
 /** Jetons ni révoqués ni expirés. Jamais l'empreinte ni le secret. */
+export const ACTIVE_TOKEN_LIST_LIMIT = 100;
+
 export async function listActiveApiTokens(input: {
   admin: SessionUser;
   now?: Date;
+  /** Limite la liste à une intégration (rotation). */
+  integrationName?: string;
 }): Promise<ServiceResult<ActiveApiToken[]>> {
   if (input.admin.role !== "ADMIN" || !input.admin.id) {
     return serviceFail("FORBIDDEN", "Seul un administrateur peut lister les jetons.");
@@ -170,10 +174,13 @@ export async function listActiveApiTokens(input: {
     where: {
       revokedAt: null,
       expiresAt: { gt: input.now ?? new Date() },
-      integration: { disabledAt: null },
+      integration: {
+        disabledAt: null,
+        ...(input.integrationName ? { name: input.integrationName } : {}),
+      },
     },
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take: ACTIVE_TOKEN_LIST_LIMIT,
     select: {
       id: true,
       label: true,

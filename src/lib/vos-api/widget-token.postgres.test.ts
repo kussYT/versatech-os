@@ -114,6 +114,10 @@ test("jeton du widget : liste des actifs, périmètre, révocation, aucun secret
     assert.doesNotMatch(JSON.stringify(listed.data), new RegExp(issued.data.token));
     assert.ok(!("tokenHash" in row));
     assert.equal((await listActiveApiTokens({ admin: member })).ok, false);
+    const filtered = await listActiveApiTokens({ admin, integrationName });
+    assert.ok(filtered.ok);
+    assert.ok(filtered.data.length >= 1);
+    assert.ok(filtered.data.every((item) => item.integrationName === integrationName));
 
     const expired = await issueApiToken({
       admin,

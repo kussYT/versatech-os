@@ -5,6 +5,7 @@ import { requireActor } from "@/lib/crm/actor";
 import { formatDate } from "@/lib/dates";
 import { logServerError } from "@/lib/observability/log-error";
 import {
+  ACTIVE_TOKEN_LIST_LIMIT,
   issueApiToken,
   listActiveApiTokens,
   listProjectChoices,
@@ -157,8 +158,14 @@ export async function issueCockpitWidgetToken(input: {
     let rotationIncomplete = false;
     if (request.revokePrevious) {
       try {
-        const active = await listActiveApiTokens({ admin: auth.actor });
+        const active = await listActiveApiTokens({
+          admin: auth.actor,
+          integrationName: COCKPIT_WIDGET_INTEGRATION_NAME,
+        });
         if (active.ok) {
+          if (active.data.length >= ACTIVE_TOKEN_LIST_LIMIT) {
+            rotationIncomplete = true;
+          }
           for (const row of active.data) {
             if (
               row.tokenId !== issued.data.tokenId &&
