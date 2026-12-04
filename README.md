@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VersaTech OS
 
-## Getting Started
+CRM interne de VersaTech : application Next.js (App Router), Prisma 7 et PostgreSQL. PostgreSQL est la source de vérité métier. Les règles du projet sont dans [`AGENTS.md`](./AGENTS.md), [`.cursor/rules/`](./.cursor/rules) et [`docs/`](./docs) (voir [`docs/STATE.md`](./docs/STATE.md) pour l'état courant).
 
-First, run the development server:
+## Prérequis
+
+- Node.js 22 (version utilisée par la CI) et npm.
+- Une base PostgreSQL pour lancer l'application ou la partie « base » des tests.
+- Un fichier `.env` créé à partir de [`.env.example`](./.env.example). Ne jamais committer `.env` ni de vrais identifiants.
+
+## Démarrage local
 
 ```bash
+npm ci
+cp .env.example .env   # puis renseigner DATABASE_URL et AUTH_SECRET
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+L'application est servie sur [http://localhost:3000](http://localhost:3000). `npm ci` lance `prisma generate` via le script `postinstall`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Commandes de développement
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Commande | Effet |
+| --- | --- |
+| `npm run dev` | Serveur de développement Next.js. |
+| `npm run lint` | ESLint (`eslint`). |
+| `npm run typecheck` | `next typegen && tsc --noEmit`. |
+| `npm test` | Suite de tests unitaires et de contrat (voir ci-dessous). |
+| `npm run test:dates` | Uniquement `src/lib/dates.test.ts` (jours civils Europe/Paris). |
+| `npm run build` / `npm start` | Build et serveur de production Next.js. |
 
-## Learn More
+Avant d'ouvrir une pull request, lancer `npm run lint`, `npm run typecheck` et `npm test`. C'est ce que fait la CI ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml), job `lint, typecheck, test`).
 
-To learn more about Next.js, take a look at the following resources:
+## Lancer les tests
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`npm test` exécute `tsx --conditions=react-server --test` sur une **liste explicite de fichiers** déclarée dans `package.json`, pas sur un glob. Un nouveau fichier `*.test.ts` n'est donc exécuté que s'il est ajouté à ce script.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Variables d'environnement utiles :
 
-## Deploy on Vercel
+- `AUTH_SECRET` : requis par les tests de session et de chiffrement. En local, utiliser une valeur jetable d'au moins 32 caractères (par exemple `openssl rand -base64 32`).
+- `DATABASE_URL` : requis par `src/lib/vos-api/postgres.test.ts`, qui exige une base nommée **`vos_api_v1_test`**. Sans cette base, les tests de contrat PostgreSQL de l'API v1 échouent (3 tests au dernier essai sans base) ; le reste de la suite ne touche pas à une base.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Exemple avec une base jetable en local :
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+createdb vos_api_v1_test
+export DATABASE_URL="postgresql://<utilisateur>:<mot_de_passe>@localhost:5432/vos_api_v1_test"
+export AUTH_SECRET="<valeur jetable>"
+npx prisma migrate deploy   # uniquement sur cette base de test
+npm test
+```
+
+La CI fait la même chose sur un conteneur `postgres:16` éphémère. Le nombre de tests change à chaque ajout : ne pas le recopier comme un fait, relancer `npm test`.
+
+## Base de données et scripts Prisma
+
+Les évolutions de schéma passent **uniquement** par des migrations Prisma. Les scripts suivants existent dans `package.json` :
+
+`db:generate`, `db:migrate:deploy`, `db:migrate:dev`, `db:push:dev`, `db:seed`, `db:cleanup-demo`, `db:import-terrain-prospects`, `db:geocode-missing`, `db:set-admin-identity`, `db:set-dev-password`, `db:issue-api-token`, `db:revoke-api-token`, `db:studio`.
+
+Ce ne sont pas des étapes de démarrage par défaut. Ne les lancer **jamais contre une base de production ou contenant de vraies données** (ALEX'CEPTION, prospects importés) :
+
+- `prisma db push` (`db:push:dev`) est interdit sur une vraie base.
+- `db:seed` est destructif : il refuse de tourner sans `ALLOW_DESTRUCTIVE_SEED=true`, qui ne doit jamais être activé sur une base réelle.
+- `db:cleanup-demo`, `db:import-terrain-prospects` et `db:geocode-missing` sont protégés par leurs propres variables `ALLOW_*` (voir `.env.example`).
+
+## Agents et garde-fous
+
+Les agents Cursor travaillent par branche et pull request (l'identifiant du ticket, par exemple `VTOS-3`, figure dans le nom de la branche). Les hooks de [`.cursor/hooks.json`](./.cursor/hooks.json) bloquent notamment les push directs sur `main`, les merges depuis l'agent et la lecture de fichiers sensibles. Aucun merge sans validation humaine.
