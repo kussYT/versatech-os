@@ -7,6 +7,7 @@ import {
   parsePortfolioStatusFilter,
   type WebsiteCompanyInput,
 } from "./portfolio";
+import { unknownMonitoring } from "./status";
 
 const now = fromParisDateTime(2026, 12, 4, 15, 0, 0, 0);
 const liveSince = fromParisDateTime(2026, 6, 10, 9, 0, 0, 0);
@@ -96,11 +97,12 @@ describe("buildWebsitePortfolio", () => {
     assert.equal(dev?.goLiveAt, null);
   });
 
-  it("LIVE = COMPLETED uniquement ; aucune supervision (monitoring null)", () => {
+  it("LIVE = COMPLETED uniquement ; supervision UNKNOWN tant qu'aucun contrôle n'existe", () => {
     for (const row of portfolio.rows) {
-      assert.equal("monitoring" in row, false);
+      assert.ok(row.monitoring === null || row.monitoring.availability === "UNKNOWN");
     }
     assert.equal(portfolio.rows.filter((row) => row.status === "LIVE").length, 1);
+    assert.deepEqual(portfolio.monitoringAlerts, []);
   });
 
   it("URL sans projet → hors liste, listée à part, sans statut inventé", () => {
@@ -171,5 +173,62 @@ describe("filtres du portfolio", () => {
       filterPortfolioRows(rows, "LIVE").map((row) => row.companyId),
       ["c_live"],
     );
+  });
+});
+
+describe("buildWebsitePortfolio — alertes de supervision (VTOS-14)", () => {
+  const completed = (id: string) => ({
+    id,
+    name: "Site",
+    status: "COMPLETED" as const,
+    completedAt: liveSince,
+    createdAt: liveSince,
+    updatedAt: liveSince,
+    startDate: null,
+  });
+  const monitored = (alerts: { kind: "down" | "ssl"; message: string }[]) => ({
+    ...unknownMonitoring(),
+    availability: (alerts.some((alert) => alert.kind === "down") ? "DOWN" : "UP") as "UP" | "DOWN",
+    lastCheckedAt: "2026-12-04T13:50:00.000Z",
+    alerts,
+  });
+
+  it("remonte DOWN avant SSL, seulement pour les sites en ligne ou en maintenance", () => {
+    const portfolio = buildWebsitePortfolio(
+      [
+        company({
+          id: "c_ssl",
+          name: "Zèbre",
+          website: "https://zebre.test",
+          projects: [completed("p_ssl")],
+          monitoring: monitored([{ kind: "ssl", message: "Certificat SSL expire dans 5 j." }]),
+        }),
+        company({
+          id: "c_down",
+          name: "Abeille",
+          website: "https://abeille.test",
+          projects: [completed("p_down")],
+          monitoring: monitored([{ kind: "down", message: "Site indisponible : HTTP 503." }]),
+        }),
+        company({
+          id: "c_dev",
+          name: "En chantier",
+          website: "https://chantier.test",
+          projects: [{ ...completed("p_dev"), status: "ACTIVE", completedAt: null }],
+          monitoring: monitored([{ kind: "down", message: "Site injoignable." }]),
+        }),
+      ],
+      now,
+    );
+
+    assert.deepEqual(
+      portfolio.monitoringAlerts.map((alert) => [alert.companyId, alert.kind]),
+      [
+        ["c_down", "down"],
+        ["c_ssl", "ssl"],
+      ],
+    );
+    assert.equal(portfolio.monitoringAlerts[0]?.host, "abeille.test");
+    assert.equal(portfolio.rows.find((row) => row.companyId === "c_down")?.monitoring?.availability, "DOWN");
   });
 });

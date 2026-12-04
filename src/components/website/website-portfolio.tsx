@@ -3,6 +3,7 @@ import { ArrowUpRight, Globe } from "lucide-react";
 import { WebsiteStatusBadge } from "@/components/crm/website-status-badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { MonitoringSummary, SitesAlertsCard } from "@/components/website/site-monitoring";
 import { cn } from "@/lib/cn";
 import { MAINTENANCE_STATUS_LABELS } from "@/lib/crm/constants";
 import { formatDate, formatMoney } from "@/lib/crm/form-data";
@@ -27,6 +28,8 @@ export function WebsitePortfolioView({ portfolio, filter }: WebsitePortfolioView
 
   return (
     <div className="space-y-4">
+      <SitesAlertsCard alerts={portfolio.monitoringAlerts} />
+
       <nav aria-label="Filtrer par statut" className="flex flex-wrap gap-2">
         <FilterLink href="/sites" active={filter === null} label="Tous" count={total} />
         {PORTFOLIO_STATUSES.map((status) => (
@@ -149,6 +152,9 @@ function SiteRow({ row }: { row: WebsitePortfolioRow }) {
             {row.project.name}
             {row.selectedExplicitly ? " · choisi" : ""}
           </Link>
+        ) : null}
+        {row.status === "LIVE" || row.status === "MAINTENANCE" ? (
+          <MonitoringSummary monitoring={row.monitoring} />
         ) : null}
       </div>
 

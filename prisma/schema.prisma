@@ -141,6 +141,17 @@ enum MaintenanceStatus {
   CANCELED
 }
 
+enum WebsiteAvailability {
+  UP
+  DOWN
+  UNKNOWN
+}
+
+enum WebsiteIncidentKind {
+  DOWN
+  SSL
+}
+
 enum MilestoneStatus {
   PENDING
   DONE
@@ -230,6 +241,8 @@ model Company {
   tourStops             TourStop[]
   journeyCursors        JourneyCursor[]
   journeyCursorEvents   JourneyCursorEvent[]
+  websiteChecks         WebsiteCheck[]
+  websiteIncidents      WebsiteIncident[]
 
   @@index([name])
   @@index([lifecycleStatus])
@@ -756,4 +769,41 @@ model AiActionConsumption {
   expiresAt  DateTime
 
   @@index([expiresAt])
+}
+
+/// Historique des contrôles HTTP/SSL du site d'une entreprise (VTOS-14). Écrit uniquement par le worker.
+model WebsiteCheck {
+  id             String              @id @default(cuid())
+  companyId      String
+  /// URL contrôlée (copie de `Company.website` normalisée au moment du contrôle).
+  url            String
+  httpStatus     Int?
+  availability   WebsiteAvailability
+  /// null : site non HTTPS ou certificat non lu.
+  sslValid       Boolean?
+  sslExpiresAt   DateTime?
+  responseTimeMs Int?
+  /// Code court : timeout, dns, tls, blocked_url, invalid_url, too_many_redirects, connection…
+  errorCode      String?
+  checkedAt      DateTime            @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, checkedAt(sort: Desc)])
+  @@index([checkedAt])
+}
+
+/// Incident de supervision : ouvert tant que `resolvedAt` est null (au plus un par entreprise et type).
+model WebsiteIncident {
+  id         String              @id @default(cuid())
+  companyId  String
+  kind       WebsiteIncidentKind
+  startedAt  DateTime            @default(now())
+  resolvedAt DateTime?
+  summary    String
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, startedAt(sort: Desc)])
+  @@index([resolvedAt])
 }
