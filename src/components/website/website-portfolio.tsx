@@ -48,7 +48,9 @@ export function WebsitePortfolioView({ portfolio, filter }: WebsitePortfolioView
               title={total === 0 ? "Aucun site géré" : "Aucun site pour ce statut"}
               description={
                 total === 0
-                  ? "Un site apparaît dès qu'une entreprise a un projet. Ajoutez l'URL sur la fiche entreprise."
+                  ? portfolio.unresolved.length > 0
+                    ? "Aucun statut site calculable : choisissez un projet site ci-dessous depuis la fiche entreprise."
+                    : "Un site apparaît dès qu'une entreprise a un projet. Ajoutez l'URL sur la fiche entreprise."
                   : "Changez de filtre pour voir les autres sites."
               }
             />
