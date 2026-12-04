@@ -41,7 +41,8 @@ Scopes minimaux : `openid`, `email`, `https://www.googleapis.com/auth/calendar.e
 
 GOOGLE DRIVE / STOCKAGE
 V1 : Document peut contenir une URL externe.
-Plus tard : sélecteur/connexion Drive ou stockage objet.
+Dossier Drive lié à un Project / Company, lecture seule : voir ADR-017 (`docs/ADR-017-GOOGLE-DRIVE.md`, proposé, non implémenté). Scope `drive.metadata.readonly`, OAuth distinct de Calendar, Drive reste la source de vérité.
+Plus tard : stockage objet.
 Ne pas dupliquer inutilement les fichiers.
 
 EMAIL
