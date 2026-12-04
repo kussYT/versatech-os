@@ -42,6 +42,9 @@ Brouillons prêts à copier dans Plane (l'agent n'a pas d'accès Plane : aucun t
 - À faire par Marius sur Windows : dérouler la liste à cocher de `desktop-window/README.md` (installation, fond translucide, z-order, menu clic droit, multi-écrans, démarrage, jeton) et reporter chaque écart.
 - Critère : la fenêtre apparaît seule à l'ouverture de session, sous les autres applications, avec le cockpit affiché ; sinon corriger puis mettre à jour l'ADR (statut « proposé » tant que ce n'est pas validé).
 
-## W-6 : Émission du jeton en production
+## W-6 : Émission du jeton en production (livré : VTOS-26)
+
+- Livré : écran ADMIN `/parametres/widget` (émission `cockpit.read`, 60 j par défaut / 90 max, jeton affiché une seule fois, liste des jetons actifs, révocation, rotation). Voir ADR-015 (Écran d'administration) et `docs/VOS-API-V1.md`.
+- Besoin initial :
 
 - Aujourd'hui seul `npm run db:issue-api-token` existe et refuse toute base hors `*_test`. Le provider natif n'est utilisable en production qu'avec un écran admin (émission, expiration ≤ 90 jours, révocation), sans changer le modèle de menace d'ADR-015. Indépendant de Windows.

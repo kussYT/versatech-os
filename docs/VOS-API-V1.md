@@ -15,7 +15,7 @@ Sans cookie et sans en-tête `Authorization`, le proxy répond **401** JSON, san
 
 `/api/v1` n’est pas dans `isPublicPath()`. `/api/ai` non plus.
 
-L’émission et la révocation sont réservées à un `ADMIN` : actions `issueApiAccessToken` / `revokeApiAccessToken`, ou les scripts `npm run db:issue-api-token` et `npm run db:revoke-api-token` (base de test uniquement). Le secret est affiché une fois. Il ne figure pas dans Git.
+L’émission et la révocation sont réservées à un `ADMIN` : écran `/parametres/widget` (jeton `cockpit.read` du widget bureau, action `issueCockpitWidgetToken`), actions `issueApiAccessToken` / `revokeApiAccessToken`, ou les scripts `npm run db:issue-api-token` et `npm run db:revoke-api-token` (base de test uniquement). Le secret est affiché une fois. Il ne figure pas dans Git.
 
 Les écritures d’une intégration ont `ActivityLog.integrationId` renseigné et `actorId` vide.
 

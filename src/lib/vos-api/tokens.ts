@@ -5,9 +5,10 @@ import { prisma } from "@/lib/db/prisma";
 import { serviceFail, serviceOk, type ServiceResult } from "@/lib/services/_shared/result";
 import { VOS_OPERATIONS, type ApiGrant, type VosOperation } from "./access";
 import { generateApiToken, hashApiToken } from "./token-format";
+import { API_TOKEN_MAX_DAYS, API_TOKEN_MAX_PROJECTS } from "./widget-token";
 
-const MAX_LIFETIME_MS = 90 * 24 * 60 * 60 * 1000;
-const MAX_PROJECTS = 50;
+const MAX_LIFETIME_MS = API_TOKEN_MAX_DAYS * 24 * 60 * 60 * 1000;
+const MAX_PROJECTS = API_TOKEN_MAX_PROJECTS;
 
 export type IssuedApiToken = {
   integrationId: string;
@@ -145,6 +146,85 @@ export async function revokeApiToken(input: {
     });
   });
   return serviceOk({ tokenId: row.id, revoked: true });
+}
+
+export type ActiveApiToken = {
+  tokenId: string;
+  integrationName: string;
+  label: string;
+  createdAt: string;
+  expiresAt: string;
+  operations: string[];
+  projectCount: number;
+};
+
+/** Jetons ni révoqués ni expirés. Jamais l'empreinte ni le secret. */
+export async function listActiveApiTokens(input: {
+  admin: SessionUser;
+  now?: Date;
+}): Promise<ServiceResult<ActiveApiToken[]>> {
+  if (input.admin.role !== "ADMIN" || !input.admin.id) {
+    return serviceFail("FORBIDDEN", "Seul un administrateur peut lister les jetons.");
+  }
+  const rows = await prisma.apiAccessToken.findMany({
+    where: {
+      revokedAt: null,
+      expiresAt: { gt: input.now ?? new Date() },
+      integration: { disabledAt: null },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    select: {
+      id: true,
+      label: true,
+      createdAt: true,
+      expiresAt: true,
+      integration: { select: { name: true } },
+      operations: { select: { operation: true } },
+      _count: { select: { projects: true } },
+    },
+  });
+  return serviceOk(
+    rows.map((row) => ({
+      tokenId: row.id,
+      integrationName: row.integration.name,
+      label: row.label,
+      createdAt: row.createdAt.toISOString(),
+      expiresAt: row.expiresAt.toISOString(),
+      operations: row.operations.map((item) => item.operation).sort(),
+      projectCount: row._count.projects,
+    })),
+  );
+}
+
+export type ProjectChoice = {
+  id: string;
+  name: string;
+  companyName: string;
+  closed: boolean;
+};
+
+const CLOSED_PROJECT_STATUSES = new Set(["COMPLETED", "ARCHIVED", "ABANDONED"]);
+
+/** Projets proposables dans un périmètre de jeton. Pas de montant. */
+export async function listProjectChoices(input: {
+  admin: SessionUser;
+}): Promise<ServiceResult<ProjectChoice[]>> {
+  if (input.admin.role !== "ADMIN" || !input.admin.id) {
+    return serviceFail("FORBIDDEN", "Seul un administrateur peut choisir un périmètre.");
+  }
+  const rows = await prisma.project.findMany({
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    select: { id: true, name: true, status: true, company: { select: { name: true } } },
+  });
+  return serviceOk(
+    rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      companyName: row.company.name,
+      closed: CLOSED_PROJECT_STATUSES.has(row.status),
+    })),
+  );
 }
 
 export async function authenticateApiToken(

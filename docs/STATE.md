@@ -12,7 +12,7 @@ ADR-015 ajoute un jeton Bearer opaque pour `/api/v1`. Seule l’empreinte SHA-25
 
 Les quatre routes appliquent ce périmètre. La recherche filtre les projets. La tâche et la note vérifient le projet de l’URL (403 hors liste, 404 s’il est autorisé mais absent). « Aujourd’hui » reste disponible : projets actifs, prochaine action et compteur de rendez-vous sont limités aux projets du jeton. Un rendez-vous sans projet ne compte pas. Une visite terrain ne compte pas. Les écritures ont `ActivityLog.integrationId` et pas d’`actorId`.
 
-Émission et révocation : un `ADMIN`, via `issueApiAccessToken` / `revokeApiAccessToken`, ou `npm run db:issue-api-token` et `npm run db:revoke-api-token` (base `*_test` seulement). Le secret n’est pas dans Git.
+Émission et révocation : un `ADMIN`, via l’écran `/parametres/widget` (W-6 / VTOS-26), `issueApiAccessToken` / `revokeApiAccessToken`, ou `npm run db:issue-api-token` et `npm run db:revoke-api-token` (base `*_test` seulement). Le secret n’est pas dans Git.
 
 ### Vérifications du 3 décembre
 

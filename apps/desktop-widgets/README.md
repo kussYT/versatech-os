@@ -66,7 +66,7 @@ Le widget Windows 11 natif (provider C# / MSIX / Adaptive Cards) n'a pas pu êtr
 - Opération : `cockpit.read` uniquement, plus la liste explicite des projets à afficher. Une liste vide n'affiche rien.
 - Durée : 60 jours visés, 90 maximum (règle serveur, ADR-015). Un jeton dédié par poste. Le provider avertit à J-14.
 - Stockage : Credential Manager Windows, cible `VersatechOS/ApiAccessToken`. Jamais dans un fichier, le registre, une variable d'environnement, Git, un journal ou une ligne de commande.
-- Émission : réservée à un `ADMIN` (`issueApiAccessToken`). **Il n'existe pas encore d'écran d'administration pour l'émettre en production** : seul le script `npm run db:issue-api-token` existe, et il refuse toute base dont le nom ne finit pas par `_test`. Le pilote natif se fait donc sur une base fictive, ou après un lot qui ajoute l'écran d'émission.
+- Émission : réservée à un `ADMIN`, depuis l'écran **Paramètres → Widget bureau Windows → Gérer le jeton** (`/parametres/widget`, lot W-6). Le jeton s'affiche une seule fois, avec l'adresse à coller dans le widget. Le script `npm run db:issue-api-token` reste limité aux bases `*_test`.
 - Révocation (poste perdu) : `revokeApiAccessToken`, effet immédiat côté serveur.
 
 ## Commandes

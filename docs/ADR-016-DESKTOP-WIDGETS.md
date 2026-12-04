@@ -188,5 +188,5 @@ Voir la liste à cocher de `apps/desktop-widgets/windows/desktop-window/README.m
 ### Conséquences
 
 - Deux surfaces de rendu pour la même logique : `/widget` (session, PWA) et `/widget/host` (pont natif). Elles partagent `WidgetClient`, `shared/` et le CSS glass, avec une seule différence, la source des données.
-- L'émission d'un jeton en production dépend toujours du lot W-6 (écran admin). Sans lui, la fenêtre n'est utilisable que sur une instance dont un `ADMIN` a émis un jeton `cockpit.read`.
+- L'émission d'un jeton en production passe par l'écran admin `/parametres/widget` (lot W-6, ADR-015 addendum) : jeton `cockpit.read`, 60 jours par défaut, 90 au plus, affiché une seule fois.
 - Si WPF / WebView2 ne tient pas le verre ou le z-order, l'alternative suivante est WinUI 3 (même page hôte, même pont) ; la coquille `/widget/host` et `Core` sont réutilisables.
