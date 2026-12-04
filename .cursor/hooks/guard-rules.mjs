@@ -37,6 +37,28 @@ export function isSensitivePath(path) {
   );
 }
 
+const GH_STRING_FLAGS = new Set(["-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--subject", "--match-head-commit"]);
+
+// Sépare les sous-commandes des options de gh ; la valeur d'une option à argument (ex. --body --auto) n'est jamais un flag.
+function parseGhArgs(args) {
+  const positionals = [];
+  const flags = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === "--") {
+      positionals.push(...args.slice(i + 1));
+      break;
+    }
+    if (arg.startsWith("-")) {
+      flags.push(arg);
+      if (GH_STRING_FLAGS.has(arg)) i += 1;
+    } else {
+      positionals.push(arg);
+    }
+  }
+  return { positionals, flags };
+}
+
 function checkSegment(words) {
   const [cmd, ...rest] = stripWrappers(words);
   if (!cmd) return null;
@@ -61,16 +83,25 @@ function checkSegment(words) {
   }
 
   if (cmd === "gh") {
-    if (rest[0] === "pr" && rest[1] === "merge") {
-      if (rest.includes("--disable-auto")) return null;
-      if (rest.includes("--admin")) return "gh pr merge --admin contourne les protections : interdit";
-      if (!rest.includes("--auto")) {
+    const { positionals, flags } = parseGhArgs(rest);
+
+    if (positionals[0] === "pr" && positionals[1] === "merge") {
+      if (rest.some((a) => /^--admin(=|$)/.test(a))) return "gh pr merge --admin contourne les protections : interdit";
+      if (flags.some((f) => /^--(auto|disable-auto)=/.test(f))) {
+        return "gh pr merge : n'utiliser que --auto ou --disable-auto, sans valeur (--auto=false fusionne immédiatement)";
+      }
+      if (!flags.includes("--disable-auto") && !flags.includes("--auto")) {
         return "merge direct interdit : utiliser gh pr merge <N> --auto --merge (attend CI + reviews requises)";
       }
     }
-    if (rest[0] === "repo" && rest[1] === "delete") return "suppression de dépôt interdite";
-    if (rest[0] === "api" && rest.some((a) => /\/(pulls\/\d+\/merge|merges)$/.test(a) || /mergePullRequest/.test(a))) {
-      return "merge via l'API interdit : utiliser gh pr merge <N> --auto --merge";
+    if (positionals[0] === "repo" && positionals[1] === "delete") return "suppression de dépôt interdite";
+    if (positionals[0] === "api") {
+      if (rest.some((a) => /\/(pulls\/\d+\/merge|merges)$/.test(a) || /mergePullRequest/.test(a))) {
+        return "merge via l'API interdit : utiliser gh pr merge <N> --auto --merge";
+      }
+      if (positionals[1] === "graphql" && (rest.includes("--input") || rest.some((a) => /(^|=)@/.test(a)))) {
+        return "gh api graphql avec requête externe (--input, @fichier) interdit : le contenu ne peut pas être vérifié";
+      }
     }
   }
 
@@ -92,6 +123,7 @@ export function checkCommand(command) {
   if (/\bprisma\s+(db\s+push|migrate\s+(reset|deploy))\b/.test(command) || /\bdb:(push:dev|migrate:deploy)\b/.test(command)) {
     return "commande Prisma destructive ou production interdite (db push, migrate reset, migrate deploy)";
   }
+  if (/\bmergePullRequest\b/.test(command)) return "merge via l'API GraphQL interdit : utiliser gh pr merge <N> --auto --merge";
   if (/\bALLOW_[A-Z_]+\s*=\s*["']?true\b/i.test(command)) return "flag ALLOW_* à true interdit";
   if (/\b(drop\s+(database|table|schema)|truncate\s+table)\b/i.test(command)) return "SQL destructif interdit";
 
