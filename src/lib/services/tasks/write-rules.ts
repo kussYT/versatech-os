@@ -6,6 +6,7 @@ import {
 
 export type TaskAnchor =
   | { kind: "none" }
+  | { kind: "personal" }
   | { kind: "company"; companyId: string }
   | { kind: "project"; projectId: string; requestedCompanyId?: string };
 
@@ -16,7 +17,7 @@ export type ProjectTaskRow = {
 };
 
 export type ResolvedTaskLinks = {
-  companyId: string;
+  companyId: string | null;
   projectId: string | null;
   opportunityId: string | null;
 };
@@ -44,13 +45,20 @@ export function emptyToNull(value: string | null | undefined): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
-/** Company-only vs project-scoped. Never invents a project. */
+/**
+ * Company-only vs project-scoped vs personal. Never invents a project.
+ * `personal` est un choix explicite : sans ancre ni drapeau, la tâche reste refusée.
+ */
 export function classifyTaskAnchor(
   projectId?: string | null,
   companyId?: string | null,
+  personal = false,
 ): TaskAnchor {
   const project = presentId(projectId);
   const company = presentId(companyId);
+  if (personal && !project && !company) {
+    return { kind: "personal" };
+  }
   if (project) {
     return company
       ? { kind: "project", projectId: project, requestedCompanyId: company }
@@ -65,6 +73,15 @@ export function classifyTaskAnchor(
 export function companyScopedTaskLinks(companyId: string): ResolvedTaskLinks {
   return {
     companyId,
+    projectId: null,
+    opportunityId: null,
+  };
+}
+
+/** Tâche perso : ni projet, ni entreprise, ni opportunité. */
+export function personalTaskLinks(): ResolvedTaskLinks {
+  return {
+    companyId: null,
     projectId: null,
     opportunityId: null,
   };

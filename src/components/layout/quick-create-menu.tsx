@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import {
   Building2,
   CalendarPlus,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { useProspectComposer } from "@/components/crm/prospect-composer";
 import { useDismissibleMenu } from "@/components/layout/use-dismissible-menu";
+import { CreateTaskDialog } from "@/components/projects/create-task-dialog";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/cn";
 
@@ -33,7 +35,6 @@ const QUICK_CREATE_LINKS: readonly QuickCreateLink[] = [
   },
   { label: "Devis", hint: "Page Devis", href: "/devis", icon: Receipt },
   { label: "Projet", hint: "Page Projets", href: "/projets", icon: FolderKanban },
-  { label: "Tâche", hint: "Page Tâches", href: "/taches", icon: CheckSquare },
   {
     label: "Rendez-vous",
     hint: "Calendrier · Nouvel événement",
@@ -52,6 +53,7 @@ type QuickCreateMenuProps = {
 export function QuickCreateMenu({ className }: QuickCreateMenuProps) {
   const { open, close, toggle, containerRef } = useDismissibleMenu();
   const { openComposer } = useProspectComposer();
+  const [taskOpen, setTaskOpen] = useState(false);
 
   return (
     <div ref={containerRef} className={cn("relative", className)}>
@@ -89,6 +91,21 @@ export function QuickCreateMenu({ className }: QuickCreateMenuProps) {
               <span className="block text-meta text-muted">Nouveau prospect</span>
             </span>
           </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={ITEM_CLASS}
+            onClick={() => {
+              close();
+              setTaskOpen(true);
+            }}
+          >
+            <CheckSquare className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block font-medium">Tâche perso</span>
+              <span className="block text-meta text-muted">Hors projet, pour vous</span>
+            </span>
+          </button>
           {QUICK_CREATE_LINKS.map(({ label, hint, href, icon: Icon }) => (
             <Link
               key={href}
@@ -106,6 +123,7 @@ export function QuickCreateMenu({ className }: QuickCreateMenuProps) {
           ))}
         </div>
       ) : null}
+      <CreateTaskDialog open={taskOpen} onClose={() => setTaskOpen(false)} />
     </div>
   );
 }
