@@ -105,7 +105,7 @@ Retrait manuel du seul démarrage automatique : supprimer `Versatech OS - Widget
 - C'est **la fenêtre native** (pas la page) qui appelle `/api/v1/cockpit` avec le jeton (lu dans le Credential Manager à chaque appel) et renvoie le résultat à la page, qui l'affiche. Le jeton ne passe jamais dans la page, un cookie, un fichier, une ligne de commande ou le journal.
 - Un seul appel à la fois, 5 secondes d'écart au minimum ; mêmes cadences et mêmes états (chargement, ok, périmé, hors ligne, reconnexion, jeton bientôt expiré) que la PWA.
 - La navigation est verrouillée à votre adresse ; les liens externes s'ouvrent dans le navigateur.
-- Code : `src/Core` (logique pure, 109 tests `dotnet test` sous Linux), `src/Platform` (Win32), `src/MainWindow.xaml(.cs)`, `src/ConfigWindow.xaml(.cs)`. Décision : [ADR-016, addendum 2](../../../../docs/ADR-016-DESKTOP-WIDGETS.md).
+- Code : `src/Core` (logique pure, 110 tests `dotnet test` sous Linux), `src/Platform` (Win32), `src/MainWindow.xaml(.cs)`, `src/ConfigWindow.xaml(.cs)`. Décision : [ADR-016, addendum 2](../../../../docs/ADR-016-DESKTOP-WIDGETS.md).
 
 ## Ce qui n'est PAS validé (à tester sur Windows)
 
