@@ -73,7 +73,7 @@ test("jeton du widget : liste des actifs, périmètre, révocation, aucun secret
     });
     await prisma.project.createMany({
       data: [
-        { id: projectA, companyId, name: "Projet widget A", status: "ACTIVE" },
+        { id: projectA, companyId, name: "Projet widget A", status: "PLANNED" },
         { id: projectB, companyId, name: "Projet widget B", status: "COMPLETED" },
       ],
     });
