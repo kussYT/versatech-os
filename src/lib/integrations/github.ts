@@ -1,11 +1,30 @@
 import "server-only";
 
+import {
+  resolvePlaneTicket,
+  summarizeCi,
+  summarizeReviews,
+  unknownCiSummary,
+  type GitHubCheckRunInput,
+  type GitHubCombinedStatusInput,
+  type GitHubPullRequest,
+  type GitHubReviewInput,
+} from "@/lib/integrations/github-pulls";
 import { logServerError } from "@/lib/observability/log-error";
 
 const GITHUB_API_BASE = "https://api.github.com";
 const GITHUB_API_VERSION = "2022-11-28";
 const REQUEST_TIMEOUT_MS = 8_000;
 const COMMIT_PAGE_SIZE = 8;
+const PULL_REQUEST_PAGE_SIZE = 10;
+
+export type {
+  GitHubCiState,
+  GitHubCiSummary,
+  GitHubPullRequest,
+  GitHubReviewSummary,
+  PlaneTicketRef,
+} from "@/lib/integrations/github-pulls";
 
 export type GitHubCommit = {
   sha: string;
@@ -64,6 +83,20 @@ type GitHubCommitResponse = {
   author: { login: string } | null;
 };
 
+type GitHubPullResponse = {
+  number: number;
+  title: string;
+  html_url: string;
+  draft?: boolean;
+  updated_at: string;
+  user: { login: string } | null;
+  head: { sha: string; ref: string };
+};
+
+type GitHubCheckRunsResponse = {
+  check_runs: GitHubCheckRunInput[];
+};
+
 export function getGitHubToken(): string | null {
   const token = process.env.GITHUB_TOKEN?.trim();
   return token ? token : null;
@@ -92,6 +125,8 @@ export async function fetchGitHubRepositoryActivity(
   GitHubFetchResult<{
     repository: GitHubRepositoryInfo;
     commits: GitHubCommit[];
+    pullRequests: GitHubPullRequest[];
+    pullRequestsError: string | null;
   }>
 > {
   const repository = await fetchGitHubRepository(owner, name);
@@ -99,26 +134,65 @@ export async function fetchGitHubRepositoryActivity(
     return repository;
   }
 
-  const commitsPath = `${repoPath(repository.data.owner, repository.data.name)}/commits?sha=${encodeURIComponent(repository.data.defaultBranch)}&per_page=${COMMIT_PAGE_SIZE}`;
-  const commits = await githubGet<GitHubCommitResponse[]>(commitsPath);
-
-  if (!commits.ok) {
-    return {
-      ok: true,
-      data: {
-        repository: repository.data,
-        commits: [],
-      },
-    };
-  }
+  const base = repoPath(repository.data.owner, repository.data.name);
+  const commitsPath = `${base}/commits?sha=${encodeURIComponent(repository.data.defaultBranch)}&per_page=${COMMIT_PAGE_SIZE}`;
+  const [commits, pullRequests] = await Promise.all([
+    githubGet<GitHubCommitResponse[]>(commitsPath),
+    fetchOpenPullRequests(repository.data.owner, repository.data.name),
+  ]);
 
   return {
     ok: true,
     data: {
       repository: repository.data,
-      commits: commits.data.map(mapCommit),
+      commits: commits.ok ? commits.data.map(mapCommit) : [],
+      pullRequests: pullRequests.ok ? pullRequests.data : [],
+      pullRequestsError: pullRequests.ok ? null : pullRequests.error.message,
     },
   };
+}
+
+export async function fetchOpenPullRequests(
+  owner: string,
+  name: string,
+): Promise<GitHubFetchResult<GitHubPullRequest[]>> {
+  const base = repoPath(owner, name);
+  const pulls = await githubGet<GitHubPullResponse[]>(
+    `${base}/pulls?state=open&sort=updated&direction=desc&per_page=${PULL_REQUEST_PAGE_SIZE}`,
+  );
+  if (!pulls.ok) {
+    return pulls;
+  }
+
+  const workspaceSlug = process.env.PLANE_WORKSPACE_SLUG;
+  const detailed = await Promise.all(
+    pulls.data.map(async (pull): Promise<GitHubPullRequest> => {
+      const sha = encodeURIComponent(pull.head.sha);
+      const [checkRuns, combined, reviews] = await Promise.all([
+        githubGet<GitHubCheckRunsResponse>(`${base}/commits/${sha}/check-runs?per_page=100`),
+        githubGet<GitHubCombinedStatusInput>(`${base}/commits/${sha}/status`),
+        githubGet<GitHubReviewInput[]>(`${base}/pulls/${pull.number}/reviews?per_page=100`),
+      ]);
+
+      return {
+        number: pull.number,
+        title: pull.title,
+        url: pull.html_url,
+        draft: pull.draft === true,
+        author: pull.user?.login ?? null,
+        branch: pull.head.ref,
+        updatedAt: pull.updated_at,
+        ci:
+          checkRuns.ok && combined.ok
+            ? summarizeCi(checkRuns.data.check_runs ?? [], combined.data)
+            : unknownCiSummary(),
+        reviews: reviews.ok ? summarizeReviews(reviews.data) : null,
+        plane: resolvePlaneTicket(pull.title, pull.head.ref, workspaceSlug),
+      };
+    }),
+  );
+
+  return { ok: true, data: detailed };
 }
 
 function repoPath(owner: string, name: string) {
