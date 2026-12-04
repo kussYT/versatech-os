@@ -32,6 +32,7 @@ export type CompanyCompactLoaded = {
   lifecycleStatus: CompanyCompact["lifecycleStatus"];
   industry: string | null;
   website: string | null;
+  websiteProjectId?: string | null;
   phone: string | null;
   email: string | null;
   address: string | null;
@@ -155,6 +156,7 @@ function toWebsitePresence(loaded: CompanyCompactLoaded, now: Date): CompanyComp
       startDate: contract.startDate,
       projectId: contract.projectId,
     })),
+    selectedProjectId: loaded.websiteProjectId ?? null,
     now,
   });
 
