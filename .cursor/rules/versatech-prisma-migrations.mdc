@@ -1,0 +1,14 @@
+---
+description: Prisma schema, migrations, seeds and destructive scripts
+globs: prisma/**,src/lib/db/**,prisma.config.ts
+alwaysApply: false
+---
+
+# Prisma, migrations et scripts de données
+
+- Tout changement de schéma passe par une migration : `prisma migrate dev` sur une base **locale fictive**, jamais `prisma db push` (le script `db:push:dev` est réservé au dev jetable), jamais `migrate reset`.
+- `prisma migrate deploy` s'applique en production et appartient à Marius : un agent ne le lance pas.
+- Les scripts `prisma/*.ts` qui écrivent (seed, cleanup, import terrain, geocode) ont un garde dans `src/lib/db/*-guard.ts` et un flag `ALLOW_*` à `false` par défaut. Ne pas assouplir un garde, ne pas passer un flag à `true` pour « tester ».
+- Toute modification d'un garde ou d'un script destructif s'accompagne du test `*-guard.test.ts` correspondant.
+- Les tests et pilotes HTTP tournent sur une base `*_test` locale. Aucune URL de base non locale dans une commande, un fichier ou une PR.
+- `AiActionConsumption` reste en base pour l'historique des migrations : ne pas y brancher de code applicatif.

@@ -1,0 +1,15 @@
+---
+description: Next.js 16 App Router pages, components and API routes
+globs: src/app/**,src/components/**,src/proxy.ts
+alwaysApply: false
+---
+
+# Next.js 16 : pages, composants, routes API
+
+- Cette version de Next.js diffère de ce que le modèle connaît : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'écrire du code, et respecter les dépréciations (`npm ci` d'abord si `node_modules` est absent).
+- Le point d'entrée des requêtes est `src/proxy.ts` (auth, CSP, en-têtes). Ne pas créer `middleware.ts`.
+- Prisma est server-only (`src/lib/db/prisma.ts`) : jamais dans un Client Component (`"use client"`). Les composants client reçoivent des données déjà sérialisées (pas de `Decimal` ni de `Date` bruts à formater).
+- Ne pas élargir `isPublicPath()` (`src/lib/auth/paths.ts`) sans accord explicite, et ne jamais y mettre `/api/ai`. Contrat API v1 : `docs/VOS-API-V1.md`.
+- Pas de chat ni d'orbe IA dans l'UI (VersaTech AI est retiré, voir `versatech-ai.mdc`).
+- Tests de mise en page : voir `*.layout.test.ts` (ex. `mobile-nav.layout.test.ts`) ; vérifier mobile (320 à 430 px) et desktop pour un changement visuel.
+- Libellés et dates affichés en français, jour civil Europe/Paris (`src/lib/dates.ts`).

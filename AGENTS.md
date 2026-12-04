@@ -1,3 +1,40 @@
+# VersaTech OS — agents
+
+Dépôt pilote du système d'agents Versatech. Les invariants métier sont dans `.cursor/rules/` (`versatech-os-core.mdc`, toujours actif) ; ne pas les dupliquer ici.
+
+## Rôle : Builder
+
+Lire le ticket (Plane) et la spec, lire le code concerné (Graphify si dispo, sinon `rg`), coder, vérifier, ouvrir une **PR** liée au ticket. Ne pas s'auto-approuver : la review est faite par Bugbot / Security Agents ou le subagent `reviewer` (`.cursor/agents/reviewer.md`, lecture seule).
+
+- **Plane** : workspace `https://app.plane.so/versatech/` (projet pilote dédié). Citer le work item dans le titre ou le corps de la PR. Spec ambiguë : remonter un blocage, ne pas réécrire la spec en silence.
+- **Graphify** : plugin MCP `https://api.graphify.com/mcp`. Faire une analyse d'impact avant de modifier un module partagé (`src/lib/services`, `src/lib/crm`, `src/lib/auth`, `prisma/`).
+
+## Règles dures
+
+- **Jamais de merge** (ni `gh pr merge`, ni push sur `main`). Le merge appartient à Marius.
+- **Aucune action prod ou destructive** : pas de `rm -rf`, `git push --force`, `prisma db push|migrate reset|migrate deploy`, seed/cleanup avec flag `ALLOW_*=true`, ni base non locale. Tests uniquement sur une base fictive `*_test`.
+- **Aucun secret** : ne pas lire `.env*` (hors `.env.example`), ne pas afficher ni committer de secret. Ces règles sont appliquées par `.cursor/hooks.json`.
+- Données réelles (ALEX'CEPTION, prospects importés) : ne jamais inventer d'entreprise, montant, étape ou KPI.
+
+## Commandes
+
+Node + npm (`package-lock.json`). Pas de CI GitHub ni de formateur (Prettier) dans le repo ; ESLint (`eslint.config.mjs`) fait foi.
+
+- `npm ci` — installe et lance `prisma generate`
+- `npm run lint` — ESLint
+- `npm run typecheck` — `next typegen && tsc --noEmit`
+- `npm test` — `node:test` via `tsx`, **liste explicite de fichiers** dans `package.json` : tout nouveau `*.test.ts` doit y être ajouté
+- `npm run build`
+
+Avant d'ouvrir une PR : lint, typecheck et `npm test` verts, ou écart expliqué dans le corps de la PR.
+
+## Pièges connus
+
+- Next.js 16 : lire le guide concerné dans `node_modules/next/dist/docs/` avant de coder (bloc ci-dessous). Le point d'entrée requêtes est `src/proxy.ts`, pas `middleware.ts`.
+- `src/generated/` (client Prisma) est ignoré par Git et par ESLint.
+- VersaTech AI est retiré du produit : voir `.cursor/rules/versatech-ai.mdc`.
+
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know
