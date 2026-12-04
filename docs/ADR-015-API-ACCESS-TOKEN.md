@@ -40,6 +40,15 @@ Seul un `ADMIN` émet ou révoque.
 - Actions serveur `issueApiAccessToken` et `revokeApiAccessToken`, après `requireActor()`.
 - Scripts locaux `npm run db:issue-api-token` et `npm run db:revoke-api-token`. Ils refusent `NODE_ENV=production` et toute base dont le nom ne finit pas par `_test`. Le secret sort une fois sur la sortie standard. La révocation prend l'identifiant de ligne `API_TOKEN_ID`, pas le secret.
 
+## Écran d'administration (W-6, VTOS-26)
+
+Le modèle de menace ne change pas. `/parametres/widget` (page `ADMIN` seulement, `notFound()` sinon) émet et révoque le jeton `cockpit.read` du widget bureau, en production, sans script.
+
+- Émission : action `issueCockpitWidgetToken`, qui passe par `requireActor()` puis `issueApiToken`. L'opération est fixée à `cockpit.read`. La date d'expiration est calculée côté serveur (60 jours par défaut, 1 à 90 jours entiers) : l'horloge du navigateur n'intervient pas.
+- Périmètre : « tous les projets » énumère les projets existants au moment de l'émission, car il n'existe pas de jeton sans liste. Au-delà de 50 projets, ou s'il n'y en a aucun, l'écran impose une sélection. Un projet créé ensuite n'est pas couvert : réémettre.
+- Secret : renvoyé une seule fois dans la réponse de l'action, gardé dans l'état du composant, jamais dans l'URL, le stockage du navigateur ni un journal. Le serveur ne garde que l'empreinte. La liste des jetons actifs n'expose ni le secret ni l'empreinte.
+- Révocation et rotation : `revokeApiAccessToken` depuis la liste, ou case « révoquer les jetons actifs du widget » à l'émission (seulement l'intégration « Widget bureau Windows »). Journal inchangé : `api_token.issued` / `api_token.revoked`, avec compteurs seulement.
+
 ## Hors de ce pilote
 
 Pas de connexion Codex, pas de widget, pas d'OAuth, pas de clé d'API distincte du jeton. `/api/ai` reste sur la redirection de connexion.

@@ -82,10 +82,14 @@ Journal (codes d'erreur seulement, **jamais** le jeton, ni l'adresse, ni les chi
 
 ## Obtenir un jeton
 
-Le jeton est de type `cockpit.read` (lecture seule du cockpit) et vit au plus 90 jours (ADR-015). **L'écran d'émission en production n'existe pas encore (lot W-6).** Pour l'instant :
+Le jeton est de type `cockpit.read` (lecture seule du cockpit) et vit au plus 90 jours (ADR-015). Un **administrateur** l'émet depuis Versatech OS (lot W-6), sans script :
 
-- Pour **essayer sur une instance de test** : un administrateur lance `npm run db:issue-api-token` sur une base locale dont le nom finit par `_test` (le script refuse toute autre base) ; le secret s'affiche une seule fois.
-- Pour **l'instance réelle** : tant que W-6 n'est pas livré, un `ADMIN` doit appeler l'action `issueApiAccessToken` (voir [docs/VOS-API-V1.md](../../../../docs/VOS-API-V1.md)). Ne partagez jamais le jeton par mail ou messagerie ; collez-le directement dans la fenêtre Configuration.
+1. Connectez-vous avec un compte `ADMIN`, ouvrez **Paramètres → Widget bureau Windows → Gérer le jeton** (`/parametres/widget`).
+2. Gardez 60 jours (90 au plus), laissez « Tous les projets » (ou choisissez une sélection si vous avez plus de 50 projets), cliquez **Émettre le jeton**.
+3. Copiez **l'adresse** et le **jeton** affichés : le jeton n'apparaît **qu'une seule fois** (le serveur n'en garde que l'empreinte). Notez la date d'expiration.
+4. Collez l'adresse, le jeton et l'expiration dans la fenêtre Configuration du widget. Ne partagez jamais le jeton par mail ou messagerie.
+
+Pour remplacer un jeton (rotation, poste perdu), émettez-en un nouveau en cochant « Révoquer les jetons actifs du widget », ou révoquez l'ancien dans la liste « Jetons actifs » : le widget concerné passe en « Reconnexion nécessaire ». Un projet créé après l'émission n'est pas dans le périmètre : réémettez un jeton pour l'ajouter. Pour essayer sur une base locale fictive, `npm run db:issue-api-token` reste possible (bases `*_test` seulement).
 
 ## Désinstaller
 
