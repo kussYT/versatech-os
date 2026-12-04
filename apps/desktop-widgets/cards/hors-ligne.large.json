@@ -1,0 +1,377 @@
+{
+  "type": "AdaptiveCard",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "Container",
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "https://os.example.test/"
+      },
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "Aujourd'hui",
+          "wrap": false,
+          "weight": "Bolder",
+          "size": "Medium"
+        },
+        {
+          "type": "TextBlock",
+          "text": "vendredi 4 décembre",
+          "wrap": false,
+          "size": "Small",
+          "isSubtle": true,
+          "spacing": "None"
+        }
+      ]
+    },
+    {
+      "type": "ColumnSet",
+      "spacing": "Small",
+      "columns": [
+        {
+          "type": "Column",
+          "width": "stretch",
+          "items": [
+            {
+              "type": "TextBlock",
+              "text": "3",
+              "wrap": false,
+              "size": "ExtraLarge",
+              "weight": "Bolder"
+            },
+            {
+              "type": "TextBlock",
+              "text": "rendez-vous",
+              "wrap": false,
+              "size": "Small",
+              "isSubtle": true,
+              "spacing": "None"
+            }
+          ]
+        },
+        {
+          "type": "Column",
+          "width": "stretch",
+          "items": [
+            {
+              "type": "TextBlock",
+              "text": "7",
+              "wrap": false,
+              "size": "ExtraLarge",
+              "weight": "Bolder"
+            },
+            {
+              "type": "TextBlock",
+              "text": "tâches",
+              "wrap": false,
+              "size": "Small",
+              "isSubtle": true,
+              "spacing": "None"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "TextBlock",
+      "text": "Hors ligne · données de 14:05",
+      "wrap": true,
+      "size": "Small",
+      "color": "Warning",
+      "spacing": "Small"
+    },
+    {
+      "type": "TextBlock",
+      "text": "Rendez-vous",
+      "wrap": true,
+      "size": "Small",
+      "weight": "Bolder",
+      "isSubtle": true,
+      "spacing": "Medium"
+    },
+    {
+      "type": "Container",
+      "spacing": "Small",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "Point d'avancement",
+          "wrap": false,
+          "weight": "Bolder",
+          "maxLines": 1
+        },
+        {
+          "type": "TextBlock",
+          "text": "10:00 · Atelier Fictif",
+          "wrap": false,
+          "size": "Small",
+          "isSubtle": true,
+          "spacing": "None",
+          "maxLines": 1
+        }
+      ],
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "https://os.example.test/projets/proj_fixture_1"
+      }
+    },
+    {
+      "type": "Container",
+      "spacing": "Small",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "Démo maquette",
+          "wrap": false,
+          "weight": "Bolder",
+          "maxLines": 1
+        },
+        {
+          "type": "TextBlock",
+          "text": "15:30 · Boulangerie Exemple",
+          "wrap": false,
+          "size": "Small",
+          "isSubtle": true,
+          "spacing": "None",
+          "maxLines": 1
+        }
+      ],
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "https://os.example.test/calendrier"
+      }
+    },
+    {
+      "type": "Container",
+      "spacing": "Small",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "Journée salon",
+          "wrap": false,
+          "weight": "Bolder",
+          "maxLines": 1
+        },
+        {
+          "type": "TextBlock",
+          "text": "Journée",
+          "wrap": false,
+          "size": "Small",
+          "isSubtle": true,
+          "spacing": "None",
+          "maxLines": 1
+        }
+      ],
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "https://os.example.test/calendrier"
+      }
+    },
+    {
+      "type": "TextBlock",
+      "text": "Tâches",
+      "wrap": true,
+      "size": "Small",
+      "weight": "Bolder",
+      "isSubtle": true,
+      "spacing": "Medium"
+    },
+    {
+      "type": "Container",
+      "spacing": "Small",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "Relancer le devis fictif",
+          "wrap": false,
+          "weight": "Bolder",
+          "maxLines": 1
+        },
+        {
+          "type": "TextBlock",
+          "text": "En retard · Vitrine Atelier",
+          "wrap": false,
+          "size": "Small",
+          "color": "Attention",
+          "spacing": "None",
+          "maxLines": 1
+        }
+      ],
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "https://os.example.test/projets/proj_fixture_1"
+      }
+    },
+    {
+      "type": "Container",
+      "spacing": "Small",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "Préparer la démo",
+          "wrap": false,
+          "weight": "Bolder",
+          "maxLines": 1
+        },
+        {
+          "type": "TextBlock",
+          "text": "Aujourd'hui · Refonte Boulangerie",
+          "wrap": false,
+          "size": "Small",
+          "color": "Warning",
+          "spacing": "None",
+          "maxLines": 1
+        }
+      ],
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "https://os.example.test/projets/proj_fixture_2"
+      }
+    },
+    {
+      "type": "Container",
+      "spacing": "Small",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "Envoyer les accès",
+          "wrap": false,
+          "weight": "Bolder",
+          "maxLines": 1
+        },
+        {
+          "type": "TextBlock",
+          "text": "Aujourd'hui",
+          "wrap": false,
+          "size": "Small",
+          "color": "Warning",
+          "spacing": "None",
+          "maxLines": 1
+        }
+      ],
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "https://os.example.test/taches"
+      }
+    },
+    {
+      "type": "Container",
+      "spacing": "Small",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "Valider les textes",
+          "wrap": false,
+          "weight": "Bolder",
+          "maxLines": 1
+        },
+        {
+          "type": "TextBlock",
+          "text": "À venir · Vitrine Atelier",
+          "wrap": false,
+          "size": "Small",
+          "color": "Default",
+          "spacing": "None",
+          "maxLines": 1
+        }
+      ],
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "https://os.example.test/projets/proj_fixture_1"
+      }
+    },
+    {
+      "type": "Container",
+      "spacing": "Small",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "Ranger les assets",
+          "wrap": false,
+          "weight": "Bolder",
+          "maxLines": 1
+        },
+        {
+          "type": "TextBlock",
+          "text": "Sans échéance · Refonte Boulangerie",
+          "wrap": false,
+          "size": "Small",
+          "color": "Default",
+          "spacing": "None",
+          "maxLines": 1
+        }
+      ],
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "https://os.example.test/projets/proj_fixture_2"
+      }
+    },
+    {
+      "type": "Container",
+      "spacing": "Small",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "Mettre à jour le planning",
+          "wrap": false,
+          "weight": "Bolder",
+          "maxLines": 1
+        },
+        {
+          "type": "TextBlock",
+          "text": "Sans échéance",
+          "wrap": false,
+          "size": "Small",
+          "color": "Default",
+          "spacing": "None",
+          "maxLines": 1
+        }
+      ],
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "https://os.example.test/taches"
+      }
+    },
+    {
+      "type": "TextBlock",
+      "text": "Plane : 4 tickets actifs · GitHub : 2 PR ouvertes · CI verte · 1 alerte site",
+      "wrap": true,
+      "size": "Small",
+      "isSubtle": true,
+      "spacing": "Medium"
+    },
+    {
+      "type": "TextBlock",
+      "text": "Données de 14:05",
+      "wrap": true,
+      "size": "Small",
+      "isSubtle": true,
+      "spacing": "Small"
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.OpenUrl",
+      "title": "Tâches",
+      "url": "https://os.example.test/taches"
+    },
+    {
+      "type": "Action.OpenUrl",
+      "title": "Tournée",
+      "url": "https://os.example.test/tournee"
+    },
+    {
+      "type": "Action.OpenUrl",
+      "title": "Calendrier",
+      "url": "https://os.example.test/calendrier"
+    },
+    {
+      "type": "Action.Execute",
+      "title": "Actualiser",
+      "verb": "refresh"
+    }
+  ]
+}

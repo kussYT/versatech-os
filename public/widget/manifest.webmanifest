@@ -1,0 +1,22 @@
+{
+  "id": "/widget",
+  "name": "Versatech OS — Aujourd'hui",
+  "short_name": "VOS Aujourd'hui",
+  "description": "Rendez-vous, tâches et état du jour de Versatech OS dans une petite fenêtre. Aucun jeton stocké : la session du navigateur est utilisée.",
+  "lang": "fr",
+  "start_url": "/widget?format=medium",
+  "scope": "/widget",
+  "display": "standalone",
+  "background_color": "#eef1f8",
+  "theme_color": "#007aff",
+  "icons": [
+    { "src": "/widget/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/widget/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/widget/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Compact", "url": "/widget?format=compact" },
+    { "name": "Moyen", "url": "/widget?format=medium" },
+    { "name": "Large", "url": "/widget?format=large" }
+  ]
+}

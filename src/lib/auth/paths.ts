@@ -14,6 +14,11 @@ export function isPublicPath(pathname: string) {
   return isLoginPath(pathname) || isHealthPath(pathname);
 }
 
+/** Petite fenêtre « Aujourd'hui » (PWA, VTOS-17) : session requise, sans le chrome de l'application. */
+export function isWidgetPath(pathname: string) {
+  return pathname === "/widget" || pathname.startsWith("/widget/");
+}
+
 /** Versioned VOS HTTP contract. Not public: callers still need a valid session. */
 export function isVosApiPath(pathname: string) {
   return pathname === "/api/v1" || pathname.startsWith("/api/v1/");

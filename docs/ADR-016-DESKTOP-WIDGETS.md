@@ -1,6 +1,6 @@
 # ADR-016 — Widgets bureau Windows (Widget Board)
 
-Statut : proposé — décision de cible OS prise par Marius le 2026-12-04 (**Windows**). Ticket : Plane VTOS-16. Implémentation : VTOS-17.
+Statut : proposé — décision de cible OS prise par Marius le 2026-12-04 (**Windows**). Ticket : Plane VTOS-16. Implémentation : VTOS-17 (voir « Mise à jour VTOS-17 » en fin de document).
 
 Cet ADR ne change aucun code. Il fixe l'architecture et le périmètre avant d'écrire le widget. Il s'appuie sur ADR-015 (jeton `ApiAccessToken`) et `docs/VOS-API-V1.md` (contrat HTTP).
 
@@ -140,3 +140,14 @@ Aucun changement de schéma Prisma, aucune migration, aucun nouvel endpoint n'es
 ## Critères d'acceptation du spike (décision Widget Board vs PWA)
 
 Le Widget Board est retenu si, sur un poste Windows 11 de test : le widget s'installe et s'épingle ; une carte Adaptive Card affiche des données de `today` fictives ; un clic ouvre `/projets/{id}` dans le navigateur ; le jeton est lu depuis le Credential Manager. Sinon, repli PWA, et le présent ADR est mis à jour (statut + section 1).
+
+## Mise à jour VTOS-17 (implémentation partielle, 2026-12-04)
+
+Le spike natif exige un poste Windows 11 (MSIX signé, Widget Board, identité de paquet). L'implémentation a été faite depuis une VM Linux, qui ne peut ni construire ni tester un MSIX. Décision de livraison :
+
+- **Voie livrée : repli PWA.** Route `/widget` (session cookie, aucun jeton stocké), installable depuis Edge / Chrome, formats Compact / Moyen / Large, états vide / hors ligne / session expirée / accès refusé / erreur. Testée dans un navigateur sur Linux.
+- **Voie native Widget Board : non livrée, non tranchée.** Le spike est documenté (`apps/desktop-widgets/SPIKE.md`) avec ses critères d'acceptation, à exécuter par Marius sur Windows. Le statut de cet ADR reste « proposé » tant que le spike n'a pas rendu sa décision.
+- **Logique partagée en TypeScript** dans `apps/desktop-widgets/shared/` (client HTTP, états, politique de rafraîchissement, avertissement J-14, vue des trois formats, générateur d'Adaptive Cards), testée en CI. Le futur provider C# la porte ; des cartes d'exemple à données fictives sont versionnées dans `apps/desktop-widgets/cards/`.
+- **Source de données : `GET /api/v1/cockpit`** (VTOS-15), pas `today`. Le cockpit contient la liste de tâches et les rendez-vous dont les formats ont besoin ; `today` ne fournit pas de liste de tâches. Les sections « projets actifs » de la section 5 deviennent « tâches » (avec leur projet) ; l'ordre du serveur fait toujours foi.
+- **Opération de jeton : `cockpit.read`** au lieu de `today.read` (section 2). Limite connue : un jeton `cockpit.read` donne aussi accès aux sections Plane (titres et URL de tickets), GitHub et alertes sites de son périmètre ; le widget ne les affiche pas (Plane / GitHub : compteurs seulement, format Large) mais le jeton les permet. Mitigation : liste de projets minimale et rotation.
+- Seule modification de l'application hors dossier du widget : `/widget` n'affiche pas le chrome de l'application (barre latérale, notifications), reste protégée par la session (hors `isPublicPath`), et son manifeste statique `public/widget/manifest.webmanifest` est exclu du proxy comme les autres fichiers statiques. Aucun changement de schéma, de migration ni d'endpoint.

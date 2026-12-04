@@ -9,6 +9,7 @@ import {
   isLoginPath,
   isPublicPath,
   isVosApiPath,
+  isWidgetPath,
   safeRedirectPath,
   unauthenticatedEntry,
 } from "./paths";
@@ -146,6 +147,18 @@ describe("public paths and redirects", () => {
     assert.equal(safeRedirectPath("/connexion"), "/");
     assert.equal(safeRedirectPath("/api/health"), "/");
     assert.equal(safeRedirectPath("/entreprises?x=1"), "/entreprises?x=1");
+  });
+});
+
+describe("widget path (VTOS-17)", () => {
+  test("/widget est reconnu mais reste protégé par la session", () => {
+    assert.equal(isWidgetPath("/widget"), true);
+    assert.equal(isWidgetPath("/widget/manifest.webmanifest"), true);
+    assert.equal(isWidgetPath("/widgets"), false);
+    assert.equal(isWidgetPath("/api/v1/cockpit"), false);
+    assert.equal(isPublicPath("/widget"), false);
+    assert.equal(unauthenticatedEntry("/widget"), "login");
+    assert.equal(safeRedirectPath("/widget"), "/widget");
   });
 });
 

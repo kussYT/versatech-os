@@ -1,0 +1,22 @@
+{
+  "type": "AdaptiveCard",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "Widget non configuré",
+      "wrap": true,
+      "weight": "Bolder",
+      "size": "Default",
+      "color": "Accent"
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.OpenUrl",
+      "title": "Ouvrir Versatech OS",
+      "url": "https://os.example.test/"
+    }
+  ]
+}

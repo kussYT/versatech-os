@@ -102,7 +102,7 @@ Statut : accepté pour le pilote local.
 
 ADR-016 — WIDGETS BUREAU WINDOWS (WIDGET BOARD)
 Décision : cible Windows (Marius, 2026-12-04). Provider Widget Board (Windows App SDK, MSIX, Adaptive Cards) qui lit `GET /api/v1/today` avec un jeton ADR-015 limité à `today.read`, stocké dans le Credential Manager Windows (rotation manuelle, ≤ 90 jours, objectif 60). Formats Compact / Moyen / Large, deep links HTTPS vers Versatech OS, repli PWA si le Widget Board est trop limité. Lecture seule en v1. Détail : `docs/ADR-016-DESKTOP-WIDGETS.md`.
-Statut : proposé (implémentation en VTOS-17, précédée d'un spike de faisabilité).
+Statut : proposé. VTOS-17 a livré le repli PWA (`/widget`, source `GET /api/v1/cockpit`, jeton `cockpit.read` pour le futur provider natif) et la logique partagée testée ; le spike Widget Board reste à exécuter sur Windows (`apps/desktop-widgets/SPIKE.md`).
 
 AJOUT D'ADR
 Créer un ADR lorsqu'une décision est coûteuse à inverser : auth, hébergement, stockage, architecture d'intégration, permissions, etc.
