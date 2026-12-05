@@ -11,7 +11,7 @@
     <StackPanel Margin="20">
         <TextBlock Text="Adresse de Versatech OS" FontWeight="SemiBold" />
         <TextBox x:Name="UrlBox" Margin="0,4,0,0" Padding="4" MaxLength="200" />
-        <TextBlock Text="Exemple : https://os.votre-domaine.fr (sans chemin ni point d'interrogation)." Foreground="#666" Margin="0,2,0,12" TextWrapping="Wrap" />
+        <TextBlock Text="Production : https://os.versatech-dev.fr (HTTPS, sans chemin ni point d'interrogation)." Foreground="#666" Margin="0,2,0,12" TextWrapping="Wrap" />
 
         <TextBlock Text="Jeton d'accès (cockpit.read)" FontWeight="SemiBold" />
         <PasswordBox x:Name="TokenBox" Margin="0,4,0,0" Padding="4" MaxLength="1024" />

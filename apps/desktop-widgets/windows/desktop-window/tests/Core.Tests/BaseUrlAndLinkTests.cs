@@ -32,6 +32,17 @@ public class BaseUrlTests
         Assert.Equal("https://os.exemple.fr/widget/host?format=large", BaseUrl.HostPage("https://os.exemple.fr", "large").ToString());
         Assert.Equal("https://os.exemple.fr/widget/host?format=medium", BaseUrl.HostPage("https://os.exemple.fr", "x&evil=1").ToString());
     }
+
+    [Fact]
+    public void Suggested_production_base_url_is_a_valid_origin()
+    {
+        Assert.Equal(
+            "https://os.versatech-dev.fr",
+            BaseUrl.Normalize(BaseUrl.SuggestedProductionBaseUrl));
+        Assert.Equal(
+            "https://os.versatech-dev.fr/widget/host?format=medium",
+            BaseUrl.HostPage(BaseUrl.SuggestedProductionBaseUrl, "medium").ToString());
+    }
 }
 
 public class LinkPolicyTests

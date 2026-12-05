@@ -36,11 +36,11 @@ Brouillons prêts à copier dans Plane (l'agent n'a pas d'accès Plane : aucun t
 - Certificat de signature (test d'abord, puis choix pour la production), identité de paquet, installation hors Store, mise à jour.
 - Aucun certificat ni clé dans le dépôt. Procédure d'exploitation (installation, mise à jour, désinstallation).
 
-## W-5 : Fenêtre native glass (WPF + WebView2) : livrée, validation Windows à faire
+## W-5 / VA-64 : Overlay bureau natif (sans chrome PWA) — livré, build PC à faire
 
-- Livré : `windows/desktop-window/` (fenêtre sans bordure sous les autres fenêtres, acrylique / Mica / opaque, position mémorisée, démarrage auto `install-autostart.ps1 -Mode Native`, jeton dans le Credential Manager, page `/widget/host`). Décision : ADR-016 addendum 2.
-- À faire par Marius sur Windows : dérouler la liste à cocher de `desktop-window/README.md` (installation, fond translucide, z-order, menu clic droit, multi-écrans, démarrage, jeton) et reporter chaque écart.
-- Critère : la fenêtre apparaît seule à l'ouverture de session, sous les autres applications, avec le cockpit affiché ; sinon corriger puis mettre à jour l'ADR (statut « proposé » tant que ce n'est pas validé).
+- Livré : `windows/desktop-window/` (borderless, acrylique ~20 %, collée au bureau / Win+D, autostart, Credential Manager, `/widget/host`, prefill `https://os.versatech-dev.fr`, `install.ps1 -BaseUrl`). ADR-016 addendum 2.
+- À faire sur **DESKTOP-RRK931H** (ou autre Windows) : `install.ps1 -BaseUrl https://os.versatech-dev.fr`, cocher `desktop-window/README.md`, désinstaller la PWA Chrome qui a encore barre titre / « Désinstaller… ».
+- Critère : overlay glass sur le wallpaper, sans chrome navigateur, cockpit affiché, démarrage auto ; sinon reporter l'écart.
 
 ## W-6 : Émission du jeton en production (livré : VTOS-26)
 

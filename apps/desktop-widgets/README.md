@@ -27,9 +27,20 @@ Hors de ce dossier, la PWA :
 | `src/app/widget/host/page.tsx` | Coquille `/widget/host` pour la fenêtre native : sans session, sans donnée ; les chiffres viennent du pont natif (`shared/host-bridge.ts`), le jeton reste dans le code natif |
 | `src/lib/auth/paths.ts` (`isWidgetPath`, `isWidgetHostPath`), `src/components/layout/app-shell.tsx`, `src/app/layout.tsx`, `src/proxy.ts` | `/widget` sans barre latérale ni notifications ; manifeste exclu du proxy comme les autres fichiers statiques |
 
-Le code C# de `windows/provider/` est un squelette non compilé, aucun MSIX n'est construit : voir `SPIKE.md` et `windows/README.md`. Cible confirmée par Marius : widget natif + glass + démarrage auto ; la PWA est la voie utilisable en attendant.
+Le code C# de `windows/provider/` est un squelette non compilé, aucun MSIX n'est construit : voir `SPIKE.md` et `windows/README.md`. Cible confirmée par Marius : **overlay natif** (sans chrome PWA) + glass + démarrage auto. Install Windows : [`windows/desktop-window/README.md`](windows/desktop-window/README.md). La PWA reste un repli.
 
-## Voie livrée : PWA « Aujourd'hui »
+## Voie prioritaire : overlay natif (W-5 / VA-64)
+
+Sur le PC Windows de Marius :
+
+```powershell
+cd apps\desktop-widgets\windows\desktop-window
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -BaseUrl https://os.versatech-dev.fr
+```
+
+Puis coller un jeton `cockpit.read` (écran `/parametres/widget`). Détail et checklist : [`windows/desktop-window/README.md`](windows/desktop-window/README.md).
+
+## Voie repli : PWA « Aujourd'hui »
 
 La PWA lit `/api/v1/cockpit` avec le **cookie de session du navigateur**. Aucun jeton n'est stocké, saisi ni envoyé : zéro secret sur le poste (ADR-016, repli §1).
 

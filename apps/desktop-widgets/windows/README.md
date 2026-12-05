@@ -1,28 +1,35 @@
 # Widgets Versatech OS sur Windows : installation et démarrage automatique
 
-Cible confirmée par Marius (2026-12-04) : **widget natif sur le bureau Windows, visuel glass**, lancé au démarrage. Décision d'architecture : [ADR-016](../../../docs/ADR-016-DESKTOP-WIDGETS.md). Procédure du spike : [SPIKE.md](../SPIKE.md).
+Cible confirmée par Marius (2026-12-04, rappel VA-64) : **overlay bureau natif**, glass intégré au wallpaper, **sans chrome Chrome/Edge** (pas de barre titre / « Désinstaller… »), lancé au démarrage. Décision : [ADR-016](../../../docs/ADR-016-DESKTOP-WIDGETS.md). Spike Widget Board : [SPIKE.md](../SPIKE.md).
 
-> **Rien dans ce dossier n'a été exécuté sur Windows.** Il a été écrit depuis une VM Linux. Chaque étape ci-dessous est marquée **[livré et testé sur Linux]** ou **[à valider sur Windows]**.
+> **Rien dans ce dossier n'a été exécuté sur Windows** (écrit depuis Linux). Étapes **[livré / testé Linux]** vs **[à valider sur Windows]**.
 
-## Trois voies, une seule logique
+## Voie prioritaire : overlay natif (W-5 / VA-64)
 
-**Voie C (lot W-5, la voie « sur le bureau »)** : fenêtre native sans bordure, posée sous les autres fenêtres et visible avec Win + D, verre acrylique / Mica, démarrage automatique, jeton dans le Credential Manager. Installation pas à pas : **[desktop-window/README.md](desktop-window/README.md)**. Écrite et compilée sous Linux, **jamais exécutée sur Windows**.
+**Voie C** — fenêtre WPF + WebView2 borderless, acrylique, collée au bureau, charge `https://os.versatech-dev.fr/widget/host`. **C'est la réponse au look « fenêtre d'app » de la PWA Chrome.**
 
-| | Voie A : PWA « Aujourd'hui » (Edge) | Voie B : Widget Board (natif, MSIX) |
-| --- | --- | --- |
-| État | Livrée, glass poli, testée dans Chromium sur Linux | Structure et stubs uniquement : **non construite, non installée** |
-| Où ça s'affiche | Petite fenêtre épinglable n'importe où sur le bureau | Panneau Widgets de Windows 11 (Win + W) |
-| Secret | Aucun (session du navigateur) | Jeton `cockpit.read` dans le Credential Manager |
-| Démarrage auto | Raccourci dossier Démarrage (script fourni) | Géré par Windows (voir plus bas) |
-| Glass | CSS `backdrop-filter` sur un fond dégradé | Thème Windows + image de fond translucide (option) |
+Installation pas à pas (PC Windows, ex. DESKTOP-RRK931H) : **[desktop-window/README.md](desktop-window/README.md)**.
 
-Les deux voies partagent `shared/` (états, cadence, textes, liens) et `design/glass-tokens.ts` (couleurs, verre).
+```powershell
+cd apps\desktop-widgets\windows\desktop-window
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -BaseUrl https://os.versatech-dev.fr
+```
 
-### Limite à connaître avant d'aller plus loin
+| | Voie C : overlay natif (prioritaire) | Voie A : PWA (repli) | Voie B : Widget Board |
+| --- | --- | --- | --- |
+| État | Livrée, compilée Linux, **à valider sur Windows** | Livrée, testée Chromium Linux | Stubs seulement |
+| Chrome navigateur | Aucun (borderless + acrylique) | Oui (titre, Désinstaller…) | Panneau Win + W |
+| Secret | Jeton `cockpit.read` → Credential Manager | Cookie session | Credential Manager |
+| Démarrage auto | `install.ps1` / `install-autostart.ps1 -Mode Native` | Script PWA | Windows à la demande |
+| Glass wallpaper | Oui (DWM acrylique / Mica) | Simulé (CSS) | Thème Widgets |
 
-Un widget du Widget Board vit dans **le panneau Widgets** (Win + W), pas librement posé sur le bureau. Si l'objectif est un widget **collé sur le fond d'écran**, avec un vrai verre translucide (Mica / acrylique), ni la PWA ni le Widget Board ne le font : c'est la **voie C** (fenêtre WPF + WebView2, lot W-5, livrée, à valider sur Windows) qui réutilise la logique et le rendu de `/widget` via la page `/widget/host`.
+Logique partagée : `shared/` + `design/glass-tokens.ts`.
 
-## Voie A : PWA (à utiliser dès maintenant)
+### Limite des autres voies
+
+Widget Board = panneau Widgets, pas le fond d'écran. PWA = toujours une fenêtre Edge/Chrome. Seule la **voie C** donne le glass réel sur le wallpaper.
+
+## Voie A : PWA (repli uniquement)
 
 ### Installer (une fois)
 

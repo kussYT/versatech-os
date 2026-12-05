@@ -25,14 +25,18 @@ public partial class ConfigWindow : Window
         _current = current;
         _hasToken = hasToken;
 
-        UrlBox.Text = current.BaseUrl ?? string.Empty;
+        UrlBox.Text = string.IsNullOrEmpty(current.BaseUrl)
+            ? BaseUrl.SuggestedProductionBaseUrl
+            : current.BaseUrl;
         ExpiryPicker.SelectedDate = current.TokenExpiresAt?.LocalDateTime.Date
             ?? DateTime.Today.AddDays(RecommendedLifetimeDays);
         TokenHint.Text = hasToken
             ? "Un jeton est déjà enregistré dans Windows. Laissez vide pour le conserver, collez-en un nouveau pour le remplacer."
             : "Collez le jeton fourni par l'administrateur. Il est rangé dans le Credential Manager de Windows, jamais dans un fichier.";
         DeleteButton.IsEnabled = hasToken;
-        Loaded += (_, _) => (string.IsNullOrEmpty(UrlBox.Text) ? UrlBox : (System.Windows.Controls.Control)TokenBox).Focus();
+        // Adresse déjà connue ou suggestion prod : focus jeton. Sinon focus adresse.
+        Loaded += (_, _) =>
+            (string.IsNullOrEmpty(UrlBox.Text) ? (System.Windows.Controls.Control)UrlBox : TokenBox).Focus();
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
