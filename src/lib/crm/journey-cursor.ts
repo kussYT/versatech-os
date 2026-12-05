@@ -253,6 +253,35 @@ export function declaredJourneyStepIndex(step: DeclaredJourneyStep) {
   return DECLARED_JOURNEY_STEPS.indexOf(step);
 }
 
+export type JourneyProgressStepStatus = "COMPLETED" | "CURRENT" | "MISSING" | "UPCOMING";
+
+export type JourneyProgressStep = {
+  key: DeclaredJourneyStep;
+  status: JourneyProgressStepStatus;
+};
+
+/**
+ * Frise progressive : le curseur déclaré en N rend les jalons 1…N ready/verts
+ * (COMPLETED). Les étapes après N redeviennent UPCOMING. Sans curseur, les
+ * pastilles restent dérivées des faits.
+ */
+export function applyDeclaredJourneyProgress<T extends JourneyProgressStep>(
+  steps: readonly T[],
+  declaredStep: DeclaredJourneyStep | null | undefined,
+): T[] {
+  if (!declaredStep) {
+    return [...steps];
+  }
+  const declaredIndex = declaredJourneyStepIndex(declaredStep);
+  if (declaredIndex < 0) {
+    return [...steps];
+  }
+  return steps.map((step, index) => ({
+    ...step,
+    status: (index <= declaredIndex ? "COMPLETED" : "UPCOMING") as JourneyProgressStepStatus,
+  }));
+}
+
 /**
  * Un retour avant le dernier fait attesté est autorisé, mais crée une incohérence
  * apparente : l'étape déclarée et les faits divergent. Confirmation UI requise.

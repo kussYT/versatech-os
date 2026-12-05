@@ -10,6 +10,7 @@ import { idleActionResult } from "@/lib/crm/action-result";
 import { SENSITIVE_ACTION_CONFIRMS } from "@/lib/crm/confirm-sensitive-action";
 import { formatDate } from "@/lib/crm/form-data";
 import {
+  applyDeclaredJourneyProgress,
   assessDeclaredStepChange,
   DECLARED_JOURNEY_STEP_LABELS,
   defaultJourneyContextKey,
@@ -93,7 +94,6 @@ export function ClientJourneySection({
   const selected = contexts.find((item) => item.contextKey === contextKey) ?? contexts[0];
   const cursor = selected ? visibleJourneyCursor(board.cursors, selected) : null;
   const shown = journeyViews[contextKey] ?? journey;
-  const lastIndex = shown.steps.length - 1;
   const factsFurthest = furthestCompletedStep(shown.steps);
   const factsCurrent = shown.steps.find((step) => step.status === "CURRENT")?.key ?? null;
 
@@ -101,13 +101,18 @@ export function ClientJourneySection({
   const formRef = useRef<HTMLFormElement>(null);
   const stepInputRef = useRef<HTMLInputElement>(null);
 
+  const declaredStep = cursor?.step ?? null;
+  const displaySteps = applyDeclaredJourneyProgress(shown.steps, declaredStep);
+  const displayComplete = displaySteps.every((step) => step.status === "COMPLETED");
+  const lastIndex = displaySteps.length - 1;
+
   function declareStep(target: DeclaredJourneyStep) {
     if (!selected || !board.schemaReady || setPending || !formRef.current || !stepInputRef.current) {
       return;
     }
     const assessment = assessDeclaredStepChange({
       target,
-      currentDeclared: cursor?.step ?? null,
+      currentDeclared: declaredStep,
       factsFurthestCompleted: factsFurthest,
     });
     if (assessment.unchanged) {
@@ -135,11 +140,11 @@ export function ClientJourneySection({
           <h2 className="text-section text-foreground">Parcours client</h2>
           <p className="mt-1 text-meta text-muted">{principalLabel(shown)}</p>
           <p className="mt-1 text-meta text-muted">
-            Pastilles = faits. Cliquez une étape pour déclarer la position manuelle (dans les deux
-            sens).
+            Sans position manuelle, les pastilles suivent les faits. Déclarez l&apos;étape N : les
+            jalons 1…N passent ready/verts (progressif).
           </p>
         </div>
-        {shown.complete ? (
+        {displayComplete ? (
           <span className="rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-badge font-semibold tracking-wide text-success uppercase">
             Complet
           </span>
@@ -155,18 +160,18 @@ export function ClientJourneySection({
             ref={stepInputRef}
             type="hidden"
             name="step"
-            defaultValue={cursor?.step ?? "CONTACT"}
+            defaultValue={declaredStep ?? "CONTACT"}
           />
         </form>
       ) : null}
 
       <ol className="mt-5 md:flex md:items-start">
-        {shown.steps.map((step, index) => {
-          const next = shown.steps[index + 1];
+        {displaySteps.map((step, index) => {
+          const next = displaySteps[index + 1];
           const lineComplete =
             step.status === "COMPLETED" &&
             (next?.status === "COMPLETED" || next?.status === "CURRENT");
-          const isDeclared = cursor?.step === step.key;
+          const isDeclared = declaredStep === step.key;
           const caption = stepCaption(step);
 
           return (
@@ -191,7 +196,7 @@ export function ClientJourneySection({
                     className={cn(
                       "hidden h-px flex-1 md:block",
                       connectorClass(
-                        shown.steps[index - 1]?.status === "COMPLETED" &&
+                        displaySteps[index - 1]?.status === "COMPLETED" &&
                           (step.status === "COMPLETED" || step.status === "CURRENT"),
                       ),
                     )}
