@@ -85,6 +85,30 @@
     },
     {
       "type": "TextBlock",
+      "text": "Sites up: 3/4 · Go restants: 18.4 Go · État sites: 2 alertes",
+      "wrap": true,
+      "size": "Small",
+      "isSubtle": true,
+      "spacing": "Medium"
+    },
+    {
+      "type": "TextBlock",
+      "text": "RAM: 63 % · Charge: 0.48",
+      "wrap": true,
+      "size": "Small",
+      "isSubtle": true,
+      "spacing": "Small"
+    },
+    {
+      "type": "TextBlock",
+      "text": "3/4 up · 1 down · 1 SSL · 1 alerte portefeuille",
+      "wrap": true,
+      "size": "Small",
+      "isSubtle": true,
+      "spacing": "Small"
+    },
+    {
+      "type": "TextBlock",
       "text": "Rendez-vous",
       "wrap": true,
       "size": "Small",

@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { readHostStorage, storageFromStatfs } from "./host-storage";
+import {
+  loadFromAvg,
+  memoryFromBytes,
+  readHostLoad,
+  readHostMemory,
+  readHostMetrics,
+  readHostStorage,
+  storageFromStatfs,
+} from "./host-storage";
 
 describe("storageFromStatfs", () => {
   test("convertit octets en Gio et calcule usedRatio", () => {
@@ -30,7 +38,27 @@ describe("storageFromStatfs", () => {
   });
 });
 
-describe("readHostStorage", () => {
+describe("memoryFromBytes / loadFromAvg", () => {
+  test("calcule la RAM utilisée", () => {
+    const gib = 1024 ** 3;
+    assert.deepEqual(memoryFromBytes(0.4 * gib, gib), {
+      freeGiB: 0.4,
+      totalGiB: 1,
+      usedRatio: 0.6,
+    });
+    assert.equal(memoryFromBytes(-1, gib), null);
+    assert.equal(memoryFromBytes(gib, 0), null);
+  });
+
+  test("calibre la charge sur le nombre de cœurs", () => {
+    assert.deepEqual(loadFromAvg(0.5, 2), { load1: 0.5, cores: 2, loadRatio: 0.25 });
+    assert.deepEqual(loadFromAvg(4, 2), { load1: 4, cores: 2, loadRatio: 1 });
+    assert.equal(loadFromAvg(-0.1, 2), null);
+    assert.equal(loadFromAvg(0.2, 0), null);
+  });
+});
+
+describe("readHostStorage / memory / load", () => {
   test("lit le volume local ou renvoie null sans lever", async () => {
     const result = await readHostStorage(process.cwd());
     if (result) {
@@ -40,5 +68,21 @@ describe("readHostStorage", () => {
     } else {
       assert.equal(result, null);
     }
+  });
+
+  test("lit mémoire et charge sans lever", () => {
+    const memory = readHostMemory();
+    if (memory) {
+      assert.ok(memory.totalGiB > 0);
+      assert.ok(memory.usedRatio >= 0 && memory.usedRatio <= 1);
+    }
+    const load = readHostLoad();
+    if (load) {
+      assert.ok(load.cores >= 1);
+      assert.ok(load.load1 >= 0);
+      assert.ok(load.loadRatio >= 0 && load.loadRatio <= 1);
+    }
+    const host = readHostMetrics();
+    assert.ok("memory" in host && "load" in host);
   });
 });

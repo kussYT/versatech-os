@@ -67,8 +67,8 @@ internal static class WindowBackdrop
     /// <summary>Teinte AABBGGRR du flou acrylique : tres legere pour laisser voir le fond d'ecran (glass).</summary>
     private static uint Tint(bool dark)
     {
-        // ~28 % d'opacite (0x48) : assez pour la lisibilite, assez bas pour le wallpaper.
-        const uint alpha = 0x48;
+        // ~20 % d'opacite (0x33) : verre tres translucide pour laisser le wallpaper dominer.
+        const uint alpha = 0x33;
         var (r, g, b) = dark ? ((uint)0x12, (uint)0x14, (uint)0x20) : ((uint)0xF0, (uint)0xF4, (uint)0xFF);
         return (alpha << 24) | (b << 16) | (g << 8) | r;
     }

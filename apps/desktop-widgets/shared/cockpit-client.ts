@@ -2,6 +2,9 @@ import { normalizeBaseUrl } from "./links";
 import type {
   WidgetAppointment,
   WidgetCockpit,
+  WidgetHost,
+  WidgetHostLoad,
+  WidgetHostMemory,
   WidgetRef,
   WidgetSitesMonitoring,
   WidgetStorage,
@@ -139,6 +142,27 @@ export function parseCockpitEnvelope(body: unknown): WidgetCockpit | null {
     }
   }
 
+  const hostRaw = isRecord(data.host) ? data.host : {};
+  let memory: WidgetHostMemory | null = null;
+  if (isRecord(hostRaw.memory)) {
+    const freeGiB = num(hostRaw.memory.freeGiB);
+    const totalGiB = num(hostRaw.memory.totalGiB);
+    const usedRatio = num(hostRaw.memory.usedRatio);
+    if (freeGiB !== null && totalGiB !== null && usedRatio !== null && totalGiB > 0) {
+      memory = { freeGiB, totalGiB, usedRatio };
+    }
+  }
+  let load: WidgetHostLoad | null = null;
+  if (isRecord(hostRaw.load)) {
+    const load1 = num(hostRaw.load.load1);
+    const cores = num(hostRaw.load.cores);
+    const loadRatio = num(hostRaw.load.loadRatio);
+    if (load1 !== null && cores !== null && loadRatio !== null && cores >= 1) {
+      load = { load1, cores, loadRatio };
+    }
+  }
+  const host: WidgetHost = { memory, load };
+
   return {
     generatedAt,
     civilDate,
@@ -154,6 +178,7 @@ export function parseCockpitEnvelope(body: unknown): WidgetCockpit | null {
     siteAlerts: { total: num(siteAlerts.total) ?? 0 },
     sites,
     storage,
+    host,
   };
 }
 

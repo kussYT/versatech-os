@@ -67,6 +67,7 @@ function emptySources(calls: CockpitScope[] = []): CockpitSources {
     github: async () => EMPTY_GITHUB_HOME,
     websites: async () => ({ siteAlerts: [], sites: EMPTY_SITES_MONITORING }),
     storage: async () => null,
+    host: async () => ({ memory: null, load: null }),
   };
 }
 
@@ -78,6 +79,7 @@ const emptySource: CockpitSource = {
   siteAlerts: [],
   sites: EMPTY_SITES_MONITORING,
   storage: null,
+  host: { memory: null, load: null },
 };
 
 describe("cockpit.read — identité et droits", () => {
@@ -462,18 +464,24 @@ describe("cockpit.read — monitoring sites HUD (VTOS-14)", () => {
     assert.deepEqual(siteMonitoringFromPortfolio(portfolio, []), EMPTY_SITES_MONITORING);
   });
 
-  test("le payload cockpit expose sites et storage", () => {
+  test("le payload cockpit expose sites, storage et host", () => {
     const view = toVosCockpit(
       {
         ...emptySource,
         sites: siteMonitoringFromPortfolio(portfolio, null),
         storage: { freeGiB: 12.5, totalGiB: 40, usedRatio: 0.688 },
+        host: {
+          memory: { freeGiB: 1.2, totalGiB: 3.8, usedRatio: 0.684 },
+          load: { load1: 0.42, cores: 2, loadRatio: 0.21 },
+        },
       },
       now,
     );
     assert.equal(view.sites.up, 2);
     assert.equal(view.sites.alerts.ssl, 1);
     assert.equal(view.storage?.freeGiB, 12.5);
+    assert.equal(view.host.memory?.freeGiB, 1.2);
+    assert.equal(view.host.load?.load1, 0.42);
   });
 });
 

@@ -73,18 +73,18 @@
     },
     {
       "type": "TextBlock",
-      "text": "Rien de prévu aujourd'hui",
-      "wrap": true,
-      "weight": "Bolder",
-      "spacing": "Medium"
-    },
-    {
-      "type": "TextBlock",
       "text": "Sites up: — · Go restants: N/D · État sites: —",
       "wrap": true,
       "size": "Small",
       "isSubtle": true,
-      "spacing": "Small"
+      "spacing": "Medium"
+    },
+    {
+      "type": "TextBlock",
+      "text": "Rien de prévu aujourd'hui",
+      "wrap": true,
+      "weight": "Bolder",
+      "spacing": "Medium"
     }
   ]
 }

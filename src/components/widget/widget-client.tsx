@@ -23,6 +23,7 @@ import {
   type WidgetBanner,
   type WidgetBoard,
   type WidgetHud,
+  type WidgetHudMeter,
   type WidgetHudRing,
   type WidgetRow,
   type WidgetShortcut,
@@ -211,12 +212,37 @@ function HudRing({ ring }: { ring: WidgetHudRing }) {
   );
 }
 
+function HudMeter({ meter }: { meter: WidgetHudMeter }) {
+  const width = meter.ratio === null ? 0 : Math.round(Math.min(1, Math.max(0, meter.ratio)) * 100);
+  return (
+    <div className="wg-meter">
+      <div className="wg-meter-head">
+        <span className="wg-meter-label">{meter.label}</span>
+        <span className={cn("wg-meter-metric", TONE_TEXT[meter.tone])}>{meter.metric}</span>
+      </div>
+      <div className="wg-meter-track" aria-hidden="true">
+        <span
+          className={cn("wg-meter-fill", ringToneClass(meter.tone))}
+          style={{ width: `${width}%` }}
+        />
+      </div>
+      {meter.detail ? <span className="wg-meter-detail">{meter.detail}</span> : null}
+    </div>
+  );
+}
+
 function MonitoringHud({ hud }: { hud: WidgetHud }) {
   return (
     <section className="wg-panel" aria-label="Monitoring">
       <div className="wg-hud">
         {hud.rings.map((ring) => (
           <HudRing key={ring.id} ring={ring} />
+        ))}
+      </div>
+      {hud.statusLine ? <p className="wg-hud-status">{hud.statusLine}</p> : null}
+      <div className="wg-meters" aria-label="Hôte VPS">
+        {hud.meters.map((meter) => (
+          <HudMeter key={meter.id} meter={meter} />
         ))}
       </div>
     </section>
@@ -233,13 +259,16 @@ function Board({
   linkProps: (path: string) => object;
 }) {
   return (
-    <div className="space-y-3">
+    <div className="wg-stack-main">
       <a {...linkProps(board.headerPath)} className="wg-header">
+        <span className="wg-brand">Versatech OS</span>
         <span className="block text-base font-semibold">Aujourd&apos;hui</span>
         {board.size !== "compact" && board.dateLabel ? (
           <span className="wg-muted block text-xs">{board.dateLabel}</span>
         ) : null}
       </a>
+      {banner ? <Banner banner={banner} /> : null}
+      <MonitoringHud hud={board.hud} />
       <dl className="grid grid-cols-2 gap-2">
         <div className="wg-panel px-3 py-2">
           <dd className="wg-stat-value">{board.counts.appointments}</dd>
@@ -250,10 +279,8 @@ function Board({
           <dt className="wg-muted text-xs">{board.counts.tasks > 1 ? "tâches" : "tâche"}</dt>
         </div>
       </dl>
-      {banner ? <Banner banner={banner} /> : null}
-      <MonitoringHud hud={board.hud} />
       {board.emptyDay ? (
-        <section className="wg-panel wg-panel-strong space-y-2 px-4 py-4">
+        <section className="wg-panel wg-panel-strong wg-empty">
           <h2 className="text-sm font-semibold">Rien de prévu aujourd&apos;hui</h2>
           <a {...linkProps(board.headerPath)} className="wg-button-primary">
             Ouvrir Versatech OS
@@ -379,7 +406,7 @@ export function WidgetClient({ initialSize, source = "session" }: { initialSize:
         {view.kind === "board" ? (
           <Board board={view.board} banner={view.banner} linkProps={linkProps} />
         ) : (
-          <section className="wg-panel wg-panel-strong space-y-2 px-4 py-5" aria-live="polite">
+          <section className="wg-panel wg-panel-strong wg-stack-main space-y-2 px-4 py-5" aria-live="polite">
             <h1 className={cn("text-base font-semibold", TONE_TEXT[view.tone])}>{view.title}</h1>
             {view.detail ? <p className="wg-muted text-sm">{view.detail}</p> : null}
             {host && state.status === "not_configured" ? (
@@ -396,7 +423,7 @@ export function WidgetClient({ initialSize, source = "session" }: { initialSize:
           </section>
         )}
 
-        <footer className="wg-panel flex items-center justify-between gap-2 px-2.5 py-2">
+        <footer className="wg-panel wg-footer-bar flex items-center justify-between gap-2 px-2.5 py-2">
           <div role="group" aria-label="Format du widget" className="flex gap-1">
             {WIDGET_SIZES.map((option) => (
               <button

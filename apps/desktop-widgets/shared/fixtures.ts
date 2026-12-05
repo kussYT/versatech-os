@@ -60,6 +60,10 @@ export const FIXTURE_COCKPIT: WidgetCockpit = {
     alerts: { total: 2, down: 1, ssl: 1 },
   },
   storage: { freeGiB: 18.4, totalGiB: 40, usedRatio: 0.54 },
+  host: {
+    memory: { freeGiB: 1.4, totalGiB: 3.8, usedRatio: 0.63 },
+    load: { load1: 0.48, cores: 2, loadRatio: 0.24 },
+  },
 };
 
 export const FIXTURE_EMPTY_COCKPIT: WidgetCockpit = {
@@ -69,6 +73,7 @@ export const FIXTURE_EMPTY_COCKPIT: WidgetCockpit = {
   siteAlerts: { total: 0 },
   sites: { total: 0, up: 0, down: 0, unknown: 0, alerts: { total: 0, down: 0, ssl: 0 } },
   storage: null,
+  host: { memory: null, load: null },
 };
 
 export const FIXTURE_BASE_URL = "https://os.example.test";

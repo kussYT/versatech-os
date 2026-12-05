@@ -139,6 +139,9 @@ describe("états", () => {
       assert.equal(b.emptyDay, true);
       assert.equal(b.hud.rings.length, 3);
       assert.equal(b.hud.rings[1]?.metric, "N/D");
+      assert.equal(b.hud.meters.length, 2);
+      assert.equal(b.hud.meters[0]?.metric, "N/D");
+      assert.equal(b.hud.statusLine, null);
     }
   });
 
@@ -149,7 +152,7 @@ describe("états", () => {
     assert.equal(b.emptyDay, true);
   });
 
-  test("HUD : sites up, Go restants et état depuis le cockpit", () => {
+  test("HUD : sites up, Go restants, état, RAM et charge depuis le cockpit", () => {
     const { board: b } = board(buildWidgetView(ok(), ctx("medium")));
     assert.deepEqual(
       b.hud.rings.map((ring) => [ring.id, ring.metric]),
@@ -159,6 +162,14 @@ describe("états", () => {
         ["sites-health", "2 alertes"],
       ],
     );
+    assert.deepEqual(
+      b.hud.meters.map((meter) => [meter.id, meter.metric]),
+      [
+        ["memory", "63 %"],
+        ["load", "0.48"],
+      ],
+    );
+    assert.match(b.hud.statusLine ?? "", /3\/4 up/);
   });
 
   test("hors ligne : dernière carte et heure des données à Paris", () => {
