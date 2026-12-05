@@ -133,15 +133,32 @@ describe("liens profonds", () => {
 });
 
 describe("états", () => {
-  test("vide : « Rien de prévu aujourd'hui » dans les trois formats", () => {
+  test("vide : board emptyDay + HUD dans les trois formats", () => {
     for (const size of WIDGET_SIZES) {
-      assert.equal(message(buildWidgetView(ok(FIXTURE_EMPTY_COCKPIT), ctx(size))).title, "Rien de prévu aujourd'hui");
+      const { board: b } = board(buildWidgetView(ok(FIXTURE_EMPTY_COCKPIT), ctx(size)));
+      assert.equal(b.emptyDay, true);
+      assert.equal(b.hud.rings.length, 3);
+      assert.equal(b.hud.rings[1]?.metric, "N/D");
     }
   });
 
-  test("une journée avec seulement Plane / GitHub reste vide", () => {
-    const view = buildWidgetView(ok({ ...FIXTURE_EMPTY_COCKPIT, plane: { state: "ok", total: 5 } }), ctx());
-    assert.equal(message(view).title, "Rien de prévu aujourd'hui");
+  test("une journée avec seulement Plane / GitHub reste emptyDay", () => {
+    const { board: b } = board(
+      buildWidgetView(ok({ ...FIXTURE_EMPTY_COCKPIT, plane: { state: "ok", total: 5 } }), ctx()),
+    );
+    assert.equal(b.emptyDay, true);
+  });
+
+  test("HUD : sites up, Go restants et état depuis le cockpit", () => {
+    const { board: b } = board(buildWidgetView(ok(), ctx("medium")));
+    assert.deepEqual(
+      b.hud.rings.map((ring) => [ring.id, ring.metric]),
+      [
+        ["sites-up", "3/4"],
+        ["storage", "18.4 Go"],
+        ["sites-health", "2 alertes"],
+      ],
+    );
   });
 
   test("hors ligne : dernière carte et heure des données à Paris", () => {

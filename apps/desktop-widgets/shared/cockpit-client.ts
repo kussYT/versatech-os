@@ -1,5 +1,13 @@
 import { normalizeBaseUrl } from "./links";
-import type { WidgetAppointment, WidgetCockpit, WidgetRef, WidgetTask, WidgetTiming } from "./types";
+import type {
+  WidgetAppointment,
+  WidgetCockpit,
+  WidgetRef,
+  WidgetSitesMonitoring,
+  WidgetStorage,
+  WidgetTask,
+  WidgetTiming,
+} from "./types";
 
 export const COCKPIT_PATH = "/api/v1/cockpit";
 export const COCKPIT_TIMEOUT_MS = 10_000;
@@ -108,6 +116,28 @@ export function parseCockpitEnvelope(body: unknown): WidgetCockpit | null {
   const plane = isRecord(data.plane) ? data.plane : {};
   const github = isRecord(data.github) ? data.github : {};
   const siteAlerts = isRecord(data.siteAlerts) ? data.siteAlerts : {};
+  const sitesRaw = isRecord(data.sites) ? data.sites : {};
+  const alertsRaw = isRecord(sitesRaw.alerts) ? sitesRaw.alerts : {};
+  const sites: WidgetSitesMonitoring = {
+    total: num(sitesRaw.total) ?? 0,
+    up: num(sitesRaw.up) ?? 0,
+    down: num(sitesRaw.down) ?? 0,
+    unknown: num(sitesRaw.unknown) ?? 0,
+    alerts: {
+      total: num(alertsRaw.total) ?? 0,
+      down: num(alertsRaw.down) ?? 0,
+      ssl: num(alertsRaw.ssl) ?? 0,
+    },
+  };
+  let storage: WidgetStorage | null = null;
+  if (isRecord(data.storage)) {
+    const freeGiB = num(data.storage.freeGiB);
+    const totalGiB = num(data.storage.totalGiB);
+    const usedRatio = num(data.storage.usedRatio);
+    if (freeGiB !== null && totalGiB !== null && usedRatio !== null && totalGiB > 0) {
+      storage = { freeGiB, totalGiB, usedRatio };
+    }
+  }
 
   return {
     generatedAt,
@@ -122,6 +152,8 @@ export function parseCockpitEnvelope(body: unknown): WidgetCockpit | null {
       ci: str(github.ci) ?? "unknown",
     },
     siteAlerts: { total: num(siteAlerts.total) ?? 0 },
+    sites,
+    storage,
   };
 }
 

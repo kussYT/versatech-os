@@ -184,29 +184,134 @@
 
 /*
  * Fenêtre native Windows (/widget/host, W-5) : le fond est celui de la fenêtre (acrylique / Mica posé par Windows).
- * La page ne peint donc ni canevas ni halos ; un voile léger garde le texte lisible sur n'importe quel fond d'écran.
+ * La page ne peint ni canevas opaque ni halos — le wallpaper doit transparaître.
+ * `!important` bat `html`/`body` de globals.css (même spécificité sinon, ordre de chargement variable).
  */
 html:has(.wg-host),
 body:has(.wg-host) {
-  background: transparent;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 .wg-root.wg-host {
-  background-color: color-mix(in srgb, var(--wg-canvas) 28%, transparent);
+  background-color: transparent;
+  /* Voile ultra-léger pour ancrer le texte sans masquer le fond d'écran. */
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--wg-canvas) 10%, transparent),
+    color-mix(in srgb, var(--wg-canvas) 4%, transparent)
+  );
 }
 
 .wg-root.wg-host::before {
   display: none;
 }
 
+.wg-root.wg-host .wg-panel {
+  background: color-mix(in srgb, var(--wg-panel-bg) 72%, transparent);
+}
+
+.wg-root.wg-host .wg-panel-strong {
+  background: color-mix(in srgb, var(--wg-panel-bg-strong) 78%, transparent);
+}
+
+.wg-root.wg-host .wg-row,
+.wg-root.wg-host .wg-chip {
+  background: color-mix(in srgb, var(--wg-panel-bg) 70%, transparent);
+}
+
+/* Anneaux HUD monitoring */
+.wg-hud {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+
+.wg-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  text-align: center;
+}
+
+.wg-ring-svg {
+  width: 4.5rem;
+  height: 4.5rem;
+  transform: rotate(-90deg);
+}
+
+.wg-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--wg-panel-border) 80%, transparent);
+  stroke-width: 6;
+}
+
+.wg-ring-value {
+  fill: none;
+  stroke: var(--wg-primary);
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 420ms ease;
+}
+
+.wg-ring-value.is-warning {
+  stroke: var(--wg-warning);
+}
+
+.wg-ring-value.is-danger {
+  stroke: var(--wg-danger);
+}
+
+.wg-ring-value.is-muted {
+  stroke: var(--wg-text-faint);
+}
+
+.wg-ring-label {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  font-weight: 500;
+  color: var(--wg-text-muted);
+}
+
+.wg-ring-metric {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--wg-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wg-ring-value {
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .wg-root.wg-host {
     background-color: var(--wg-canvas);
+    background-image: none;
+  }
+
+  .wg-root.wg-host .wg-panel,
+  .wg-root.wg-host .wg-panel-strong,
+  .wg-root.wg-host .wg-row,
+  .wg-root.wg-host .wg-chip {
+    background: color-mix(in srgb, var(--wg-canvas) 92%, var(--wg-text));
   }
 }
 
 @media (forced-colors: active) {
   .wg-root.wg-host {
     background-color: Canvas;
+    background-image: none;
+  }
+
+  .wg-ring-track,
+  .wg-ring-value {
+    stroke: CanvasText;
   }
 }

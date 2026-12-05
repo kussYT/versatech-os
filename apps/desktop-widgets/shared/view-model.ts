@@ -2,7 +2,16 @@ import { WIDGET_PATHS, loginPathForWidget, projectPath } from "./links";
 import { formatCivilDate, formatParisTime } from "./paris-time";
 import type { WidgetState } from "./state";
 import { tokenExpiry } from "./token-expiry";
-import type { WidgetAppointment, WidgetAuthMode, WidgetCockpit, WidgetSize, WidgetTask, WidgetTiming } from "./types";
+import type {
+  WidgetAppointment,
+  WidgetAuthMode,
+  WidgetCockpit,
+  WidgetSize,
+  WidgetSitesMonitoring,
+  WidgetStorage,
+  WidgetTask,
+  WidgetTiming,
+} from "./types";
 
 /** Lignes affichées par format (ADR-016 §5). L'ordre du serveur fait foi : on tronque, on ne reclasse pas. */
 export const SIZE_LIMITS = {
@@ -24,11 +33,26 @@ export type WidgetRow = {
 
 export type WidgetShortcut = { label: string; path: string };
 
+export type WidgetHudRing = {
+  id: "sites-up" | "storage" | "sites-health";
+  label: string;
+  metric: string;
+  /** 0..1 ; null = anneau inactif (métrique absente). */
+  ratio: number | null;
+  tone: WidgetTone;
+};
+
+export type WidgetHud = {
+  rings: readonly WidgetHudRing[];
+};
+
 export type WidgetBoard = {
   size: WidgetSize;
   dateLabel: string | null;
   dataTime: string | null;
   counts: { appointments: number; tasks: number };
+  /** Jour civil sans RDV ni tâche : message court à la place des listes. */
+  emptyDay: boolean;
   nextAction: WidgetRow | null;
   appointments: WidgetRow[];
   tasks: WidgetRow[];
@@ -36,6 +60,7 @@ export type WidgetBoard = {
   footer: string[];
   shortcuts: WidgetShortcut[];
   headerPath: string;
+  hud: WidgetHud;
 };
 
 export type WidgetBanner = { tone: WidgetTone; text: string };
@@ -48,6 +73,7 @@ export type WidgetView =
       detail: string | null;
       action: WidgetShortcut | null;
       canRefresh: boolean;
+      hud: WidgetHud | null;
     }
   | { kind: "board"; board: WidgetBoard; banner: WidgetBanner | null; canRefresh: boolean };
 
@@ -126,20 +152,92 @@ export function isEmptyDay(cockpit: WidgetCockpit): boolean {
   return cockpit.appointments.count === 0 && cockpit.tasks.total === 0;
 }
 
+function clampRatio(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(1, Math.max(0, value));
+}
+
+function formatGiB(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1);
+}
+
+/** Anneaux HUD : sites up, Go restants (hôte), état (sans alerte DOWN/SSL). */
+export function buildHud(sites: WidgetSitesMonitoring, storage: WidgetStorage | null): WidgetHud {
+  const sitesRatio = sites.total > 0 ? clampRatio(sites.up / sites.total) : null;
+  const sitesTone: WidgetTone =
+    sites.total === 0 ? "neutral" : sites.down > 0 ? "danger" : sites.unknown > 0 ? "warning" : "info";
+
+  const healthy = Math.max(0, sites.total - sites.alerts.down - sites.alerts.ssl);
+  const healthRatio = sites.total > 0 ? clampRatio(healthy / sites.total) : null;
+  const healthTone: WidgetTone =
+    sites.total === 0
+      ? "neutral"
+      : sites.alerts.down > 0
+        ? "danger"
+        : sites.alerts.ssl > 0
+          ? "warning"
+          : "info";
+
+  const storageRatio = storage ? clampRatio(storage.freeGiB / storage.totalGiB) : null;
+  const storageTone: WidgetTone =
+    storage === null
+      ? "neutral"
+      : storage.usedRatio >= 0.9
+        ? "danger"
+        : storage.usedRatio >= 0.75
+          ? "warning"
+          : "info";
+
+  return {
+    rings: [
+      {
+        id: "sites-up",
+        label: "Sites up",
+        metric: sites.total === 0 ? "—" : `${sites.up}/${sites.total}`,
+        ratio: sitesRatio,
+        tone: sitesTone,
+      },
+      {
+        id: "storage",
+        label: "Go restants",
+        metric: storage ? `${formatGiB(storage.freeGiB)} Go` : "N/D",
+        ratio: storageRatio,
+        tone: storageTone,
+      },
+      {
+        id: "sites-health",
+        label: "État sites",
+        metric:
+          sites.total === 0
+            ? "—"
+            : sites.alerts.total === 0
+              ? "OK"
+              : plural(sites.alerts.total, "alerte", "alertes"),
+        ratio: healthRatio,
+        tone: healthTone,
+      },
+    ],
+  };
+}
+
 export function buildBoard(cockpit: WidgetCockpit, size: WidgetSize): WidgetBoard {
   const limits = SIZE_LIMITS[size];
   const next = pickNextAction(cockpit.tasks.items);
+  const empty = isEmptyDay(cockpit);
   return {
     size,
     dateLabel: formatCivilDate(cockpit.civilDate),
     dataTime: formatParisTime(cockpit.generatedAt),
     counts: { appointments: cockpit.appointments.count, tasks: cockpit.tasks.total },
-    nextAction: next ? taskRow(next) : null,
-    appointments: cockpit.appointments.items.slice(0, limits.appointments).map(appointmentRow),
-    tasks: cockpit.tasks.items.slice(0, limits.tasks).map(taskRow),
+    emptyDay: empty,
+    nextAction: empty ? null : next ? taskRow(next) : null,
+    appointments: empty ? [] : cockpit.appointments.items.slice(0, limits.appointments).map(appointmentRow),
+    tasks: empty ? [] : cockpit.tasks.items.slice(0, limits.tasks).map(taskRow),
     footer: size === "large" ? footerLines(cockpit) : [],
     shortcuts: size === "large" ? LARGE_SHORTCUTS : [],
     headerPath: WIDGET_PATHS.home,
+    hud: buildHud(cockpit.sites, cockpit.storage),
   };
 }
 
@@ -175,9 +273,18 @@ export function buildWidgetView(state: WidgetState, context: WidgetViewContext):
             : "Ouvrez Versatech OS pour vous connecter.",
         action: { label: "Ouvrir Versatech OS", path: WIDGET_PATHS.home },
         canRefresh: false,
+        hud: null,
       };
     case "loading":
-      return { kind: "message", tone: "neutral", title: "Chargement…", detail: null, action: null, canRefresh: false };
+      return {
+        kind: "message",
+        tone: "neutral",
+        title: "Chargement…",
+        detail: null,
+        action: null,
+        canRefresh: false,
+        hud: null,
+      };
     case "reauth":
       return {
         kind: "message",
@@ -192,6 +299,7 @@ export function buildWidgetView(state: WidgetState, context: WidgetViewContext):
             ? { label: "Ouvrir les paramètres", path: WIDGET_PATHS.settings }
             : { label: "Se reconnecter", path: loginPathForWidget() },
         canRefresh: true,
+        hud: null,
       };
     case "scope":
       return {
@@ -204,6 +312,7 @@ export function buildWidgetView(state: WidgetState, context: WidgetViewContext):
             : "Ce compte n'a pas le droit de lire le cockpit.",
         action: { label: "Ouvrir Versatech OS", path: WIDGET_PATHS.home },
         canRefresh: true,
+        hud: null,
       };
     case "error":
       return {
@@ -213,29 +322,29 @@ export function buildWidgetView(state: WidgetState, context: WidgetViewContext):
         detail: "Versatech OS ne répond pas. Nouvel essai automatique.",
         action: null,
         canRefresh: true,
+        hud: null,
       };
     case "ok":
     case "stale": {
       const cockpit = state.data;
       if (!cockpit) {
-        return { kind: "message", tone: "warning", title: "Données indisponibles", detail: null, action: null, canRefresh: true };
-      }
-      const warning = tokenBanner(context);
-      if (isEmptyDay(cockpit) && state.status === "ok") {
         return {
           kind: "message",
-          tone: "neutral",
-          title: "Rien de prévu aujourd'hui",
-          detail: warning?.text ?? null,
-          action: { label: "Ouvrir Versatech OS", path: WIDGET_PATHS.home },
+          tone: "warning",
+          title: "Données indisponibles",
+          detail: null,
+          action: null,
           canRefresh: true,
+          hud: null,
         };
       }
+      const warning = tokenBanner(context);
       const board = buildBoard(cockpit, context.size);
       const staleBanner: WidgetBanner | null =
         state.status === "stale"
           ? { tone: "warning", text: `Hors ligne · données de ${board.dataTime ?? "?"}` }
           : null;
+      // Jour vide : on garde le board (HUD monitoring visible) plutôt qu'un écran message seul.
       return { kind: "board", board, banner: staleBanner ?? warning, canRefresh: true };
     }
   }

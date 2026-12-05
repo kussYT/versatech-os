@@ -52,6 +52,14 @@ export const FIXTURE_COCKPIT: WidgetCockpit = {
   plane: { state: "ok", total: 4 },
   github: { status: "ok", openPullRequests: 2, ci: "success" },
   siteAlerts: { total: 1 },
+  sites: {
+    total: 4,
+    up: 3,
+    down: 1,
+    unknown: 0,
+    alerts: { total: 2, down: 1, ssl: 1 },
+  },
+  storage: { freeGiB: 18.4, totalGiB: 40, usedRatio: 0.54 },
 };
 
 export const FIXTURE_EMPTY_COCKPIT: WidgetCockpit = {
@@ -59,6 +67,8 @@ export const FIXTURE_EMPTY_COCKPIT: WidgetCockpit = {
   appointments: { count: 0, items: [] },
   tasks: { total: 0, items: [] },
   siteAlerts: { total: 0 },
+  sites: { total: 0, up: 0, down: 0, unknown: 0, alerts: { total: 0, down: 0, ssl: 0 } },
+  storage: null,
 };
 
 export const FIXTURE_BASE_URL = "https://os.example.test";

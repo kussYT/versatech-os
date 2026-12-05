@@ -35,15 +35,26 @@ describe("parseCockpitEnvelope", () => {
     assert.equal(parsed.tasks.items.length, 7);
   });
 
-  test("tolère Plane / GitHub / sites absents", () => {
-    const { plane, github, siteAlerts, ...rest } = FIXTURE_COCKPIT;
+  test("tolère Plane / GitHub / sites / storage absents", () => {
+    const { plane, github, siteAlerts, sites, storage, ...rest } = FIXTURE_COCKPIT;
     void plane;
     void github;
     void siteAlerts;
+    void sites;
+    void storage;
     const parsed = parseCockpitEnvelope(envelope(rest));
     assert.ok(parsed);
     assert.equal(parsed.plane.state, "unconfigured");
     assert.equal(parsed.siteAlerts.total, 0);
+    assert.equal(parsed.sites.total, 0);
+    assert.equal(parsed.storage, null);
+  });
+
+  test("parse sites et storage du HUD", () => {
+    const parsed = parseCockpitEnvelope(envelope(FIXTURE_COCKPIT));
+    assert.ok(parsed);
+    assert.equal(parsed.sites.up, 3);
+    assert.equal(parsed.storage?.freeGiB, 18.4);
   });
 
   test("rejette une enveloppe d'erreur, un corps illisible ou une section requise absente", () => {

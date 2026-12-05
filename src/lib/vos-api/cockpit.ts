@@ -7,7 +7,8 @@ import { toVosCockpit, type VosCockpit } from "./cockpit-view";
 import { fromService, vosSuccess, type VosResult } from "./http";
 
 /**
- * Lecture « Cockpit » : rendez-vous du jour, tâches, tickets Plane actifs, PR/CI et alertes sites.
+ * Lecture « Cockpit » : rendez-vous du jour, tâches, tickets Plane actifs, PR/CI, alertes sites,
+ * compteurs monitoring HTTP/SSL et espace disque du hôte (HUD widget).
  * L'instant est celui du serveur : le client ne choisit pas le jour (Europe/Paris).
  * Un jeton ne voit que les projets de son périmètre ; une session n'est pas filtrée.
  */

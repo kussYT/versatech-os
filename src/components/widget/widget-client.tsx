@@ -22,6 +22,8 @@ import {
   buildWidgetView,
   type WidgetBanner,
   type WidgetBoard,
+  type WidgetHud,
+  type WidgetHudRing,
   type WidgetRow,
   type WidgetShortcut,
   type WidgetTone,
@@ -177,6 +179,50 @@ function Banner({ banner }: { banner: WidgetBanner }) {
   );
 }
 
+const RING_R = 42;
+const RING_C = 2 * Math.PI * RING_R;
+
+function ringToneClass(tone: WidgetTone): string {
+  if (tone === "danger") return "is-danger";
+  if (tone === "warning") return "is-warning";
+  if (tone === "neutral") return "is-muted";
+  return "";
+}
+
+function HudRing({ ring }: { ring: WidgetHudRing }) {
+  const ratio = ring.ratio;
+  const offset = ratio === null ? RING_C : RING_C * (1 - Math.min(1, Math.max(0, ratio)));
+  return (
+    <div className="wg-ring">
+      <svg className="wg-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+        <circle className="wg-ring-track" cx="50" cy="50" r={RING_R} />
+        <circle
+          className={cn("wg-ring-value", ringToneClass(ring.tone))}
+          cx="50"
+          cy="50"
+          r={RING_R}
+          strokeDasharray={RING_C}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <span className="wg-ring-metric">{ring.metric}</span>
+      <span className="wg-ring-label">{ring.label}</span>
+    </div>
+  );
+}
+
+function MonitoringHud({ hud }: { hud: WidgetHud }) {
+  return (
+    <section className="wg-panel" aria-label="Monitoring">
+      <div className="wg-hud">
+        {hud.rings.map((ring) => (
+          <HudRing key={ring.id} ring={ring} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Board({
   board,
   banner,
@@ -205,7 +251,15 @@ function Board({
         </div>
       </dl>
       {banner ? <Banner banner={banner} /> : null}
-      {board.size === "compact" ? (
+      <MonitoringHud hud={board.hud} />
+      {board.emptyDay ? (
+        <section className="wg-panel wg-panel-strong space-y-2 px-4 py-4">
+          <h2 className="text-sm font-semibold">Rien de prévu aujourd&apos;hui</h2>
+          <a {...linkProps(board.headerPath)} className="wg-button-primary">
+            Ouvrir Versatech OS
+          </a>
+        </section>
+      ) : board.size === "compact" ? (
         board.nextAction ? (
           <section className="space-y-1.5">
             <h2 className="wg-faint text-xs font-semibold uppercase tracking-wide">Prochaine action</h2>

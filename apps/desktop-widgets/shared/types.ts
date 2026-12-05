@@ -26,6 +26,20 @@ export type WidgetTask = {
   project: WidgetRef | null;
 };
 
+export type WidgetSitesMonitoring = {
+  total: number;
+  up: number;
+  down: number;
+  unknown: number;
+  alerts: { total: number; down: number; ssl: number };
+};
+
+export type WidgetStorage = {
+  freeGiB: number;
+  totalGiB: number;
+  usedRatio: number;
+};
+
 export type WidgetCockpit = {
   generatedAt: string;
   civilDate: string;
@@ -35,6 +49,10 @@ export type WidgetCockpit = {
   plane: { state: string; total: number };
   github: { status: string; openPullRequests: number; ci: string };
   siteAlerts: { total: number };
+  /** Supervision HTTP/SSL (LIVE / MAINTENANCE). Absente sur anciennes réponses : défauts à zéro. */
+  sites: WidgetSitesMonitoring;
+  /** Disque du hôte d'application, ou null si indisponible. */
+  storage: WidgetStorage | null;
 };
 
 export const WIDGET_SIZES = ["compact", "medium", "large"] as const;
