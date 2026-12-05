@@ -117,7 +117,8 @@ Cochez ce qui marche, signalez le reste.
 
 - [ ] `install.ps1` compile et installe (jamais exécuté).
 - [ ] La fenêtre s'ouvre sans bordure, déplaçable par la barre du haut, redimensionnable par les bords (marge de 6 px).
-- [ ] **Fond translucide** : acrylique (Win 10/11) et Mica (Win 11). Le fond d'une WebView2 transparente posée sur un fond DWM dans WPF est le point le plus fragile.
+- [ ] **Fond translucide / glass** : acrylique (Win 10/11) et Mica (Win 11) — le wallpaper doit se voir à travers la fenêtre (pas un rectangle noir opaque). Le fond d'une WebView2 transparente posée sur un fond DWM dans WPF est le point le plus fragile. Menu → Fond → Opaque en repli.
+- [ ] **HUD monitoring** : trois anneaux (sites up, Go restants / disque hôte, état sites). « Go restants » = `fs.statfs` du serveur Next.js (`storage` du cockpit) ; `N/D` si la lecture échoue. Les compteurs sites viennent du monitoring HTTP/SSL déjà en base (VTOS-14), pas d'une sonde à la volée.
 - [ ] Reste **sous** les autres fenêtres, y compris après un clic dessus et un changement de bureau virtuel.
 - [ ] **Win + D** : le widget reste visible (ou ne disparaît que très brièvement), et le second Win + D rend bien la main aux applications. Tester aussi avec le clic sur la zone « Afficher le bureau » de la barre des tâches et avec Win + Virgule (aperçu du bureau). Technique : fenêtre d'outil non activable placée juste au-dessus de la fenêtre du bureau et replacée à chaque Win + D ; non vérifiée.
 - [ ] Le **clic droit** ouvre bien le menu du widget (l'événement WebView2 de menu contextuel), et le menu se ferme au clic ailleurs (la fenêtre n'est pas activable).

@@ -141,7 +141,9 @@ Chaque section réutilise le code existant, sans règle dupliquée :
 | `tasks` | Tâches `TODO` / `IN_PROGRESS` perso (assignées à l’utilisateur de la session), de priorité `HIGH` / `URGENT`, ou échues aujourd’hui ou avant (Paris). |
 | `plane` | Tickets Plane actifs (`Ready for Agent`, `In Progress`, `In Review`) et PR liée (VTOS-12, `loadPlaneTicketsData`). |
 | `github` | Résumé PR ouvertes et CI agrégée (VTOS-11, `summarizeGitHubHome`). |
-| `siteAlerts` | Alertes dérivées de « État des sites » (VTOS-6, `buildWebsitePortfolio`) : `no_status` (URL ou projet sans statut dérivable) et `live_without_maintenance` (site en ligne sans contrat de maintenance actif). Pas de monitoring HTTP en V1. |
+| `siteAlerts` | Alertes dérivées de « État des sites » (VTOS-6, `buildWebsitePortfolio`) : `no_status` (URL ou projet sans statut dérivable) et `live_without_maintenance` (site en ligne sans contrat de maintenance actif). |
+| `sites` | Compteurs monitoring HTTP/SSL (VTOS-14) pour les sites `LIVE` / `MAINTENANCE` du périmètre : `total`, `up`, `down`, `unknown`, `alerts` (`total`, `down`, `ssl`). Lecture base seule, aucune sonde pendant la requête. |
+| `storage` | Espace disque du **hôte** qui exécute Next.js (`fs.statfs` du répertoire de travail) : `freeGiB`, `totalGiB`, `usedRatio`, ou `null` si indisponible. Ce n’est pas une métrique VPS distante ni un inventaire stockage clients. |
 
 Réponse `data` :
 
@@ -153,6 +155,8 @@ Réponse `data` :
 | `plane` | `state` (`ok`, `unconfigured`, `error`), `total`, `items` (8 au plus : `key`, `title`, `url`, `status`, `priority`, `pullRequest`, `project`), `warning` |
 | `github` | `status` (`ok`, `unconfigured`, `error`, `empty`), `repositoryCount`, `failedRepositoryCount`, `openPullRequests`, `ci` (`success`, `failure`, `pending`, `none`, `unknown`) |
 | `siteAlerts` | `total` et `items` (10 au plus) : `companyId`, `companyName`, `kind`, `message`, `project` |
+| `sites` | `total`, `up`, `down`, `unknown`, `alerts` (`total`, `down`, `ssl`) |
+| `storage` | `{ freeGiB, totalGiB, usedRatio }` ou `null` |
 
 `mine` n’est vrai que pour une session. Un jeton n’a pas d’utilisateur : il ne voit pas de tâche « perso ».
 

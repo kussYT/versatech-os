@@ -116,6 +116,17 @@ function boardBody(board: WidgetBoard, banner: { tone: WidgetTone; text: string 
     body.push(text(banner.text, { size: "Small", color: COLORS[banner.tone], spacing: "Small" }));
   }
 
+  if (board.emptyDay) {
+    body.push(text("Rien de prévu aujourd'hui", { weight: "Bolder", spacing: "Medium" }));
+    body.push(
+      text(
+        board.hud.rings.map((ring) => `${ring.label}: ${ring.metric}`).join(" · "),
+        { size: "Small", isSubtle: true, spacing: "Small" },
+      ),
+    );
+    return body;
+  }
+
   if (board.size === "compact") {
     if (board.nextAction) {
       body.push(

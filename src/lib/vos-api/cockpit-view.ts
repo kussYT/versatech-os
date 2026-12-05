@@ -4,6 +4,7 @@ import type { GitHubCiState } from "@/lib/integrations/github-pulls";
 import type { PlaneBoardStatus } from "@/lib/integrations/plane-tickets";
 import { countTodayAppointments } from "@/lib/services/today/project-focus";
 import type { WebsitePortfolio } from "@/lib/website/portfolio";
+import type { VosCockpitStorage } from "./host-storage";
 
 export const VOS_COCKPIT_TIMEZONE = "Europe/Paris" as const;
 
@@ -64,12 +65,23 @@ export type CockpitSiteAlertRow = {
   project: CockpitRef | null;
 };
 
+/** Agrégat monitoring HTTP/SSL (VTOS-14) pour le HUD widget : sites LIVE / MAINTENANCE du périmètre. */
+export type CockpitSitesMonitoring = {
+  total: number;
+  up: number;
+  down: number;
+  unknown: number;
+  alerts: { total: number; down: number; ssl: number };
+};
+
 export type CockpitSource = {
   appointments: readonly CockpitEventRow[];
   tasks: { rows: readonly CockpitTaskRow[]; actorId: string | null };
   plane: CockpitPlaneSource;
   github: GitHubHomeSummary;
   siteAlerts: readonly CockpitSiteAlertRow[];
+  sites: CockpitSitesMonitoring;
+  storage: VosCockpitStorage | null;
 };
 
 export type VosCockpitAppointment = {
@@ -133,12 +145,24 @@ export type VosCockpit = {
     ci: GitHubCiState;
   };
   siteAlerts: { total: number; items: VosCockpitSiteAlert[] };
+  /** Supervision HTTP/SSL des sites en ligne (LIVE / MAINTENANCE) du périmètre. */
+  sites: CockpitSitesMonitoring;
+  /** Espace disque du hôte d'application (`fs.statfs`), ou null si indisponible. */
+  storage: VosCockpitStorage | null;
 };
 
 const SITE_ALERT_MESSAGES: Record<CockpitSiteAlertKind, string> = {
   no_status: "Site sans statut dérivable : projet ou URL à qualifier.",
   live_without_maintenance: "Site en ligne sans contrat de maintenance actif.",
 };
+
+function projectInScope(
+  project: { id: string } | null,
+  projectIds: readonly string[] | null,
+): boolean {
+  if (projectIds === null) return true;
+  return project !== null && projectIds.includes(project.id);
+}
 
 /**
  * Alertes dérivées de « État des sites » (VTOS-6) : aucune règle de statut ici.
@@ -148,15 +172,12 @@ export function siteAlertsFromPortfolio(
   portfolio: WebsitePortfolio,
   projectIds: readonly string[] | null,
 ): CockpitSiteAlertRow[] {
-  const allowed = projectIds ? new Set(projectIds) : null;
-  const inScope = (project: CockpitRef | null) =>
-    allowed === null || (project !== null && allowed.has(project.id));
   const ref = (project: { id: string; name: string } | null) =>
     project ? { id: project.id, name: project.name } : null;
 
   return [
     ...portfolio.unresolved
-      .filter((row) => inScope(row.project))
+      .filter((row) => projectInScope(row.project, projectIds))
       .map((row) => ({
         companyId: row.companyId,
         companyName: row.companyName,
@@ -164,7 +185,7 @@ export function siteAlertsFromPortfolio(
         project: ref(row.project),
       })),
     ...portfolio.rows
-      .filter((row) => row.status === "LIVE" && inScope(row.project))
+      .filter((row) => row.status === "LIVE" && projectInScope(row.project, projectIds))
       .map((row) => ({
         companyId: row.companyId,
         companyName: row.companyName,
@@ -172,6 +193,58 @@ export function siteAlertsFromPortfolio(
         project: ref(row.project),
       })),
   ];
+}
+
+export const EMPTY_SITES_MONITORING: CockpitSitesMonitoring = {
+  total: 0,
+  up: 0,
+  down: 0,
+  unknown: 0,
+  alerts: { total: 0, down: 0, ssl: 0 },
+};
+
+/**
+ * Compteurs HUD depuis le portfolio (VTOS-14) : uniquement LIVE / MAINTENANCE du périmètre.
+ * Réutilise `monitoring` / `monitoringAlerts` déjà calculés — aucune sonde HTTP ici.
+ */
+export function siteMonitoringFromPortfolio(
+  portfolio: WebsitePortfolio,
+  projectIds: readonly string[] | null,
+): CockpitSitesMonitoring {
+  if (projectIds?.length === 0) return EMPTY_SITES_MONITORING;
+
+  const rows = portfolio.rows.filter(
+    (row) =>
+      (row.status === "LIVE" || row.status === "MAINTENANCE") &&
+      projectInScope(row.project, projectIds),
+  );
+
+  let up = 0;
+  let down = 0;
+  let unknown = 0;
+  for (const row of rows) {
+    const availability = row.monitoring?.availability;
+    if (availability === "UP") up += 1;
+    else if (availability === "DOWN") down += 1;
+    else unknown += 1;
+  }
+
+  const companyIds = new Set(rows.map((row) => row.companyId));
+  let alertDown = 0;
+  let alertSsl = 0;
+  for (const alert of portfolio.monitoringAlerts) {
+    if (!companyIds.has(alert.companyId)) continue;
+    if (alert.kind === "down") alertDown += 1;
+    else if (alert.kind === "ssl") alertSsl += 1;
+  }
+
+  return {
+    total: rows.length,
+    up,
+    down,
+    unknown,
+    alerts: { total: alertDown + alertSsl, down: alertDown, ssl: alertSsl },
+  };
 }
 
 function isOpen(status: CockpitTaskRow["status"]): status is "TODO" | "IN_PROGRESS" {
@@ -314,5 +387,7 @@ export function toVosCockpit(source: CockpitSource, now: Date): VosCockpit {
         project: alert.project ? { id: alert.project.id, name: alert.project.name } : null,
       })),
     },
+    sites: source.sites,
+    storage: source.storage,
   };
 }

@@ -12,12 +12,16 @@ import { logServerError } from "@/lib/observability/log-error";
 import { loadGitHubOverviewData } from "@/lib/queries/github";
 import { loadPlaneTicketsData } from "@/lib/queries/plane";
 import { loadWebsitePortfolioData } from "@/lib/queries/websites";
+import { readHostStorage, type VosCockpitStorage } from "./host-storage";
 import {
   COCKPIT_PRIORITIES,
+  EMPTY_SITES_MONITORING,
   siteAlertsFromPortfolio,
+  siteMonitoringFromPortfolio,
   type CockpitEventRow,
   type CockpitPlaneSource,
   type CockpitSiteAlertRow,
+  type CockpitSitesMonitoring,
   type CockpitSource,
   type CockpitTaskRow,
 } from "./cockpit-view";
@@ -25,12 +29,19 @@ import {
 /** `projectIds` est null pour une session navigateur : pas de filtre par projet. */
 export type CockpitScope = { actorId: string | null; projectIds: readonly string[] | null };
 
+export type CockpitWebsiteBundle = {
+  siteAlerts: readonly CockpitSiteAlertRow[];
+  sites: CockpitSitesMonitoring;
+};
+
 export type CockpitSources = {
   appointments(scope: CockpitScope, now: Date): Promise<readonly CockpitEventRow[]>;
   tasks(scope: CockpitScope, now: Date): Promise<readonly CockpitTaskRow[]>;
   plane(scope: CockpitScope): Promise<CockpitPlaneSource>;
   github(scope: CockpitScope): Promise<GitHubHomeSummary>;
-  siteAlerts(scope: CockpitScope, now: Date): Promise<readonly CockpitSiteAlertRow[]>;
+  /** Une seule lecture portfolio : alertes VTOS-6 + compteurs monitoring VTOS-14. */
+  websites(scope: CockpitScope, now: Date): Promise<CockpitWebsiteBundle>;
+  storage(): Promise<VosCockpitStorage | null>;
 };
 
 const EXTERNAL_TIMEOUT_MS = 6_000;
@@ -140,9 +151,19 @@ export const defaultCockpitSources: CockpitSources = {
     }
   },
 
-  async siteAlerts(scope, now) {
-    if (scope.projectIds?.length === 0) return [];
-    return siteAlertsFromPortfolio(await loadWebsitePortfolioData(now), scope.projectIds);
+  async websites(scope, now) {
+    if (scope.projectIds?.length === 0) {
+      return { siteAlerts: [], sites: EMPTY_SITES_MONITORING };
+    }
+    const portfolio = await loadWebsitePortfolioData(now);
+    return {
+      siteAlerts: siteAlertsFromPortfolio(portfolio, scope.projectIds),
+      sites: siteMonitoringFromPortfolio(portfolio, scope.projectIds),
+    };
+  },
+
+  async storage() {
+    return readHostStorage();
   },
 };
 
@@ -151,12 +172,21 @@ export async function loadCockpitSource(
   now: Date,
   sources: CockpitSources = defaultCockpitSources,
 ): Promise<CockpitSource> {
-  const [appointments, tasks, plane, github, siteAlerts] = await Promise.all([
+  const [appointments, tasks, plane, github, websites, storage] = await Promise.all([
     sources.appointments(scope, now),
     sources.tasks(scope, now),
     sources.plane(scope),
     sources.github(scope),
-    sources.siteAlerts(scope, now),
+    sources.websites(scope, now),
+    sources.storage(),
   ]);
-  return { appointments, tasks: { rows: tasks, actorId: scope.actorId }, plane, github, siteAlerts };
+  return {
+    appointments,
+    tasks: { rows: tasks, actorId: scope.actorId },
+    plane,
+    github,
+    siteAlerts: websites.siteAlerts,
+    sites: websites.sites,
+    storage,
+  };
 }

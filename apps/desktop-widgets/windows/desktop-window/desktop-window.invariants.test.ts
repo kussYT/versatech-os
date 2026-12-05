@@ -111,6 +111,11 @@ describe("desktop window (W-5) invariants", () => {
     assert.match(project, /Microsoft\.Web\.WebView2" Version="\d+\.\d+\.\d+\.\d+"/);
   });
 
+  test("acrylic tint stays light and WebView2 background is transparent", () => {
+    assert.match(read(join(src, "Platform", "WindowBackdrop.cs")), /alpha = 0x48/);
+    assert.match(read(join(src, "MainWindow.xaml.cs")), /DefaultBackgroundColor = System\.Drawing\.Color\.Transparent/);
+  });
+
   test("scripts are ASCII only and use CRLF (PowerShell 5.1 reads BOM-less files as ANSI)", () => {
     for (const script of [
       join(here, "install.ps1"),

@@ -4,19 +4,87 @@
   "version": "1.5",
   "body": [
     {
+      "type": "Container",
+      "selectAction": {
+        "type": "Action.OpenUrl",
+        "url": "https://os.example.test/"
+      },
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "Aujourd'hui",
+          "wrap": false,
+          "weight": "Bolder",
+          "size": "Medium"
+        }
+      ]
+    },
+    {
+      "type": "ColumnSet",
+      "spacing": "Small",
+      "columns": [
+        {
+          "type": "Column",
+          "width": "stretch",
+          "style": "emphasis",
+          "roundedCorners": true,
+          "items": [
+            {
+              "type": "TextBlock",
+              "text": "0",
+              "wrap": false,
+              "size": "ExtraLarge",
+              "weight": "Bolder"
+            },
+            {
+              "type": "TextBlock",
+              "text": "rendez-vous",
+              "wrap": false,
+              "size": "Small",
+              "isSubtle": true,
+              "spacing": "None"
+            }
+          ]
+        },
+        {
+          "type": "Column",
+          "width": "stretch",
+          "style": "emphasis",
+          "roundedCorners": true,
+          "items": [
+            {
+              "type": "TextBlock",
+              "text": "0",
+              "wrap": false,
+              "size": "ExtraLarge",
+              "weight": "Bolder"
+            },
+            {
+              "type": "TextBlock",
+              "text": "tâche",
+              "wrap": false,
+              "size": "Small",
+              "isSubtle": true,
+              "spacing": "None"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "type": "TextBlock",
       "text": "Rien de prévu aujourd'hui",
       "wrap": true,
       "weight": "Bolder",
-      "size": "Default",
-      "color": "Default"
-    }
-  ],
-  "actions": [
+      "spacing": "Medium"
+    },
     {
-      "type": "Action.OpenUrl",
-      "title": "Ouvrir Versatech OS",
-      "url": "https://os.example.test/"
+      "type": "TextBlock",
+      "text": "Sites up: — · Go restants: N/D · État sites: —",
+      "wrap": true,
+      "size": "Small",
+      "isSubtle": true,
+      "spacing": "Small"
     }
   ]
 }

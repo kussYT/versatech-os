@@ -9,7 +9,9 @@ import { VOS_OPERATIONS, type ApiGrant } from "./access";
 import { readCockpitForApi } from "./cockpit";
 import type { CockpitScope, CockpitSources } from "./cockpit-sources";
 import {
+  EMPTY_SITES_MONITORING,
   siteAlertsFromPortfolio,
+  siteMonitoringFromPortfolio,
   toVosCockpit,
   type CockpitEventRow,
   type CockpitSource,
@@ -63,7 +65,8 @@ function emptySources(calls: CockpitScope[] = []): CockpitSources {
     tasks: async () => [],
     plane: async () => ({ state: "ok", tickets: [], pullRequestsWarning: null }),
     github: async () => EMPTY_GITHUB_HOME,
-    siteAlerts: async () => [],
+    websites: async () => ({ siteAlerts: [], sites: EMPTY_SITES_MONITORING }),
+    storage: async () => null,
   };
 }
 
@@ -73,6 +76,8 @@ const emptySource: CockpitSource = {
   plane: { state: "unconfigured" },
   github: EMPTY_GITHUB_HOME,
   siteAlerts: [],
+  sites: EMPTY_SITES_MONITORING,
+  storage: null,
 };
 
 describe("cockpit.read — identité et droits", () => {
@@ -344,6 +349,131 @@ describe("cockpit.read — alertes sites (VTOS-6)", () => {
     assert.equal(view.siteAlerts.total, 4);
     assert.match(view.siteAlerts.items[0]?.message ?? "", /sans statut/);
     assert.match(view.siteAlerts.items[2]?.message ?? "", /maintenance/);
+  });
+});
+
+describe("cockpit.read — monitoring sites HUD (VTOS-14)", () => {
+  const portfolio: WebsitePortfolio = {
+    counts: { IN_DEVELOPMENT: 0, LIVE: 2, MAINTENANCE: 1, INACTIVE: 0 },
+    rows: [
+      {
+        companyId: "co_up",
+        companyName: "Up SARL",
+        href: "/entreprises/co_up",
+        url: { href: "https://up.test", host: "up.test", raw: "https://up.test" },
+        status: "LIVE",
+        project: { id: "proj_allowed", name: "P", status: "COMPLETED", href: "/projets/proj_allowed", source: "archived" },
+        goLiveAt: null,
+        maintenance: null,
+        selectedExplicitly: false,
+        monitoring: {
+          httpStatus: 200,
+          availability: "UP",
+          sslValid: true,
+          sslExpiresAt: "2027-06-01T00:00:00.000Z",
+          responseTimeMs: 120,
+          lastCheckedAt: "2026-12-03T09:00:00.000Z",
+          incidents: [],
+          alerts: [],
+        },
+      },
+      {
+        companyId: "co_down",
+        companyName: "Down SA",
+        href: "/entreprises/co_down",
+        url: { href: "https://down.test", host: "down.test", raw: "https://down.test" },
+        status: "LIVE",
+        project: { id: "proj_allowed", name: "P", status: "COMPLETED", href: "/projets/proj_allowed", source: "archived" },
+        goLiveAt: null,
+        maintenance: null,
+        selectedExplicitly: false,
+        monitoring: {
+          httpStatus: 503,
+          availability: "DOWN",
+          sslValid: true,
+          sslExpiresAt: "2027-01-01T00:00:00.000Z",
+          responseTimeMs: null,
+          lastCheckedAt: "2026-12-03T09:00:00.000Z",
+          incidents: [],
+          alerts: [{ kind: "down", message: "Site inaccessible (HTTP 503)." }],
+        },
+      },
+      {
+        companyId: "co_ssl",
+        companyName: "Ssl SARL",
+        href: "/entreprises/co_ssl",
+        url: { href: "https://ssl.test", host: "ssl.test", raw: "https://ssl.test" },
+        status: "MAINTENANCE",
+        project: { id: "proj_denied", name: "Autre", status: "COMPLETED", href: "/projets/proj_denied", source: "archived" },
+        goLiveAt: null,
+        maintenance: null,
+        selectedExplicitly: false,
+        monitoring: {
+          httpStatus: 200,
+          availability: "UP",
+          sslValid: true,
+          sslExpiresAt: "2026-12-10T00:00:00.000Z",
+          responseTimeMs: 80,
+          lastCheckedAt: "2026-12-03T09:00:00.000Z",
+          incidents: [],
+          alerts: [{ kind: "ssl", message: "Certificat SSL expire bientôt." }],
+        },
+      },
+    ],
+    monitoringAlerts: [
+      {
+        companyId: "co_down",
+        companyName: "Down SA",
+        href: "/entreprises/co_down",
+        host: "down.test",
+        kind: "down",
+        message: "Site inaccessible (HTTP 503).",
+      },
+      {
+        companyId: "co_ssl",
+        companyName: "Ssl SARL",
+        href: "/entreprises/co_ssl",
+        host: "ssl.test",
+        kind: "ssl",
+        message: "Certificat SSL expire bientôt.",
+      },
+    ],
+    unresolved: [],
+  };
+
+  test("agrège up/down/unknown et alertes du périmètre", () => {
+    assert.deepEqual(siteMonitoringFromPortfolio(portfolio, null), {
+      total: 3,
+      up: 2,
+      down: 1,
+      unknown: 0,
+      alerts: { total: 2, down: 1, ssl: 1 },
+    });
+  });
+
+  test("un jeton ne compte que ses projets ; liste vide = zéro", () => {
+    assert.deepEqual(siteMonitoringFromPortfolio(portfolio, ["proj_allowed"]), {
+      total: 2,
+      up: 1,
+      down: 1,
+      unknown: 0,
+      alerts: { total: 1, down: 1, ssl: 0 },
+    });
+    assert.deepEqual(siteMonitoringFromPortfolio(portfolio, []), EMPTY_SITES_MONITORING);
+  });
+
+  test("le payload cockpit expose sites et storage", () => {
+    const view = toVosCockpit(
+      {
+        ...emptySource,
+        sites: siteMonitoringFromPortfolio(portfolio, null),
+        storage: { freeGiB: 12.5, totalGiB: 40, usedRatio: 0.688 },
+      },
+      now,
+    );
+    assert.equal(view.sites.up, 2);
+    assert.equal(view.sites.alerts.ssl, 1);
+    assert.equal(view.storage?.freeGiB, 12.5);
   });
 });
 
