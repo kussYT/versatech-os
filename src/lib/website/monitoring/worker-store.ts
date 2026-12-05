@@ -1,15 +1,19 @@
 import "server-only";
 
 import { loadWebsitePortfolioData } from "@/lib/queries/websites";
+import { isMonitoredPortfolioStatus } from "@/lib/website/portfolio";
 import type { MonitoringStore } from "./run";
 import { loadLatestChecks, recordWebsiteCheck } from "./store";
 
-/** Sites suivis : « En ligne » et « En maintenance » avec une URL (statut métier = `buildWebsiteStatus`). */
+/**
+ * Sites suivis : IN_DEVELOPMENT / LIVE / MAINTENANCE avec une URL
+ * (statut métier = `buildWebsiteStatus` ; préprod / preview inclus).
+ */
 export const prismaMonitoringStore: MonitoringStore = {
   async listTargets() {
     const portfolio = await loadWebsitePortfolioData();
     const targets = portfolio.rows.flatMap((row) =>
-      (row.status === "LIVE" || row.status === "MAINTENANCE") && row.url
+      isMonitoredPortfolioStatus(row.status) && row.url
         ? [{ companyId: row.companyId, url: row.url.href }]
         : [],
     );
