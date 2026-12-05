@@ -3,7 +3,8 @@
  *
  * Aucune règle de statut ici : tout passe par `buildWebsiteStatus`
  * (LIVE = ProjectStatus.COMPLETED). Le monitoring HTTP/SSL est fourni par ligne (VTOS-14) ;
- * seuls les sites LIVE / MAINTENANCE remontent des alertes.
+ * les sites IN_DEVELOPMENT / LIVE / MAINTENANCE avec URL sont sondés et alertés
+ * (préprod / preview inclus — HUD widget + worker).
  */
 
 import {
@@ -26,6 +27,24 @@ export const PORTFOLIO_STATUSES = [
 ] as const satisfies readonly WebsiteStatusCode[];
 
 export type PortfolioStatusCode = (typeof PORTFOLIO_STATUSES)[number];
+
+/**
+ * Statuts portfolio éligibles au worker HTTP/SSL (VTOS-14) et au HUD widget.
+ * IN_DEVELOPMENT inclus : préprod / preview ont une URL à surveiller sans inventer un go-live.
+ */
+export const MONITORED_PORTFOLIO_STATUSES = [
+  "IN_DEVELOPMENT",
+  "LIVE",
+  "MAINTENANCE",
+] as const satisfies readonly PortfolioStatusCode[];
+
+export type MonitoredPortfolioStatus = (typeof MONITORED_PORTFOLIO_STATUSES)[number];
+
+export function isMonitoredPortfolioStatus(
+  status: PortfolioStatusCode | WebsiteStatusCode | null | undefined,
+): status is MonitoredPortfolioStatus {
+  return status != null && (MONITORED_PORTFOLIO_STATUSES as readonly string[]).includes(status);
+}
 
 export type WebsiteCompanyInput = {
   id: string;
@@ -142,7 +161,7 @@ export function buildWebsitePortfolio(
         selectedExplicitly: view.project?.source === "explicit",
         monitoring: view.monitoring,
       });
-      if (view.status === "LIVE" || view.status === "MAINTENANCE") {
+      if (isMonitoredPortfolioStatus(view.status) && view.url) {
         for (const alert of view.monitoring?.alerts ?? []) {
           monitoringAlerts.push({
             companyId: company.id,

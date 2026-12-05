@@ -193,7 +193,7 @@ describe("buildWebsitePortfolio — alertes de supervision (VTOS-14)", () => {
     alerts,
   });
 
-  it("remonte DOWN avant SSL, seulement pour les sites en ligne ou en maintenance", () => {
+  it("remonte DOWN avant SSL pour les sites monitorés (dev / live / maintenance)", () => {
     const portfolio = buildWebsitePortfolio(
       [
         company({
@@ -217,6 +217,13 @@ describe("buildWebsitePortfolio — alertes de supervision (VTOS-14)", () => {
           projects: [{ ...completed("p_dev"), status: "ACTIVE", completedAt: null }],
           monitoring: monitored([{ kind: "down", message: "Site injoignable." }]),
         }),
+        company({
+          id: "c_inactive",
+          name: "Archivé",
+          website: "https://archive.test",
+          projects: [{ ...completed("p_arch"), status: "ARCHIVED" }],
+          monitoring: monitored([{ kind: "down", message: "Hors périmètre." }]),
+        }),
       ],
       now,
     );
@@ -225,6 +232,7 @@ describe("buildWebsitePortfolio — alertes de supervision (VTOS-14)", () => {
       portfolio.monitoringAlerts.map((alert) => [alert.companyId, alert.kind]),
       [
         ["c_down", "down"],
+        ["c_dev", "down"],
         ["c_ssl", "ssl"],
       ],
     );

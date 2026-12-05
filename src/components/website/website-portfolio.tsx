@@ -153,7 +153,8 @@ function SiteRow({ row }: { row: WebsitePortfolioRow }) {
             {row.selectedExplicitly ? " · choisi" : ""}
           </Link>
         ) : null}
-        {row.status === "LIVE" || row.status === "MAINTENANCE" ? (
+        {row.url &&
+        (row.status === "IN_DEVELOPMENT" || row.status === "LIVE" || row.status === "MAINTENANCE") ? (
           <MonitoringSummary monitoring={row.monitoring} />
         ) : null}
       </div>

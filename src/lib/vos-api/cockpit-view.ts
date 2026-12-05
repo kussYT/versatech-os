@@ -3,7 +3,7 @@ import type { GitHubHomeStatus, GitHubHomeSummary } from "@/lib/dashboard/github
 import type { GitHubCiState } from "@/lib/integrations/github-pulls";
 import type { PlaneBoardStatus } from "@/lib/integrations/plane-tickets";
 import { countTodayAppointments } from "@/lib/services/today/project-focus";
-import type { WebsitePortfolio } from "@/lib/website/portfolio";
+import { isMonitoredPortfolioStatus, type WebsitePortfolio } from "@/lib/website/portfolio";
 import type { VosCockpitHost, VosCockpitStorage } from "./host-storage";
 
 export const VOS_COCKPIT_TIMEZONE = "Europe/Paris" as const;
@@ -65,7 +65,7 @@ export type CockpitSiteAlertRow = {
   project: CockpitRef | null;
 };
 
-/** Agrégat monitoring HTTP/SSL (VTOS-14) pour le HUD widget : sites LIVE / MAINTENANCE du périmètre. */
+/** Agrégat monitoring HTTP/SSL (VTOS-14) pour le HUD widget : sites monitorés du périmètre. */
 export type CockpitSitesMonitoring = {
   total: number;
   up: number;
@@ -147,7 +147,7 @@ export type VosCockpit = {
     ci: GitHubCiState;
   };
   siteAlerts: { total: number; items: VosCockpitSiteAlert[] };
-  /** Supervision HTTP/SSL des sites en ligne (LIVE / MAINTENANCE) du périmètre. */
+  /** Supervision HTTP/SSL des sites monitorés (IN_DEVELOPMENT / LIVE / MAINTENANCE) du périmètre. */
   sites: CockpitSitesMonitoring;
   /** Espace disque du hôte d'application (`fs.statfs`), ou null si indisponible. */
   storage: VosCockpitStorage | null;
@@ -210,7 +210,8 @@ export const EMPTY_SITES_MONITORING: CockpitSitesMonitoring = {
 };
 
 /**
- * Compteurs HUD depuis le portfolio (VTOS-14) : uniquement LIVE / MAINTENANCE du périmètre.
+ * Compteurs HUD depuis le portfolio (VTOS-14) : IN_DEVELOPMENT / LIVE / MAINTENANCE du périmètre
+ * (URL requise côté portfolio pour que `monitoring` existe).
  * Réutilise `monitoring` / `monitoringAlerts` déjà calculés — aucune sonde HTTP ici.
  */
 export function siteMonitoringFromPortfolio(
@@ -221,7 +222,8 @@ export function siteMonitoringFromPortfolio(
 
   const rows = portfolio.rows.filter(
     (row) =>
-      (row.status === "LIVE" || row.status === "MAINTENANCE") &&
+      isMonitoredPortfolioStatus(row.status) &&
+      row.url != null &&
       projectInScope(row.project, projectIds),
   );
 

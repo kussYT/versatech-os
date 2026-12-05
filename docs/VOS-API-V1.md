@@ -142,7 +142,7 @@ Chaque section réutilise le code existant, sans règle dupliquée :
 | `plane` | Tickets Plane actifs (`Ready for Agent`, `In Progress`, `In Review`) et PR liée (VTOS-12, `loadPlaneTicketsData`). |
 | `github` | Résumé PR ouvertes et CI agrégée (VTOS-11, `summarizeGitHubHome`). |
 | `siteAlerts` | Alertes dérivées de « État des sites » (VTOS-6, `buildWebsitePortfolio`) : `no_status` (URL ou projet sans statut dérivable) et `live_without_maintenance` (site en ligne sans contrat de maintenance actif). |
-| `sites` | Compteurs monitoring HTTP/SSL (VTOS-14) pour les sites `LIVE` / `MAINTENANCE` du périmètre : `total`, `up`, `down`, `unknown`, `alerts` (`total`, `down`, `ssl`). Lecture base seule, aucune sonde pendant la requête. |
+| `sites` | Compteurs monitoring HTTP/SSL (VTOS-14) pour les sites `IN_DEVELOPMENT` / `LIVE` / `MAINTENANCE` du périmètre qui ont une URL : `total`, `up`, `down`, `unknown`, `alerts` (`total`, `down`, `ssl`). Lecture base seule, aucune sonde pendant la requête. Préprod / preview inclus (pas de go-live inventé). |
 | `storage` | Espace disque du **hôte** qui exécute Next.js (`fs.statfs` du répertoire de travail) : `freeGiB`, `totalGiB`, `usedRatio`, ou `null` si indisponible. Ce n’est pas une métrique VPS distante ni un inventaire stockage clients. |
 | `host` | RAM et charge CPU 1 min du même hôte (`os.freemem` / `totalmem`, `os.loadavg`) : `{ memory, load }`, chaque sous-champ nullable. Aucun secret, aucune sonde distante. |
 

@@ -464,6 +464,73 @@ describe("cockpit.read — monitoring sites HUD (VTOS-14)", () => {
     assert.deepEqual(siteMonitoringFromPortfolio(portfolio, []), EMPTY_SITES_MONITORING);
   });
 
+  test("IN_DEVELOPMENT avec URL entre dans le HUD (préprod / preview)", () => {
+    const withDev: WebsitePortfolio = {
+      ...portfolio,
+      counts: { ...portfolio.counts, IN_DEVELOPMENT: 1 },
+      rows: [
+        ...portfolio.rows,
+        {
+          companyId: "co_preview",
+          companyName: "Preview SARL",
+          href: "/entreprises/co_preview",
+          url: {
+            href: "https://preview.example.test",
+            host: "preview.example.test",
+            raw: "https://preview.example.test",
+          },
+          status: "IN_DEVELOPMENT",
+          project: {
+            id: "proj_preview",
+            name: "Préprod",
+            status: "ACTIVE",
+            href: "/projets/proj_preview",
+            source: "archived",
+          },
+          goLiveAt: null,
+          maintenance: null,
+          selectedExplicitly: false,
+          monitoring: {
+            httpStatus: 200,
+            availability: "UP",
+            sslValid: true,
+            sslExpiresAt: "2027-06-01T00:00:00.000Z",
+            responseTimeMs: 90,
+            lastCheckedAt: "2026-12-03T09:00:00.000Z",
+            incidents: [],
+            alerts: [],
+          },
+        },
+        {
+          companyId: "co_dev_nourl",
+          companyName: "Sans URL",
+          href: "/entreprises/co_dev_nourl",
+          url: null,
+          status: "IN_DEVELOPMENT",
+          project: {
+            id: "proj_nourl",
+            name: "Chantier",
+            status: "ACTIVE",
+            href: "/projets/proj_nourl",
+            source: "archived",
+          },
+          goLiveAt: null,
+          maintenance: null,
+          selectedExplicitly: false,
+          monitoring: null,
+        },
+      ],
+    };
+
+    assert.deepEqual(siteMonitoringFromPortfolio(withDev, null), {
+      total: 4,
+      up: 3,
+      down: 1,
+      unknown: 0,
+      alerts: { total: 2, down: 1, ssl: 1 },
+    });
+  });
+
   test("le payload cockpit expose sites, storage et host", () => {
     const view = toVosCockpit(
       {
