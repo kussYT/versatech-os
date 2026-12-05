@@ -95,9 +95,9 @@ function png(size, maskable) {
 // Fond translucide « glass » des Adaptive Cards (option `glassBackground`) : halos doux, alpha faible pour se
 // fondre dans le thème clair ou sombre de Windows. Aucune donnée, aucun secret.
 const HALOS = [
-  { u: 0.1, v: 0.0, rx: 0.7, ry: 0.55, color: [167, 139, 250], alpha: 0.34 },
-  { u: 0.96, v: 0.08, rx: 0.62, ry: 0.5, color: [56, 189, 248], alpha: 0.3 },
-  { u: 1.0, v: 0.72, rx: 0.56, ry: 0.46, color: [251, 146, 120], alpha: 0.2 },
+  { u: 0.1, v: 0.0, rx: 0.7, ry: 0.55, color: [56, 189, 248], alpha: 0.34 },
+  { u: 0.96, v: 0.08, rx: 0.62, ry: 0.5, color: [14, 165, 233], alpha: 0.3 },
+  { u: 1.0, v: 0.72, rx: 0.56, ry: 0.46, color: [45, 212, 191], alpha: 0.2 },
   { u: 0.0, v: 1.0, rx: 0.62, ry: 0.48, color: [125, 211, 252], alpha: 0.3 },
 ];
 

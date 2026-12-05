@@ -116,14 +116,26 @@ function boardBody(board: WidgetBoard, banner: { tone: WidgetTone; text: string 
     body.push(text(banner.text, { size: "Small", color: COLORS[banner.tone], spacing: "Small" }));
   }
 
-  if (board.emptyDay) {
-    body.push(text("Rien de prévu aujourd'hui", { weight: "Bolder", spacing: "Medium" }));
+  body.push(
+    text(
+      board.hud.rings.map((ring) => `${ring.label}: ${ring.metric}`).join(" · "),
+      { size: "Small", isSubtle: true, spacing: "Medium" },
+    ),
+  );
+  if (board.hud.meters.some((meter) => meter.metric !== "N/D")) {
     body.push(
       text(
-        board.hud.rings.map((ring) => `${ring.label}: ${ring.metric}`).join(" · "),
+        board.hud.meters.map((meter) => `${meter.label}: ${meter.metric}`).join(" · "),
         { size: "Small", isSubtle: true, spacing: "Small" },
       ),
     );
+  }
+  if (board.hud.statusLine) {
+    body.push(text(board.hud.statusLine, { size: "Small", isSubtle: true, spacing: "Small" }));
+  }
+
+  if (board.emptyDay) {
+    body.push(text("Rien de prévu aujourd'hui", { weight: "Bolder", spacing: "Medium" }));
     return body;
   }
 

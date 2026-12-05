@@ -6,6 +6,7 @@ import type {
   WidgetAppointment,
   WidgetAuthMode,
   WidgetCockpit,
+  WidgetHost,
   WidgetSize,
   WidgetSitesMonitoring,
   WidgetStorage,
@@ -42,8 +43,22 @@ export type WidgetHudRing = {
   tone: WidgetTone;
 };
 
+export type WidgetHudMeter = {
+  id: "memory" | "load";
+  label: string;
+  metric: string;
+  detail: string | null;
+  /** 0..1 ; null = barre inactive. */
+  ratio: number | null;
+  tone: WidgetTone;
+};
+
 export type WidgetHud = {
   rings: readonly WidgetHudRing[];
+  /** RAM + charge VPS / hôte quand l’API les expose. */
+  meters: readonly WidgetHudMeter[];
+  /** Résumé court des alertes HTTP/SSL (sous les anneaux). */
+  statusLine: string | null;
 };
 
 export type WidgetBoard = {
@@ -162,8 +177,82 @@ function formatGiB(value: number): string {
   return Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1);
 }
 
-/** Anneaux HUD : sites up, Go restants (hôte), état (sans alerte DOWN/SSL). */
-export function buildHud(sites: WidgetSitesMonitoring, storage: WidgetStorage | null): WidgetHud {
+function usedTone(usedRatio: number | null): WidgetTone {
+  if (usedRatio === null) return "neutral";
+  if (usedRatio >= 0.9) return "danger";
+  if (usedRatio >= 0.75) return "warning";
+  return "info";
+}
+
+function percent(ratio: number): string {
+  return `${Math.round(clampRatio(ratio) * 100)} %`;
+}
+
+function buildHostMeters(host: WidgetHost): WidgetHudMeter[] {
+  const meters: WidgetHudMeter[] = [];
+  if (host.memory) {
+    meters.push({
+      id: "memory",
+      label: "RAM",
+      metric: percent(host.memory.usedRatio),
+      detail: `${formatGiB(host.memory.freeGiB)} Go libres`,
+      ratio: clampRatio(host.memory.usedRatio),
+      tone: usedTone(host.memory.usedRatio),
+    });
+  } else {
+    meters.push({
+      id: "memory",
+      label: "RAM",
+      metric: "N/D",
+      detail: null,
+      ratio: null,
+      tone: "neutral",
+    });
+  }
+  if (host.load) {
+    meters.push({
+      id: "load",
+      label: "Charge",
+      metric: host.load.load1.toFixed(2),
+      detail: `${host.load.cores} cœurs`,
+      ratio: clampRatio(host.load.loadRatio),
+      tone: usedTone(host.load.loadRatio),
+    });
+  } else {
+    meters.push({
+      id: "load",
+      label: "Charge",
+      metric: "N/D",
+      detail: null,
+      ratio: null,
+      tone: "neutral",
+    });
+  }
+  return meters;
+}
+
+function buildStatusLine(sites: WidgetSitesMonitoring, siteAlertTotal: number): string | null {
+  if (sites.total === 0 && siteAlertTotal === 0) return null;
+  const parts: string[] = [];
+  if (sites.total > 0) {
+    parts.push(`${sites.up}/${sites.total} up`);
+    if (sites.down > 0) parts.push(plural(sites.down, "down", "down"));
+    if (sites.alerts.ssl > 0) parts.push(plural(sites.alerts.ssl, "SSL", "SSL"));
+    if (sites.unknown > 0) parts.push(plural(sites.unknown, "inconnu", "inconnus"));
+  }
+  if (siteAlertTotal > 0) {
+    parts.push(plural(siteAlertTotal, "alerte portefeuille", "alertes portefeuille"));
+  }
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+/** Anneaux HUD : sites up, Go restants (hôte), état (sans alerte DOWN/SSL) + barres RAM/charge. */
+export function buildHud(
+  sites: WidgetSitesMonitoring,
+  storage: WidgetStorage | null,
+  host: WidgetHost = { memory: null, load: null },
+  siteAlertTotal = 0,
+): WidgetHud {
   const sitesRatio = sites.total > 0 ? clampRatio(sites.up / sites.total) : null;
   const sitesTone: WidgetTone =
     sites.total === 0 ? "neutral" : sites.down > 0 ? "danger" : sites.unknown > 0 ? "warning" : "info";
@@ -180,14 +269,6 @@ export function buildHud(sites: WidgetSitesMonitoring, storage: WidgetStorage | 
           : "info";
 
   const storageRatio = storage ? clampRatio(storage.freeGiB / storage.totalGiB) : null;
-  const storageTone: WidgetTone =
-    storage === null
-      ? "neutral"
-      : storage.usedRatio >= 0.9
-        ? "danger"
-        : storage.usedRatio >= 0.75
-          ? "warning"
-          : "info";
 
   return {
     rings: [
@@ -203,7 +284,7 @@ export function buildHud(sites: WidgetSitesMonitoring, storage: WidgetStorage | 
         label: "Go restants",
         metric: storage ? `${formatGiB(storage.freeGiB)} Go` : "N/D",
         ratio: storageRatio,
-        tone: storageTone,
+        tone: usedTone(storage?.usedRatio ?? null),
       },
       {
         id: "sites-health",
@@ -218,6 +299,8 @@ export function buildHud(sites: WidgetSitesMonitoring, storage: WidgetStorage | 
         tone: healthTone,
       },
     ],
+    meters: buildHostMeters(host),
+    statusLine: buildStatusLine(sites, siteAlertTotal),
   };
 }
 
@@ -237,7 +320,7 @@ export function buildBoard(cockpit: WidgetCockpit, size: WidgetSize): WidgetBoar
     footer: size === "large" ? footerLines(cockpit) : [],
     shortcuts: size === "large" ? LARGE_SHORTCUTS : [],
     headerPath: WIDGET_PATHS.home,
-    hud: buildHud(cockpit.sites, cockpit.storage),
+    hud: buildHud(cockpit.sites, cockpit.storage, cockpit.host, cockpit.siteAlerts.total),
   };
 }
 

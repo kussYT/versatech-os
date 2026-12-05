@@ -8,6 +8,7 @@
  *   Adaptive Card ne peut pas les produire. L'image de fond `glass-bg.png` en donne l'illusion.
  *
  * Aucune donnée métier ici. Cohérent avec `--glass-*` de `src/app/globals.css`.
+ * Direction visuelle : verre froid bleu-cyan (pas de violet, pas cream/terracotta).
  */
 
 export type GlassTheme = {
@@ -32,58 +33,58 @@ export type GlassTheme = {
 };
 
 export const GLASS_LIGHT: GlassTheme = {
-  canvasBase: "#e9eefb",
+  canvasBase: "#d9e7f6",
   halos: [
-    { color: "rgb(167 139 250 / 0.55)", at: "8% 0%", size: "70% 55%" },
-    { color: "rgb(56 189 248 / 0.5)", at: "96% 6%", size: "62% 50%" },
-    { color: "rgb(251 146 120 / 0.34)", at: "100% 70%", size: "56% 46%" },
-    { color: "rgb(125 211 252 / 0.5)", at: "0% 100%", size: "62% 48%" },
+    { color: "rgb(56 189 248 / 0.48)", at: "6% 0%", size: "72% 58%" },
+    { color: "rgb(14 165 233 / 0.42)", at: "94% 8%", size: "60% 48%" },
+    { color: "rgb(45 212 191 / 0.28)", at: "100% 78%", size: "54% 44%" },
+    { color: "rgb(125 211 252 / 0.45)", at: "0% 100%", size: "64% 50%" },
   ],
-  panelBg: "rgb(255 255 255 / 0.42)",
-  panelBgStrong: "rgb(255 255 255 / 0.6)",
-  panelBorder: "rgb(255 255 255 / 0.7)",
-  panelHighlight: "rgb(255 255 255 / 0.85)",
-  panelShadow: "0 8px 32px rgb(31 41 80 / 0.12), 0 1px 3px rgb(31 41 80 / 0.06)",
-  rowHover: "rgb(255 255 255 / 0.62)",
-  text: "#14161f",
-  textMuted: "#4a4d5c",
-  textFaint: "#6b6f80",
-  primary: "#0a68e0",
-  accent: "#0a68e0",
+  panelBg: "rgb(255 255 255 / 0.34)",
+  panelBgStrong: "rgb(255 255 255 / 0.48)",
+  panelBorder: "rgb(255 255 255 / 0.62)",
+  panelHighlight: "rgb(255 255 255 / 0.8)",
+  panelShadow: "0 10px 36px rgb(20 48 84 / 0.12), 0 1px 2px rgb(20 48 84 / 0.06)",
+  rowHover: "rgb(255 255 255 / 0.55)",
+  text: "#102033",
+  textMuted: "#34506a",
+  textFaint: "#45627f",
+  primary: "#055bb3",
+  accent: "#055bb3",
   warning: "#9a5000",
   danger: "#c5281c",
-  chipActiveBg: "#0a68e0",
+  chipActiveBg: "#055bb3",
   chipActiveText: "#ffffff",
 };
 
 export const GLASS_DARK: GlassTheme = {
-  canvasBase: "#070a18",
+  canvasBase: "#07101c",
   halos: [
-    { color: "rgb(99 102 241 / 0.5)", at: "8% 0%", size: "70% 55%" },
-    { color: "rgb(14 165 233 / 0.42)", at: "96% 6%", size: "62% 50%" },
-    { color: "rgb(236 72 153 / 0.22)", at: "100% 70%", size: "56% 46%" },
-    { color: "rgb(56 189 248 / 0.28)", at: "0% 100%", size: "62% 48%" },
+    { color: "rgb(14 165 233 / 0.38)", at: "8% 0%", size: "70% 55%" },
+    { color: "rgb(56 189 248 / 0.32)", at: "96% 6%", size: "62% 50%" },
+    { color: "rgb(45 212 191 / 0.18)", at: "100% 70%", size: "56% 46%" },
+    { color: "rgb(125 211 252 / 0.24)", at: "0% 100%", size: "62% 48%" },
   ],
-  panelBg: "rgb(255 255 255 / 0.08)",
-  panelBgStrong: "rgb(255 255 255 / 0.13)",
-  panelBorder: "rgb(255 255 255 / 0.16)",
-  panelHighlight: "rgb(255 255 255 / 0.22)",
-  panelShadow: "0 8px 32px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.3)",
-  rowHover: "rgb(255 255 255 / 0.16)",
-  text: "#f4f6ff",
-  textMuted: "#b4b9d0",
-  textFaint: "#8d93ad",
-  primary: "#5aa9ff",
-  accent: "#5aa9ff",
+  panelBg: "rgb(255 255 255 / 0.06)",
+  panelBgStrong: "rgb(255 255 255 / 0.1)",
+  panelBorder: "rgb(255 255 255 / 0.14)",
+  panelHighlight: "rgb(255 255 255 / 0.2)",
+  panelShadow: "0 10px 36px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.28)",
+  rowHover: "rgb(255 255 255 / 0.14)",
+  text: "#eef6ff",
+  textMuted: "#a9bdd4",
+  textFaint: "#7f95ad",
+  primary: "#5cbcff",
+  accent: "#5cbcff",
   warning: "#ffb340",
   danger: "#ff7b70",
-  chipActiveBg: "#1f6fe0",
+  chipActiveBg: "#1a74d8",
   chipActiveText: "#ffffff",
 };
 
 export const GLASS_SHAPE = {
-  blur: "blur(24px) saturate(1.4)",
-  blurFallbackOpacity: 0.9,
+  blur: "blur(28px) saturate(1.55)",
+  blurFallbackOpacity: 0.88,
   radiusPanel: "1.25rem",
   radiusRow: "0.875rem",
   radiusChip: "999px",

@@ -4,7 +4,7 @@ import type { GitHubCiState } from "@/lib/integrations/github-pulls";
 import type { PlaneBoardStatus } from "@/lib/integrations/plane-tickets";
 import { countTodayAppointments } from "@/lib/services/today/project-focus";
 import type { WebsitePortfolio } from "@/lib/website/portfolio";
-import type { VosCockpitStorage } from "./host-storage";
+import type { VosCockpitHost, VosCockpitStorage } from "./host-storage";
 
 export const VOS_COCKPIT_TIMEZONE = "Europe/Paris" as const;
 
@@ -82,6 +82,8 @@ export type CockpitSource = {
   siteAlerts: readonly CockpitSiteAlertRow[];
   sites: CockpitSitesMonitoring;
   storage: VosCockpitStorage | null;
+  /** RAM + charge 1 min du hôte d'application (indépendant de `storage`). */
+  host: VosCockpitHost;
 };
 
 export type VosCockpitAppointment = {
@@ -149,7 +151,11 @@ export type VosCockpit = {
   sites: CockpitSitesMonitoring;
   /** Espace disque du hôte d'application (`fs.statfs`), ou null si indisponible. */
   storage: VosCockpitStorage | null;
+  /** RAM et charge CPU 1 min du hôte (valeurs locales, jamais de secret). */
+  host: VosCockpitHost;
 };
+
+export const EMPTY_HOST: VosCockpitHost = { memory: null, load: null };
 
 const SITE_ALERT_MESSAGES: Record<CockpitSiteAlertKind, string> = {
   no_status: "Site sans statut dérivable : projet ou URL à qualifier.",
@@ -389,5 +395,6 @@ export function toVosCockpit(source: CockpitSource, now: Date): VosCockpit {
     },
     sites: source.sites,
     storage: source.storage,
+    host: source.host,
   };
 }

@@ -112,7 +112,7 @@ describe("desktop window (W-5) invariants", () => {
   });
 
   test("acrylic tint stays light and WebView2 background is transparent", () => {
-    assert.match(read(join(src, "Platform", "WindowBackdrop.cs")), /alpha = 0x48/);
+    assert.match(read(join(src, "Platform", "WindowBackdrop.cs")), /alpha = 0x33/);
     assert.match(read(join(src, "MainWindow.xaml.cs")), /DefaultBackgroundColor = System\.Drawing\.Color\.Transparent/);
   });
 

@@ -40,6 +40,23 @@ export type WidgetStorage = {
   usedRatio: number;
 };
 
+export type WidgetHostMemory = {
+  freeGiB: number;
+  totalGiB: number;
+  usedRatio: number;
+};
+
+export type WidgetHostLoad = {
+  load1: number;
+  cores: number;
+  loadRatio: number;
+};
+
+export type WidgetHost = {
+  memory: WidgetHostMemory | null;
+  load: WidgetHostLoad | null;
+};
+
 export type WidgetCockpit = {
   generatedAt: string;
   civilDate: string;
@@ -53,6 +70,8 @@ export type WidgetCockpit = {
   sites: WidgetSitesMonitoring;
   /** Disque du hôte d'application, ou null si indisponible. */
   storage: WidgetStorage | null;
+  /** RAM + charge 1 min ; absents sur anciennes réponses → nulls. */
+  host: WidgetHost;
 };
 
 export const WIDGET_SIZES = ["compact", "medium", "large"] as const;
