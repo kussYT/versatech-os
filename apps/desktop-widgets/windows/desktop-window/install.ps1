@@ -24,15 +24,23 @@
 .PARAMETER PurgeData
   Avec -Uninstall : supprime aussi les reglages, le journal, les donnees WebView2 et le jeton du Credential Manager.
 
+.PARAMETER BaseUrl
+  Adresse HTTPS de Versatech OS (origine seule, sans chemin). Prefill les reglages si BaseUrl n'est pas
+  encore enregistre. Defaut : https://os.versatech-dev.fr. Jamais de jeton ici.
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\install.ps1
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File .\install.ps1 -BaseUrl https://os.versatech-dev.fr
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
     [switch]$NoStart,
     [switch]$NoAutostart,
     [switch]$Uninstall,
-    [switch]$PurgeData
+    [switch]$PurgeData,
+    [string]$BaseUrl = 'https://os.versatech-dev.fr'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -90,8 +98,36 @@ Write-Host "Projet      : $project"
 Write-Host "Destination : $appDir"
 
 if (-not $PSCmdlet.ShouldProcess($appDir, 'Compiler et installer le widget')) {
+    if ($BaseUrl) { Write-Host "BaseUrl prevu : $($BaseUrl.Trim().TrimEnd('/')) (sans jeton)" }
     if (-not $NoAutostart) { Write-Host "Raccourci de demarrage prevu pour : $exe" }
     return
+}
+
+function Write-SuggestedBaseUrl {
+    param([string]$Url)
+    $trimmed = $Url.Trim().TrimEnd('/')
+    if ($trimmed -notmatch '^https://[A-Za-z0-9.-]+(?::\d+)?$') {
+        throw "BaseUrl invalide : utilisez https://domaine (sans chemin). Recu : $Url"
+    }
+    $settingsPath = Join-Path $dataDir 'settings.json'
+    if (Test-Path -LiteralPath $settingsPath) {
+        try {
+            $existing = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
+            if ($existing.BaseUrl) {
+                Write-Host "Reglages : BaseUrl deja present, -BaseUrl ignore."
+                return
+            }
+        } catch {
+            Write-Warning "settings.json illisible : il sera recree avec BaseUrl seulement."
+        }
+    }
+    if ($PSCmdlet.ShouldProcess($settingsPath, "Ecrire BaseUrl=$trimmed (sans jeton)")) {
+        New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+        # JSON minimal, aucun secret : le jeton reste dans le Credential Manager via la fenetre Configurer.
+        $payload = @{ BaseUrl = $trimmed; Format = 'medium'; Backdrop = 'acrylic' } | ConvertTo-Json -Compress
+        Set-Content -LiteralPath $settingsPath -Value $payload -Encoding utf8
+        Write-Host "Reglages : BaseUrl=$trimmed"
+    }
 }
 
 Stop-Widget
@@ -100,10 +136,12 @@ New-Item -ItemType Directory -Force -Path $appDir | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "La compilation a echoue (code $LASTEXITCODE). Copiez le message d'erreur ci-dessus." }
 if (-not (Test-Path -LiteralPath $exe)) { throw "Executable introuvable apres la compilation : $exe" }
 
+if ($BaseUrl) { Write-SuggestedBaseUrl -Url $BaseUrl }
+
 if (-not $NoAutostart) { & $autostart -Mode Native -ExePath $exe }
 
 if (-not $NoStart) {
     Start-Process -FilePath $exe -WorkingDirectory $appDir
-    Write-Host 'Widget lance. Si l adresse et le jeton ne sont pas encore saisis, une fenetre de configuration s ouvre.'
+    Write-Host 'Widget lance. Si le jeton n est pas encore saisi, une fenetre de configuration s ouvre (adresse prefill).'
 }
 Write-Host 'Installation terminee.'

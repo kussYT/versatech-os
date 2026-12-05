@@ -10,6 +10,12 @@ public static class BaseUrl
     public const string HostPagePath = "/widget/host";
     public const string CockpitPath = "/api/v1/cockpit";
 
+    /// <summary>
+    /// Adresse de production Versatech OS (valeur publique, non secrete). Prefill configuration
+    /// et <c>install.ps1 -BaseUrl</c> ; l'utilisateur peut la remplacer.
+    /// </summary>
+    public const string SuggestedProductionBaseUrl = "https://os.versatech-dev.fr";
+
     public static string? Normalize(string? input)
     {
         var raw = input?.Trim();

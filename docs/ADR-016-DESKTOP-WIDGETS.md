@@ -179,7 +179,7 @@ Statut : **proposé, non validé sur Windows.** Le code est écrit et compilé (
 
 ### Tests
 
-Sous Linux : `src/Core` (URL, politique de liens, réglages, bornes de fenêtre, client HTTP injectable, protocole du pont, cadence) est testé par 110 tests xUnit (`npm run test:windows-core`, hors `npm test` car il exige le SDK .NET) ; le pont et la page hôte par `host-bridge.test.ts` et `auth.test.ts` ; `desktop-window.invariants.test.ts` garde les contrats entre C# et le reste (types de messages, cible Credential Manager, Bearer à un seul endroit, `HWND_BOTTOM`, scripts ASCII / CRLF). Le projet WPF **compile** sous Linux avec `-p:EnableWindowsTargeting=true` (vérifie syntaxe et XAML, pas le comportement).
+Sous Linux : `src/Core` (URL, politique de liens, réglages, bornes de fenêtre, client HTTP injectable, protocole du pont, cadence) est testé par 111 tests xUnit (`npm run test:windows-core`, hors `npm test` car il exige le SDK .NET) ; le pont et la page hôte par `host-bridge.test.ts` et `auth.test.ts` ; `desktop-window.invariants.test.ts` garde les contrats entre C# et le reste (types de messages, cible Credential Manager, Bearer à un seul endroit, `HWND_BOTTOM`, scripts ASCII / CRLF). Le projet WPF **compile** sous Linux avec `-p:EnableWindowsTargeting=true` (vérifie syntaxe et XAML, pas le comportement).
 
 ### Non validé (à tester par Marius sur Windows)
 

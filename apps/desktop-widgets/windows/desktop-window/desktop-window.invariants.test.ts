@@ -43,6 +43,7 @@ describe("desktop window (W-5) invariants", () => {
     const baseUrl = read(join(src, "Core", "BaseUrl.cs"));
     assert.match(baseUrl, /HostPagePath = "\/widget\/host"/);
     assert.match(baseUrl, /CockpitPath = "\/api\/v1\/cockpit"/);
+    assert.match(baseUrl, /SuggestedProductionBaseUrl = "https:\/\/os\.versatech-dev\.fr"/);
     const page = readFileSync(join(here, "..", "..", "..", "..", "src", "app", "widget", "host", "page.tsx"), "utf8");
     assert.match(page, /source="host"/);
   });

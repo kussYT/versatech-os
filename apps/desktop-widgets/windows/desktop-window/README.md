@@ -1,39 +1,43 @@
-# Widget bureau Windows (fenêtre native) : installation pas à pas
+# Overlay bureau natif (sans chrome Chrome / Edge)
 
-Lot **W-5**. Une petite fenêtre **sans bordure, posée sur le bureau, sous toutes vos autres fenêtres et qui reste visible avec Win + D (« Afficher le bureau »)**, avec un fond translucide (verre) et le contenu de la page `/widget` de Versatech OS. Elle se relance seule à l'ouverture de session, retient sa position et sa taille, et range le jeton d'accès dans le **Gestionnaire d'informations d'identification de Windows** (Credential Manager), jamais dans un fichier.
+Lot **W-5** / **VA-64**. Remplace la PWA installée (barre de titre, menu « Désinstaller… ») par une **fenêtre WPF + WebView2 borderless** : acrylique / verre sur le wallpaper, hors barre des tâches, collée au bureau, démarrage auto.
 
-> **Honnêteté** : ce code a été écrit et compilé (vérification de syntaxe seulement) depuis une machine Linux. **Il n'a jamais tourné sur Windows.** Il est possible que l'affichage translucide, le placement « sous les autres fenêtres » ou un détail d'installation demande un correctif. La liste de ce qui reste à vérifier est tout en bas ; merci de la cocher et de me dire ce qui ne va pas. La PWA reste disponible en repli (voir [../README.md](../README.md)).
+Elle charge uniquement `https://os.versatech-dev.fr/widget/host` (ou l'hôte que vous configurez). Le jeton `cockpit.read` vit dans le **Credential Manager Windows**, jamais dans un fichier, une URL ou Git.
+
+> **Honnêteté** : le projet compile sous Linux (`EnableWindowsTargeting`) et les 110+ tests Core passent ici. **L'affichage translucide et Win+D n'ont pas encore été validés sur le poste Windows de Marius.** Cocher la liste en bas après le premier `install.ps1`. La PWA reste un repli (voir [../README.md](../README.md)).
 
 ## Ce qu'il vous faut
 
-- Windows 10 ou 11 (le verre « acrylique » marche sur les deux ; l'option « Mica » demande Windows 11).
-- Le **runtime WebView2** : déjà présent sur Windows 11 et sur Windows 10 à jour (il vient avec Edge). Sinon : <https://developer.microsoft.com/microsoft-edge/webview2/> (« Evergreen Standalone Installer »).
-- Le **SDK .NET 8** (une seule fois). Dans PowerShell : `winget install Microsoft.DotNet.SDK.8`, puis **fermez et rouvrez PowerShell**.
-- L'adresse de votre Versatech OS (par exemple `https://os.exemple.fr`) et un **jeton d'accès** `cockpit.read` (voir « Obtenir un jeton »).
+- Windows 10 ou 11 (acrylique sur les deux ; Mica = Windows 11).
+- **WebView2** (inclus avec Edge / Windows 11). Sinon : <https://developer.microsoft.com/microsoft-edge/webview2/>.
+- **SDK .NET 8** une fois : `winget install Microsoft.DotNet.SDK.8`, puis **fermez et rouvrez PowerShell**.
+- Un jeton `cockpit.read` (Paramètres → Widget bureau Windows, compte `ADMIN`). Adresse préremplie : `https://os.versatech-dev.fr`.
 
-## Installer (5 minutes)
+## Installer sur le PC Windows (DESKTOP-RRK931H ou autre)
 
-1. Récupérez le dépôt (`git clone` ou « Download ZIP » sur GitHub, puis dézippez).
-2. Ouvrez **PowerShell** (pas besoin d'être administrateur) dans le dossier `apps\desktop-widgets\windows\desktop-window` du dépôt.
-3. Lancez d'abord un essai à blanc, qui n'écrit rien :
+1. Clonez le dépôt (ou `git pull` sur la branche / `main` déjà présente).
+2. PowerShell **non admin** dans `apps\desktop-widgets\windows\desktop-window`.
+3. Essai à blanc :
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\install.ps1 -WhatIf
    ```
 
-4. Puis l'installation réelle :
+4. Installation (compile, copie sous `%LOCALAPPDATA%\VersatechOS\Widget\app`, autostart, lance) :
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\install.ps1
+   powershell -ExecutionPolicy Bypass -File .\install.ps1 -BaseUrl https://os.versatech-dev.fr
    ```
 
-   Elle compile le widget, le copie dans `%LOCALAPPDATA%\VersatechOS\Widget\app`, crée le raccourci de démarrage automatique et lance le widget. `-ExecutionPolicy Bypass` ne vaut que pour ce lancement ; vous pouvez lire `install.ps1` avant (il fait ce qui est écrit au-dessus, rien d'autre).
-5. Au premier lancement, une fenêtre **Configuration** s'ouvre :
-   - **Adresse** : l'adresse de Versatech OS, en `https://`, sans rien après le nom de domaine.
-   - **Jeton** : collez-le. Il part dans le Credential Manager de Windows. Le presse-papiers est vidé ensuite s'il contient encore le jeton.
-   - **Expiration** : la date d'expiration du jeton (60 jours conseillés, 90 au plus). Le widget vous prévient 14 jours avant.
-   - Cliquez **Enregistrer**. Le widget affiche votre cockpit.
-6. Déplacez la fenêtre en faisant glisser la **barre du haut** (trois petits points), redimensionnez-la par les bords. Position et taille sont retenues.
+   `-BaseUrl` écrit seulement l'origine dans `settings.json` (pas de jeton). Défaut = prod ci-dessus. Lire `install.ps1` avant si besoin.
+5. Au premier lancement, **Configuration** :
+   - **Adresse** : déjà `https://os.versatech-dev.fr` (modifiable).
+   - **Jeton** : coller le secret affiché une seule fois. Credential Manager uniquement ; presse-papiers vidé ensuite.
+   - **Expiration** : 60 j conseillés, 90 max.
+   - **Enregistrer** → le HUD s'affiche sans barre titre navigateur.
+6. Déplacer via la **barre du haut** (trois points), redimensionner par les bords. Position / taille mémorisées.
+
+**Retirer la PWA** qui a encore le chrome Chrome : `edge://apps` / `chrome://apps` → désinstaller « Versatech OS — Aujourd'hui », et retirer son raccourci Démarrage (`..\autostart\install-autostart.ps1 -Mode Pwa -Remove`).
 
 Pour vérifier le démarrage automatique : fermez votre session Windows et rouvrez-la. Le widget doit réapparaître seul, à la même place. Si le réseau n'est pas encore prêt, il affiche « Pas de connexion » et réessaie tout seul (toutes les 10 secondes au début, puis moins souvent).
 
@@ -109,7 +113,7 @@ Retrait manuel du seul démarrage automatique : supprimer `Versatech OS - Widget
 - C'est **la fenêtre native** (pas la page) qui appelle `/api/v1/cockpit` avec le jeton (lu dans le Credential Manager à chaque appel) et renvoie le résultat à la page, qui l'affiche. Le jeton ne passe jamais dans la page, un cookie, un fichier, une ligne de commande ou le journal.
 - Un seul appel à la fois, 5 secondes d'écart au minimum ; mêmes cadences et mêmes états (chargement, ok, périmé, hors ligne, reconnexion, jeton bientôt expiré) que la PWA.
 - La navigation est verrouillée à votre adresse ; les liens externes s'ouvrent dans le navigateur.
-- Code : `src/Core` (logique pure, 110 tests `dotnet test` sous Linux), `src/Platform` (Win32), `src/MainWindow.xaml(.cs)`, `src/ConfigWindow.xaml(.cs)`. Décision : [ADR-016, addendum 2](../../../../docs/ADR-016-DESKTOP-WIDGETS.md).
+- Code : `src/Core` (logique pure, 111 tests `dotnet test` sous Linux), `src/Platform` (Win32), `src/MainWindow.xaml(.cs)`, `src/ConfigWindow.xaml(.cs)`. Décision : [ADR-016, addendum 2](../../../../docs/ADR-016-DESKTOP-WIDGETS.md).
 
 ## Ce qui n'est PAS validé (à tester sur Windows)
 
