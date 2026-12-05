@@ -65,7 +65,10 @@ export function JourneyStepControl({
               ? `Étape déclarée : ${DECLARED_JOURNEY_STEP_LABELS[cursor.step]}`
               : "Étape déclarée : aucune, calcul automatique"}
           </p>
-          <p className="mt-1 text-meta text-muted">Selon les faits : {factsLabel}. Un changement d&apos;étape ne modifie ni devis, ni paiement, ni projet.</p>
+          <p className="mt-1 text-meta text-muted">
+            Selon les faits : {factsLabel}. Positionner en N rend les jalons 1…N verts. Ne modifie
+            ni devis, ni paiement, ni projet.
+          </p>
         </div>
         {contexts.length > 1 ? (
           <label className="block min-w-0 text-meta text-muted sm:max-w-xs">
