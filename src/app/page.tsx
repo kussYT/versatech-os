@@ -63,6 +63,7 @@ export default async function TodayPage() {
         <HomeHero
           summary={home.summary}
           insight={home.insight}
+          finance={home.finance}
           activeProjects={home.activeProjects}
           urgentFollowUps={home.urgentFollowUps}
         />

@@ -43,10 +43,13 @@ describe("home composition Aujourd'hui (VA-71)", () => {
     assert.doesNotMatch(hero, /next\/image/);
     assert.doesNotMatch(hero, /Objectifs de démo/);
     assert.doesNotMatch(hero, /68\s*%/);
-    assert.doesNotMatch(hero, /\bring\b|conic-gradient/);
+    assert.doesNotMatch(hero, /conic-gradient/);
     assert.match(hero, /Voir les priorités/);
     assert.match(hero, /Priorité du jour/);
     assert.match(hero, /vos-home-hero/);
+    assert.match(hero, /HomeFinanceRing/);
+    assert.match(hero, /buildFinanceRingSnapshot/);
+    assert.match(page, /finance=\{home\.finance\}/);
     assert.doesNotMatch(hero, /Projets actifs[\s\S]*RDV du jour/);
   });
 
