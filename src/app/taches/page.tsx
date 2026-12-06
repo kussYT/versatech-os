@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
+import { MotionGroup, PageEnter } from "@/components/motion/animate-in";
 import { PersonalTaskButton } from "@/components/projects/personal-task-button";
 import { TaskBoard } from "@/components/projects/task-board";
 import { listOpenTasks } from "@/lib/queries/projects";
@@ -17,18 +18,22 @@ export default async function TachesPage({ searchParams }: PageProps<"/taches">)
   const tasks = await listOpenTasks(scope);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Tâches"
-        description="Tâches ouvertes des projets et vos tâches perso, du retard aux échéances à venir."
-        actions={<PersonalTaskButton />}
-        meta={
-          tasks.length === 0
-            ? "Aucune tâche ouverte"
-            : `${tasks.length} tâche${tasks.length > 1 ? "s" : ""} ouverte${tasks.length > 1 ? "s" : ""}`
-        }
-      />
-      <TaskBoard tasks={tasks} scope={scope} />
-    </div>
+    <PageEnter className="mx-auto max-w-3xl space-y-6">
+      <MotionGroup index={0} as="header">
+        <PageHeader
+          meta={
+            tasks.length === 0
+              ? "Actions · aucune ouverte"
+              : `Actions · ${tasks.length} ouverte${tasks.length > 1 ? "s" : ""}`
+          }
+          title="Tâches"
+          description="Décide de la prochaine action, puis coche ce qui est fait."
+          actions={<PersonalTaskButton />}
+        />
+      </MotionGroup>
+      <MotionGroup index={1}>
+        <TaskBoard tasks={tasks} scope={scope} />
+      </MotionGroup>
+    </PageEnter>
   );
 }

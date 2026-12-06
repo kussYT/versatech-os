@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { CalendarDayPanel } from "@/components/calendar/calendar-day-panel";
 import { CalendarEventDialog } from "@/components/calendar/calendar-event-dialog";
 import { CalendarMonthGrid } from "@/components/calendar/calendar-month-grid";
 import { PageHeader } from "@/components/layout/page-header";
+import { MotionGroup } from "@/components/motion/animate-in";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -22,7 +23,6 @@ import type {
   CalendarItem,
   CalendarProjectOption,
 } from "@/lib/calendar/types";
-import { cn } from "@/lib/cn";
 
 type CalendarViewProps = {
   year: number;
@@ -43,11 +43,19 @@ export function CalendarView({ year, month, today, items, companies, projects }:
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<CalendarItem | null>(null);
 
+  const agendaItems = useMemo(
+    () => items.filter((entry) => entry.kind !== "task"),
+    [items],
+  );
+
   const selectedItems = useMemo(
-    () => itemsOnDay(items, selectedDay),
+    () => itemsOnDay(agendaItems, selectedDay),
+    [agendaItems, selectedDay],
+  );
+  const selectedTasks = useMemo(
+    () => itemsOnDay(items, selectedDay).filter((entry) => entry.kind === "task"),
     [items, selectedDay],
   );
-  const todayItems = useMemo(() => itemsOnDay(items, today), [items, today]);
 
   const previous = addMonths(year, month, -1);
   const next = addMonths(year, month, 1);
@@ -67,74 +75,78 @@ export function CalendarView({ year, month, today, items, companies, projects }:
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        meta="Planning interne"
-        title="Calendrier"
-        description="Vue mensuelle des événements manuels, visites terrain, relances, tâches, deadlines et jalons — sans duplication."
-        actions={
-          <Button onClick={openCreate}>
-            <Plus className="size-4" aria-hidden="true" />
-            Nouvel événement
-          </Button>
-        }
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-h2 capitalize text-foreground">{formatMonthTitle(year, month)}</h2>
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/calendrier?month=${toYearMonthKey(previous.year, previous.month)}`}
-            className={buttonVariants({ variant: "secondary", size: "icon" })}
-            aria-label="Mois précédent"
-          >
-            <ChevronLeft className="size-4" aria-hidden="true" />
-          </Link>
-          {viewingCurrentMonth ? (
-            <Button variant="secondary" size="sm" onClick={() => setSelectedDay(today)}>
-              Aujourd&apos;hui
+      <MotionGroup index={0} as="header">
+        <PageHeader
+          meta="Agenda"
+          title="Calendrier"
+          description="Les rendez-vous, sans mélanger tâches et événements."
+          actions={
+            <Button onClick={openCreate}>
+              <Plus className="size-4" aria-hidden="true" />
+              Nouvel événement
             </Button>
-          ) : (
+          }
+        />
+      </MotionGroup>
+
+      <MotionGroup index={1}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-h2 capitalize text-foreground">{formatMonthTitle(year, month)}</h2>
+          <div className="flex items-center gap-2">
             <Link
-              href="/calendrier"
-              className={buttonVariants({ variant: "secondary", size: "sm" })}
+              href={`/calendrier?month=${toYearMonthKey(previous.year, previous.month)}`}
+              className={buttonVariants({ variant: "secondary", size: "icon" })}
+              aria-label="Mois précédent"
             >
-              Aujourd&apos;hui
+              <ChevronLeft className="size-4" aria-hidden="true" />
             </Link>
-          )}
-          <Link
-            href={`/calendrier?month=${toYearMonthKey(next.year, next.month)}`}
-            className={buttonVariants({ variant: "secondary", size: "icon" })}
-            aria-label="Mois suivant"
-          >
-            <ChevronRight className="size-4" aria-hidden="true" />
-          </Link>
+            {viewingCurrentMonth ? (
+              <Button variant="secondary" size="sm" onClick={() => setSelectedDay(today)}>
+                Aujourd&apos;hui
+              </Button>
+            ) : (
+              <Link
+                href="/calendrier"
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                Aujourd&apos;hui
+              </Link>
+            )}
+            <Link
+              href={`/calendrier?month=${toYearMonthKey(next.year, next.month)}`}
+              className={buttonVariants({ variant: "secondary", size: "icon" })}
+              aria-label="Mois suivant"
+            >
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
-      </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(19rem,1fr)]">
-        <Card className="p-3 sm:p-4">
-          <CalendarMonthGrid
-            year={year}
-            month={month}
-            items={items}
-            selectedDay={selectedDay}
-            today={today}
-            onSelectDay={(dateKey) => {
-              setSelectedDay(dateKey);
-              setSelectedId(null);
-            }}
-          />
-        </Card>
+        <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(19rem,1fr)]">
+          <Card className="p-3 sm:p-4">
+            <CalendarMonthGrid
+              year={year}
+              month={month}
+              items={agendaItems}
+              selectedDay={selectedDay}
+              today={today}
+              onSelectDay={(dateKey) => {
+                setSelectedDay(dateKey);
+                setSelectedId(null);
+              }}
+            />
+          </Card>
 
-        <div className="space-y-4">
           <Card className="p-4 sm:p-5">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-section capitalize text-foreground">{formatDayTitle(selectedDay)}</h3>
+                <h3 className="text-section capitalize text-foreground">
+                  {formatDayTitle(selectedDay)}
+                </h3>
                 <p className="mt-1 text-meta text-muted">
                   {selectedItems.length === 0
-                    ? "Aucun élément"
-                    : `${selectedItems.length} élément${selectedItems.length > 1 ? "s" : ""}`}
+                    ? "Aucun rendez-vous"
+                    : `${selectedItems.length} rendez-vous`}
                 </p>
               </div>
               <Button variant="secondary" size="sm" onClick={openCreate}>
@@ -148,30 +160,20 @@ export function CalendarView({ year, month, today, items, companies, projects }:
               onSelect={(entry) => setSelectedId(entry.id)}
               onEdit={openEdit}
               emptyTitle="Rien de prévu"
-              emptyDescription="Créez un événement manuel, ou consultez les relances et projets liés."
+              emptyDescription="Créez un rendez-vous pour ce jour."
             />
-          </Card>
-
-          <Card className={cn("p-4 sm:p-5")}>
-            <div className="mb-4 flex items-center gap-2">
-              <CalendarDays className="size-4 text-cyan" aria-hidden="true" />
-              <h3 className="text-section text-foreground">Aujourd&apos;hui</h3>
-            </div>
-            <CalendarDayPanel
-              dateKey={today}
-              items={todayItems}
-              selectedId={selectedId}
-              onSelect={(entry) => {
-                setSelectedDay(today);
-                setSelectedId(entry.id);
-              }}
-              onEdit={openEdit}
-              emptyTitle="Aucun événement aujourd'hui"
-              emptyDescription="Les échéances du jour apparaissent ici."
-            />
+            {selectedTasks.length > 0 ? (
+              <p className="mt-4 border-t border-border/50 pt-3 text-meta text-muted">
+                {selectedTasks.length} tâche
+                {selectedTasks.length > 1 ? "s" : ""} ce jour —{" "}
+                <Link href="/taches" className="font-medium text-primary hover:text-primary-hover">
+                  ouvrir Tâches
+                </Link>
+              </p>
+            ) : null}
           </Card>
         </div>
-      </div>
+      </MotionGroup>
 
       <CalendarEventDialog
         open={dialogOpen}

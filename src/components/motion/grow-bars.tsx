@@ -1,9 +1,7 @@
 "use client";
 
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { useInView } from "@/components/motion/use-in-view";
-import { usePrefersReducedMotion } from "@/components/motion/use-prefers-reduced-motion";
 
 type GrowBarsProps = {
   children: ReactNode;
@@ -13,25 +11,18 @@ type GrowBarsProps = {
 };
 
 /**
- * Marks a chart/list container so child `.vos-bar-grow` nodes animate when
- * the section enters the viewport. Stagger via `--vos-bar-index` on children.
+ * Conteneur de barres analytiques — état final immédiat (pas d’anim 0→plein,
+ * pas de rejouage au filtre). Conservé pour la structure CSS des BarList.
  */
 export function GrowBars({ children, className, axis = "y" }: GrowBarsProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref);
-  const reduced = usePrefersReducedMotion();
-  const active = reduced || inView;
-
   return (
     <div
-      ref={ref}
       className={cn(
-        "vos-grow-bars",
+        "vos-grow-bars vos-grow-bars--in",
         axis === "x" ? "vos-grow-bars--x" : "vos-grow-bars--y",
-        active && "vos-grow-bars--in",
         className,
       )}
-      data-motion={active ? "in" : "out"}
+      data-motion="static"
     >
       {children}
     </div>

@@ -39,9 +39,14 @@ export function HomeKpis({
   activeProjects,
   urgentFollowUps,
 }: HomeKpisProps) {
+  // Total = retard + dues aujourd'hui (même agrégat que HomeWatch) — pas seulement overdue.
+  const priorityCount = urgentFollowUps.count + urgentFollowUps.todayCount;
   const urgentHintParts = [
     urgentFollowUps.count > 0
       ? `${urgentFollowUps.count} en retard`
+      : null,
+    urgentFollowUps.todayCount > 0
+      ? `${urgentFollowUps.todayCount} aujourd'hui`
       : null,
     urgentFollowUps.quoteCount > 0
       ? `${urgentFollowUps.quoteCount} devis`
@@ -49,12 +54,9 @@ export function HomeKpis({
     urgentFollowUps.paymentHint
       ? `${urgentFollowUps.paymentHint.overdueCount} paiement${urgentFollowUps.paymentHint.overdueCount === 1 ? "" : "s"}`
       : null,
-    urgentFollowUps.todayCount > 0
-      ? `${urgentFollowUps.todayCount} aujourd'hui`
-      : null,
   ].filter(Boolean);
 
-  // Ordre contrat brief : Projets actifs, Devis en attente, CA encaissé, Relances urgentes.
+  // Ordre contrat brief : Projets actifs, Devis en attente, CA encaissé, Actions prioritaires.
   // Une carte bleue = CA encaissé (paiements confirmés uniquement, jamais devis signé).
   const kpis: Kpi[] = [
     {
@@ -92,13 +94,16 @@ export function HomeKpis({
       tag: "Encaissé",
     },
     {
-      label: "Relances urgentes",
-      value: String(urgentFollowUps.count),
-      hint: urgentHintParts.length > 0 ? urgentHintParts.join(" • ") : "Aucune en retard",
+      label: "Actions prioritaires",
+      value: String(priorityCount),
+      hint:
+        urgentHintParts.length > 0
+          ? urgentHintParts.join(" • ")
+          : "Aucune action prioritaire",
       href: "/relances",
-      linkLabel: "Voir les relances",
+      linkLabel: "Voir les actions",
       icon: AlertTriangle,
-      tag: urgentFollowUps.count > 0 ? "Urgent" : "OK",
+      tag: priorityCount > 0 ? "Urgent" : "OK",
     },
   ];
 

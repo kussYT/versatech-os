@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CalendarView } from "@/components/calendar/calendar-view";
+import { PageEnter } from "@/components/motion/animate-in";
 import { getMonthGridRange, parseYearMonth, toDateKey } from "@/lib/calendar/dates";
 import { endOfToday, startOfToday } from "@/lib/crm/form-data";
 import {
@@ -10,7 +11,7 @@ import {
 import type { CalendarItem } from "@/lib/calendar/types";
 
 export const metadata: Metadata = {
-  title: "Calendrier",
+  title: "Agenda",
 };
 
 export const dynamic = "force-dynamic";
@@ -39,14 +40,16 @@ export default async function CalendrierPage({
   ]);
 
   return (
-    <CalendarView
-      key={`${year}-${month}`}
-      year={year}
-      month={month}
-      today={today}
-      items={mergeCalendarItems([monthItems, todayItems])}
-      companies={links.companies}
-      projects={links.projects}
-    />
+    <PageEnter className="mx-auto max-w-[92rem]">
+      <CalendarView
+        key={`${year}-${month}`}
+        year={year}
+        month={month}
+        today={today}
+        items={mergeCalendarItems([monthItems, todayItems])}
+        companies={links.companies}
+        projects={links.projects}
+      />
+    </PageEnter>
   );
 }
