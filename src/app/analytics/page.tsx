@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AnalyticsView } from "@/components/analytics/analytics-view";
 import { PeriodSwitcher } from "@/components/analytics/period-switcher";
 import { PageHeader } from "@/components/layout/page-header";
+import { PageEnter } from "@/components/motion/animate-in";
 import { parseAnalyticsPeriod } from "@/lib/dates";
 import { getAnalyticsReport } from "@/lib/queries/analytics";
 
@@ -23,13 +24,13 @@ export default async function AnalyticsPage({
   const report = await getAnalyticsReport(period);
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6">
+    <PageEnter className="mx-auto flex max-w-7xl flex-col gap-6">
       <PageHeader
         title="Analytics"
         description="Indicateurs calculés depuis les données persistées. Aucune écriture métier."
         actions={<PeriodSwitcher period={period} />}
       />
       <AnalyticsView report={report} />
-    </div>
+    </PageEnter>
   );
 }

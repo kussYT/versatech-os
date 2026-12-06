@@ -34,7 +34,7 @@ export function HomeRecentClients({ clients }: HomeRecentClientsProps) {
             <li key={client.id}>
               <Link
                 href={`/entreprises/${client.id}`}
-                className="flex items-center gap-3 rounded-2xl px-1.5 py-2 transition-colors duration-hover hover:bg-white/55"
+                className="vos-row-hover flex items-center gap-3 rounded-2xl px-1.5 py-2"
               >
                 <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-meta font-semibold text-primary">
                   {initials(client.name)}

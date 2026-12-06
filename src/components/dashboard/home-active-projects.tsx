@@ -53,7 +53,7 @@ export function HomeActiveProjects({ projects }: HomeActiveProjectsProps) {
             <li key={project.id}>
               <Link
                 href={`/projets/${project.id}`}
-                className="block rounded-2xl px-1.5 py-2 transition-colors duration-hover hover:bg-white/55"
+                className="vos-row-hover block rounded-2xl px-1.5 py-2"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">

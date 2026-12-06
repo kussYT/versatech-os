@@ -63,7 +63,7 @@ export function HomeCalendarCard({ items, now = new Date() }: HomeCalendarCardPr
               <li key={`${item.kind}-${item.id}`}>
                 <Link
                   href={item.href ?? "/calendrier"}
-                  className="flex gap-3 rounded-2xl px-1 py-1 transition-colors duration-hover hover:bg-white/55"
+                  className="vos-row-hover flex gap-3 rounded-2xl px-1 py-1"
                 >
                   <div className="w-14 shrink-0 pt-0.5 text-right">
                     <p className="text-meta font-medium tabular-nums text-foreground">{timeLabel}</p>

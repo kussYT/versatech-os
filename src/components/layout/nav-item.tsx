@@ -25,7 +25,7 @@ export function NavItem({
       aria-label={label}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex items-center text-body font-medium transition-colors duration-hover",
+        "vos-nav-item group relative flex items-center text-body font-medium",
         compact
           ? "min-h-12 flex-col justify-center gap-1 rounded-xl px-1.5 py-2 text-[10px] sm:text-[11px]"
           : "gap-2.5 rounded-[0.7rem] px-3 py-2.5",
@@ -35,7 +35,7 @@ export function NavItem({
             : "nav-active"
           : compact
             ? "text-muted hover:text-foreground"
-            : "text-muted hover:bg-black/[0.04] hover:text-foreground",
+            : "text-muted hover:bg-primary/8 hover:text-foreground",
       )}
     >
       <NavIcon

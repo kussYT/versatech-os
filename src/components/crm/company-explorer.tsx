@@ -225,7 +225,7 @@ export function CompanyExplorer({ companies, variant }: CompanyExplorerProps) {
               <Link
                 key={company.id}
                 href={`/entreprises/${company.id}`}
-                className="glass-card block rounded-[1.25rem] p-4 transition-colors duration-hover hover:bg-white/70"
+                className="glass-card vos-list-card-hover block rounded-[1.25rem] p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -277,7 +277,7 @@ export function CompanyExplorer({ companies, variant }: CompanyExplorerProps) {
                   {filtered.map((company) => (
                     <tr
                       key={company.id}
-                      className="relative border-b border-white/50 last:border-0 hover:bg-white/40"
+                      className="vos-row-hover relative border-b border-white/50 last:border-0"
                     >
                       <td className="px-4 py-3.5">
                         <Link
