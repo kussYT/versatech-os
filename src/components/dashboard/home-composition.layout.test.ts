@@ -59,6 +59,12 @@ describe("home composition Aujourd'hui (VA-71)", () => {
     assert.doesNotMatch(kpis, /CountUp/);
     assert.match(kpis, /highlight:\s*true/);
     assert.match(kpis, /Paiements confirmés uniquement/);
+    // Chiffre = retard + aujourd'hui (pas overdue seul, sinon 0 avec « 1 aujourd'hui »).
+    assert.match(
+      kpis,
+      /priorityCount\s*=\s*urgentFollowUps\.count\s*\+\s*urgentFollowUps\.todayCount/,
+    );
+    assert.match(kpis, /value:\s*String\(priorityCount\)/);
   });
 
   test("agenda et actions plafonnés à 3, surveillance à 2", () => {
