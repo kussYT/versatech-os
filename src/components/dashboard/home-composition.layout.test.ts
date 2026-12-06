@@ -45,19 +45,26 @@ describe("home composition Aujourd'hui (VA-71)", () => {
     assert.doesNotMatch(hero, /68\s*%/);
     assert.doesNotMatch(hero, /\bring\b|conic-gradient/);
     assert.match(hero, /Voir les priorités/);
-    assert.match(hero, /Priorités du jour/);
+    assert.match(hero, /Priorité du jour/);
     assert.match(hero, /vos-home-hero/);
+    assert.doesNotMatch(hero, /Projets actifs[\s\S]*RDV du jour/);
   });
 
   test("KPI : exactement les 4 libellés brief, CA encaissé mis en avant, sans CountUp", () => {
     assert.match(kpis, /Projets actifs/);
     assert.match(kpis, /Devis en attente/);
     assert.match(kpis, /CA encaissé/);
-    assert.match(kpis, /Relances urgentes/);
+    assert.match(kpis, /Actions prioritaires/);
     assert.doesNotMatch(kpis, /Signé non encaissé/);
     assert.doesNotMatch(kpis, /CountUp/);
     assert.match(kpis, /highlight:\s*true/);
     assert.match(kpis, /Paiements confirmés uniquement/);
+    // Chiffre = retard + aujourd'hui (pas overdue seul, sinon 0 avec « 1 aujourd'hui »).
+    assert.match(
+      kpis,
+      /priorityCount\s*=\s*urgentFollowUps\.count\s*\+\s*urgentFollowUps\.todayCount/,
+    );
+    assert.match(kpis, /value:\s*String\(priorityCount\)/);
   });
 
   test("agenda et actions plafonnés à 3, surveillance à 2", () => {

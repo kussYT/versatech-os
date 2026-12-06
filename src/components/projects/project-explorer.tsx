@@ -21,6 +21,7 @@ export function ProjectExplorer({ projects }: ProjectExplorerProps) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [clientId, setClientId] = useState("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const clients = useMemo(() => {
     const map = new Map<string, string>();
@@ -44,7 +45,14 @@ export function ProjectExplorer({ projects }: ProjectExplorerProps) {
       if (!needle) {
         return true;
       }
-      const haystack = [project.name, project.company.name].join(" ").toLowerCase();
+      const haystack = [
+        project.name,
+        project.company.name,
+        project.nextMilestone?.name,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
       return haystack.includes(needle);
     });
   }, [clientId, projects, query, status]);
@@ -62,21 +70,37 @@ export function ProjectExplorer({ projects }: ProjectExplorerProps) {
 
   return (
     <div className="space-y-4">
-      <Card className="p-4">
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))]">
-          <label className="relative block">
-            <span className="sr-only">Rechercher</span>
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-              aria-hidden="true"
-            />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Projet, client"
-              className={cn(controlClassName, "pl-9")}
-            />
-          </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="relative block min-w-[12rem] flex-1">
+          <span className="sr-only">Rechercher</span>
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+            aria-hidden="true"
+          />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Projet, client"
+            className={cn(controlClassName, "pl-9")}
+          />
+        </label>
+        <button
+          type="button"
+          className={cn(
+            "rounded-full border px-3 py-2 text-meta font-medium transition-colors",
+            filtersOpen
+              ? "border-primary/40 bg-[#dae6ff] text-foreground"
+              : "border-border bg-white/70 text-muted hover:text-foreground",
+          )}
+          aria-pressed={filtersOpen}
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          Filtrer
+        </button>
+      </div>
+
+      {filtersOpen ? (
+        <Card className="grid gap-3 p-4 sm:grid-cols-2">
           <label className="block">
             <span className="sr-only">Statut</span>
             <select
@@ -107,81 +131,44 @@ export function ProjectExplorer({ projects }: ProjectExplorerProps) {
               ))}
             </select>
           </label>
-        </div>
-      </Card>
+        </Card>
+      ) : null}
 
       {filtered.length === 0 ? (
         <Card className="px-5">
           <EmptyState title="Aucun résultat" description="Aucun projet ne correspond aux filtres." />
         </Card>
       ) : (
-        <>
-          <div className="grid gap-3 md:hidden">
-            {filtered.map((project) => (
-              <Link
-                key={project.id}
-                href={`/projets/${project.id}`}
-                className="glass-card card-sheen p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <p className="truncate font-medium text-foreground">{project.name}</p>
-                  <ProjectStatusBadge status={project.status} />
-                </div>
-                <p className="mt-1 text-meta text-muted">{project.company.name}</p>
-                <div className="mt-3">
-                  <ProjectProgress value={project.progress} />
-                </div>
-              </Link>
-            ))}
-          </div>
-
-          <Card className="hidden overflow-hidden md:block">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[56rem] text-left text-body">
-                <thead className="border-b border-border/60 bg-white/40 text-meta tracking-[0.08em] text-muted uppercase">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Projet</th>
-                    <th className="px-4 py-3 font-medium">Client</th>
-                    <th className="px-4 py-3 font-medium">Statut</th>
-                    <th className="px-4 py-3 font-medium">Deadline</th>
-                    <th className="px-4 py-3 font-medium">Progression</th>
-                    <th className="px-4 py-3 font-medium">Tâches ouvertes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((project) => (
-                    <tr
-                      key={project.id}
-                      className="relative border-b border-border/50 last:border-0 hover:bg-white/60"
-                    >
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/projets/${project.id}`}
-                          className="font-medium text-foreground after:absolute after:inset-0"
-                        >
-                          {project.name}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3 text-muted">{project.company.name}</td>
-                      <td className="px-4 py-3">
-                        <ProjectStatusBadge status={project.status} />
-                      </td>
-                      <td className="px-4 py-3 text-muted">
-                        {project.dueDate ? formatDate(project.dueDate) : "—"}
-                      </td>
-                      <td className="px-4 py-3">
-                        <ProjectProgress value={project.progress} />
-                      </td>
-                      <td className="px-4 py-3 font-mono tabular-nums text-muted">
-                        {project.openTaskCount}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((project) => (
+            <Link
+              key={project.id}
+              href={`/projets/${project.id}`}
+              className="glass-card vos-list-card-hover flex flex-col gap-3 p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="min-w-0 truncate text-body font-semibold text-foreground">
+                  {project.name}
+                </h3>
+                <ProjectStatusBadge status={project.status} />
+              </div>
+              <p className="text-meta text-muted">{project.company.name}</p>
+              <ProjectProgress value={project.progress} />
+              <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/50 pt-3 text-meta">
+                <span className="truncate text-muted">
+                  {project.nextMilestone?.name ?? "Prochain jalon —"}
+                </span>
+                <strong className="shrink-0 font-semibold text-foreground">
+                  {project.nextMilestone?.dueAt
+                    ? formatDate(project.nextMilestone.dueAt)
+                    : project.dueDate
+                      ? formatDate(project.dueDate)
+                      : "—"}
+                </strong>
+              </div>
+            </Link>
+          ))}
+        </div>
       )}
     </div>
   );

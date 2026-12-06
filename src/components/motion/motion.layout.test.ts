@@ -3,47 +3,45 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 
-describe("motion polish (VA-70)", () => {
+describe("motion refonte UX", () => {
   const root = path.resolve(process.cwd());
   const read = (file: string) => readFileSync(path.join(root, file), "utf8");
   const css = read("src/app/globals.css");
+  const animate = read("src/components/motion/animate-in.tsx");
+  const countUp = read("src/components/motion/count-up.tsx");
+  const grow = read("src/components/motion/grow-bars.tsx");
   const home = read("src/app/page.tsx");
   const clients = read("src/app/clients/page.tsx");
   const analytics = read("src/app/analytics/page.tsx");
   const hub = read("src/components/crm/company-hub.tsx");
-  const chart = read("src/components/dashboard/collections-chart.tsx");
-  const bars = read("src/components/analytics/bar-list.tsx");
   const kpis = read("src/components/dashboard/home-kpis.tsx");
-  const kpiCard = read("src/components/ui/kpi-card.tsx");
   const nav = read("src/components/layout/nav-item.tsx");
 
-  test("honore prefers-reduced-motion pour entrées et barres", () => {
+  test("honore prefers-reduced-motion et budget 190ms / 9px / 0.64", () => {
     assert.match(css, /prefers-reduced-motion:\s*reduce/);
-    assert.match(css, /\.vos-page-enter--run[\s\S]*animation:\s*none/);
-    assert.match(css, /\.vos-animate-in[\s\S]*transition:\s*none/);
-    assert.match(css, /\.vos-grow-bars[\s\S]*\.vos-bar-grow[\s\S]*transition:\s*none/);
-    assert.match(css, /--vt-duration-enter:\s*0ms/);
-    assert.match(css, /--vt-duration-bar:\s*0ms/);
+    assert.match(css, /--vt-duration-enter:\s*190ms/);
+    assert.match(css, /--vos-enter-distance:\s*9px/);
+    assert.match(css, /@keyframes vos-motion-land[\s\S]*opacity:\s*0\.64/);
+    assert.match(css, /\.vos-motion-group--run[\s\S]*animation:\s*none/);
   });
 
-  test("expose les primitives partagées CountUp / PageEnter / GrowBars", () => {
-    assert.match(read("src/components/motion/count-up.tsx"), /export function CountUp/);
-    assert.match(read("src/components/motion/animate-in.tsx"), /export function PageEnter/);
-    assert.match(read("src/components/motion/grow-bars.tsx"), /export function GrowBars/);
-    // Accueil : pas de CountUp (contrat composition Aujourd'hui). KPI card ailleurs OK.
+  test("expose MotionGroup / PageEnter ; CountUp sans 0→X ; GrowBars statique", () => {
+    assert.match(animate, /export function MotionGroup/);
+    assert.match(animate, /export function PageEnter/);
+    assert.match(animate, /MOTION_STAGGER_MS = 32/);
+    assert.match(countUp, /pas d’animation 0→X|pas d'animation 0→X|Affiche la valeur telle quelle/);
+    assert.doesNotMatch(countUp, /requestAnimationFrame/);
+    assert.match(grow, /data-motion="static"/);
     assert.doesNotMatch(kpis, /CountUp/);
-    assert.match(kpiCard, /<CountUp value=\{value\}/);
   });
 
-  test("anime les routes principales et les barres", () => {
+  test("anime les routes via PageEnter + groupes (pas fondu plein écran)", () => {
     assert.match(home, /PageEnter/);
+    assert.match(home, /MotionGroup/);
     assert.match(clients, /PageEnter/);
     assert.match(analytics, /PageEnter/);
     assert.match(hub, /PageEnter/);
-    assert.match(chart, /vos-bar-grow/);
-    assert.match(chart, /GrowBars/);
-    assert.match(bars, /vos-bar-grow/);
-    assert.match(bars, /axis="x"/);
+    assert.doesNotMatch(animate, /vos-page-enter--run/);
   });
 
   test("applique les hovers accent électrique sans toucher au widget", () => {
