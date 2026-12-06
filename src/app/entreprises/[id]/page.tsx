@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { CompanyHub } from "@/components/crm/company-hub";
 import { getCompanyDetail } from "@/lib/queries/companies";
@@ -7,11 +8,14 @@ import { listPaymentFormOptions } from "@/lib/queries/payments";
 
 export const dynamic = "force-dynamic";
 
+/** Déduplique metadata + page dans la même requête RSC. */
+const loadCompanyDetailCached = cache(getCompanyDetail);
+
 export async function generateMetadata({
   params,
 }: PageProps<"/entreprises/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const company = await getCompanyDetail(id);
+  const company = await loadCompanyDetailCached(id);
   return { title: company?.name ?? "Entreprise" };
 }
 
@@ -20,7 +24,7 @@ export default async function CompanyPage({
 }: PageProps<"/entreprises/[id]">) {
   const { id } = await params;
   const [company, paymentOptions, journeyBoard] = await Promise.all([
-    getCompanyDetail(id),
+    loadCompanyDetailCached(id),
     listPaymentFormOptions({ companyId: id }),
     loadJourneyBoard(id),
   ]);
