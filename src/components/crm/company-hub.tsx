@@ -29,6 +29,7 @@ import { QuoteStatusActions } from "@/components/quotes/quote-status-actions";
 import { QuoteStatusBadge } from "@/components/quotes/quote-status-badge";
 import { FinanceSection } from "@/components/finances/finance-section";
 import { CompanyMaintenanceSection } from "@/components/maintenance/company-maintenance-section";
+import { PageEnter } from "@/components/motion/animate-in";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -120,7 +121,7 @@ export function CompanyHub({ company, paymentOptions, journeyBoard }: CompanyHub
     .join(" · ");
 
   return (
-    <div className="vos-fiche-column mx-auto space-y-4">
+    <PageEnter className="vos-fiche-column mx-auto space-y-4">
       <TerrainBar
         company={company}
         brief={brief}
@@ -617,7 +618,7 @@ export function CompanyHub({ company, paymentOptions, journeyBoard }: CompanyHub
         quotes={company.acceptedQuotes}
         defaults={projectDraft}
       />
-    </div>
+    </PageEnter>
   );
 }
 

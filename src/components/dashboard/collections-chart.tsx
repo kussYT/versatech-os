@@ -2,6 +2,8 @@
 
 import { useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CountUp } from "@/components/motion/count-up";
+import { barGrowStyle, GrowBars } from "@/components/motion/grow-bars";
 import { formatMoney } from "@/lib/crm/form-data";
 import type { MonthlyCollectionPoint } from "@/lib/dashboard/monthly-collections";
 import { cn } from "@/lib/cn";
@@ -58,12 +60,12 @@ export function CollectionsChart({
   const barW = (chartW - gap * (series.length - 1)) / series.length;
 
   return (
-    <section className="glass-card flex h-full flex-col p-4 sm:p-5">
+    <section className="glass-card vos-hover-lift flex h-full flex-col p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-section text-foreground">Encaissements mensuels</h2>
           <p className="mt-1 text-meta text-muted">
-            Total {year} · {formatMoney(total)}
+            Total {year} · <CountUp value={formatMoney(total)} />
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -99,7 +101,7 @@ export function CollectionsChart({
           </p>
         </div>
       ) : (
-        <div className="relative mt-4 flex-1">
+        <GrowBars axis="y" className="relative mt-4 flex-1">
           <svg
             viewBox={`0 0 ${width} ${height}`}
             className="h-auto w-full"
@@ -108,8 +110,8 @@ export function CollectionsChart({
           >
             <defs>
               <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#5AC8FA" stopOpacity="0.95" />
-                <stop offset="100%" stopColor="#007AFF" stopOpacity="0.75" />
+                <stop offset="0%" stopColor="#5A9BE6" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#204CE8" stopOpacity="0.8" />
               </linearGradient>
             </defs>
             {[0.25, 0.5, 0.75, 1].map((ratio) => {
@@ -146,7 +148,8 @@ export function CollectionsChart({
                     ry={8}
                     fill={`url(#${gradientId})`}
                     opacity={active || hover === null ? 1 : 0.45}
-                    className="transition-opacity duration-hover"
+                    className="vos-bar-grow transition-opacity duration-hover"
+                    style={barGrowStyle(index)}
                     onMouseEnter={() => setHover(index)}
                     onMouseLeave={() => setHover(null)}
                     onFocus={() => setHover(index)}
@@ -182,7 +185,7 @@ export function CollectionsChart({
               </p>
             </div>
           ) : null}
-        </div>
+        </GrowBars>
       )}
     </section>
   );

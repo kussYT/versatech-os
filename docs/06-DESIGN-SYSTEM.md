@@ -92,11 +92,14 @@ LOW <40
 Le score doit être explicable ; ne pas afficher une fausse précision si le calcul n'est pas encore défini.
 
 13. ANIMATIONS
-Hover 180-250ms.
-Modales : fade/scale léger.
-Kanban : mouvement court.
-Respect prefers-reduced-motion.
+Hover 180-250ms ; lift / liseré bleu électrique (`vos-hover-lift`, `vos-row-hover`, `vos-nav-item`).
+Page enter soft (`PageEnter`) sur Aujourd’hui, Clients, Analytique, fiche.
+KPI : `CountUp` 0→valeur à l’entrée viewport.
+Barres : `GrowBars` + `.vos-bar-grow` (hauteur ou largeur, stagger).
+Modales : fade/scale léger. Kanban : mouvement court.
+Respect `prefers-reduced-motion` (état final immédiat).
 Effet holographique piloté par CSS ; suivi souris seulement si performant et discret.
+Voir `docs/vos-motion-polish.md`.
 
 14. BACKGROUND
 Dégradé bleu nuit / stage / mist, fixed. Pas de texture gênant la lecture.

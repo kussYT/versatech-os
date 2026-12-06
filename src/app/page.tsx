@@ -15,6 +15,7 @@ import { HomePriorityActions } from "@/components/dashboard/home-priority-action
 import { HomeRecentActivity } from "@/components/dashboard/home-recent-activity";
 import { HomeRecentClients } from "@/components/dashboard/home-recent-clients";
 import { HomeTourCard } from "@/components/dashboard/home-tour-card";
+import { PageEnter } from "@/components/motion/animate-in";
 import { SitesAlertsCard } from "@/components/website/site-monitoring";
 import { requireAuthenticatedUser } from "@/lib/auth/dal";
 import { formatLongDate, parisParts } from "@/lib/dates";
@@ -59,7 +60,7 @@ export default async function TodayPage({
   ]);
 
   return (
-    <div className="mx-auto flex max-w-[92rem] flex-col gap-4 sm:gap-5 lg:gap-6">
+    <PageEnter className="mx-auto flex max-w-[92rem] flex-col gap-4 sm:gap-5 lg:gap-6">
       <HomeHero
         firstName={firstNameFrom(actor.name)}
         summary={home.summary}
@@ -121,6 +122,6 @@ export default async function TodayPage({
       <HomeGitHubCard summary={github} />
 
       <HomeTourCard tour={home.tour} />
-    </div>
+    </PageEnter>
   );
 }

@@ -44,7 +44,7 @@ export function HomePriorityActions({ actions }: HomePriorityActionsProps) {
           {actions.map((action) => (
             <li
               key={action.id}
-              className="flex items-start gap-3 rounded-2xl px-1.5 py-2 transition-colors duration-hover hover:bg-white/55"
+              className="vos-row-hover flex items-start gap-3 rounded-2xl px-1.5 py-2"
             >
               {action.followUpId ? (
                 <CompleteFollowUpCheck followUpId={action.followUpId} />

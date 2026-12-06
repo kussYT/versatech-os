@@ -16,7 +16,7 @@ export function InteractiveCard({
   return (
     <section
       className={cn(
-        "glass-card motion-safe:transition-transform motion-safe:duration-hover motion-safe:hover:-translate-y-0.5",
+        "glass-card vos-hover-lift",
         className,
       )}
       onPointerMove={(event) => {

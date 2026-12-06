@@ -1,3 +1,6 @@
+"use client";
+
+import { barGrowStyle, GrowBars } from "@/components/motion/grow-bars";
 import { cn } from "@/lib/cn";
 
 export type BarListItem = {
@@ -31,24 +34,29 @@ export function BarList({ items, emptyLabel }: BarListProps) {
   }
 
   return (
-    <ul className="space-y-3">
-      {items.map((item) => {
-        const width = Math.max(4, Math.round((item.value / max) * 100));
-        return (
-          <li key={item.key}>
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-meta text-muted">{item.label}</span>
-              <span className="text-meta tabular-nums text-foreground">{item.display}</span>
-            </div>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[0.06]">
-              <div
-                className={cn("h-full rounded-full", toneClass[item.tone ?? "primary"])}
-                style={{ width: `${width}%` }}
-              />
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <GrowBars axis="x">
+      <ul className="space-y-3">
+        {items.map((item, index) => {
+          const width = Math.max(4, Math.round((item.value / max) * 100));
+          return (
+            <li key={item.key}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-meta text-muted">{item.label}</span>
+                <span className="text-meta tabular-nums text-foreground">{item.display}</span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[0.06]">
+                <div
+                  className={cn(
+                    "vos-bar-grow h-full rounded-full",
+                    toneClass[item.tone ?? "primary"],
+                  )}
+                  style={{ ...barGrowStyle(index), width: `${width}%` }}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </GrowBars>
   );
 }

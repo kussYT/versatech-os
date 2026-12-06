@@ -7,6 +7,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { CountUp } from "@/components/motion/count-up";
 import { formatMoney } from "@/lib/crm/form-data";
 import type {
   DashboardActiveProjects,
@@ -116,7 +117,7 @@ export function HomeKpis({
           return (
             <article
               key={kpi.label}
-              className="glass-card group flex min-h-[9.5rem] flex-col p-3.5 sm:p-4 transition-[transform,box-shadow,background-color] duration-hover motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-[0_12px_36px_rgb(31_41_80/0.12)]"
+              className="glass-card vos-hover-lift group flex min-h-[9.5rem] flex-col p-3.5 sm:p-4"
             >
               <div className="flex items-start justify-between gap-2">
                 <p className="text-meta font-medium text-muted">{kpi.label}</p>
@@ -129,8 +130,8 @@ export function HomeKpis({
                   <Icon className="size-4" aria-hidden="true" strokeWidth={1.75} />
                 </span>
               </div>
-              <p className="mt-3 text-[1.45rem] font-semibold tracking-tight text-foreground tabular-nums">
-                {kpi.value}
+              <p className="mt-3 text-[1.45rem] font-semibold tracking-tight text-foreground">
+                <CountUp value={kpi.value} />
               </p>
               <p className="mt-1 text-meta text-muted">{kpi.hint}</p>
               <Link

@@ -79,7 +79,7 @@ export function ClientExplorer({ clients }: ClientExplorerProps) {
               <Link
                 key={client.id}
                 href={`/entreprises/${client.id}`}
-                className="glass-card card-sheen p-4"
+                className="glass-card card-sheen vos-list-card-hover p-4"
               >
                 <p className="truncate font-medium text-foreground">{client.name}</p>
                 <p className="mt-1 text-meta text-muted">
@@ -110,7 +110,7 @@ export function ClientExplorer({ clients }: ClientExplorerProps) {
                   {filtered.map((client) => (
                     <tr
                       key={client.id}
-                      className="relative border-b border-border/50 last:border-0 hover:bg-white/60"
+                      className="vos-row-hover relative border-b border-border/50 last:border-0"
                     >
                       <td className="px-4 py-3">
                         <Link

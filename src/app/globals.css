@@ -38,6 +38,15 @@
   --vt-duration-hover: 220ms;
   --vt-duration-button: 180ms;
   --vt-duration-sidebar: 220ms;
+  --vt-duration-enter: 420ms;
+  --vt-duration-page: 480ms;
+  --vt-duration-bar: 720ms;
+  --vt-duration-count: 900ms;
+  --vos-enter-distance: 10px;
+  --vos-enter-delay: 0ms;
+  --vos-bar-index: 0;
+  --vos-hover-glow: 0 10px 28px rgb(32 76 232 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --vos-hover-border: color-mix(in srgb, var(--electric) 42%, white);
   --shadow-soft: 0 12px 32px rgb(23 58 100 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.85);
   --shadow-night: 0 14px 36px rgb(14 37 78 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.12);
   --highlight: rgb(255 255 255 / 0.88);
@@ -120,6 +129,10 @@
     --vt-duration-hover: 0ms;
     --vt-duration-button: 0ms;
     --vt-duration-sidebar: 0ms;
+    --vt-duration-enter: 0ms;
+    --vt-duration-page: 0ms;
+    --vt-duration-bar: 0ms;
+    --vt-duration-count: 0ms;
   }
 }
 
@@ -736,6 +749,19 @@ summary,
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-soft);
+  transition:
+    transform var(--vt-duration-hover) ease,
+    box-shadow var(--vt-duration-hover) ease,
+    border-color var(--vt-duration-hover) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glass-card.vos-hover-lift:hover,
+  .glass-card.vos-hover-lift:focus-within {
+    transform: translateY(-2px);
+    border-color: var(--vos-hover-border);
+    box-shadow: var(--vos-hover-glow);
+  }
 }
 
 .glass-panel {
@@ -1049,6 +1075,109 @@ summary,
   animation: vt-inline-saved 2.2s ease forwards;
 }
 
+/* —— Motion polish (VA-70) —— */
+.vos-page-enter {
+  opacity: 1;
+  transform: none;
+}
+
+.vos-page-enter--run {
+  animation: vos-page-enter var(--vt-duration-page) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes vos-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.vos-animate-in {
+  opacity: 0;
+  transform: translate3d(0, var(--vos-enter-distance), 0);
+  transition:
+    opacity var(--vt-duration-enter) cubic-bezier(0.22, 1, 0.36, 1),
+    transform var(--vt-duration-enter) cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--vos-enter-delay);
+  will-change: opacity, transform;
+}
+
+.vos-animate-in--in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.vos-grow-bars .vos-bar-grow {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transform: scaleY(0.001);
+  transition: transform var(--vt-duration-bar) cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--vos-bar-index, 0) * 45ms);
+  will-change: transform;
+}
+
+.vos-grow-bars--x .vos-bar-grow {
+  transform-box: border-box;
+  transform-origin: left center;
+  transform: scaleX(0.001);
+}
+
+.vos-grow-bars--in .vos-bar-grow {
+  transform: none;
+}
+
+.vos-nav-item {
+  transition:
+    color var(--vt-duration-hover) ease,
+    background-color var(--vt-duration-hover) ease,
+    box-shadow var(--vt-duration-hover) ease,
+    transform var(--vt-duration-hover) ease,
+    border-color var(--vt-duration-hover) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vos-nav-item:not([aria-current="page"]):hover {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--electric) 28%, transparent);
+  }
+
+  .vos-nav-item:not(.nav-active):hover {
+    transform: translateX(1px);
+  }
+}
+
+.vos-row-hover {
+  transition:
+    background-color var(--vt-duration-hover) ease,
+    box-shadow var(--vt-duration-hover) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vos-row-hover:hover {
+    background-color: rgb(255 255 255 / 0.62);
+    box-shadow: inset 3px 0 0 var(--electric);
+  }
+}
+
+.vos-list-card-hover {
+  transition:
+    transform var(--vt-duration-hover) ease,
+    box-shadow var(--vt-duration-hover) ease,
+    border-color var(--vt-duration-hover) ease,
+    background-color var(--vt-duration-hover) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vos-list-card-hover:hover {
+    transform: translateY(-2px) scale(1.01);
+    border-color: var(--vos-hover-border);
+    box-shadow: var(--vos-hover-glow);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .foil:hover,
   .foil-premium:hover {
@@ -1070,5 +1199,29 @@ summary,
 
   .vt-inline-saved {
     animation: none;
+  }
+
+  .vos-page-enter--run {
+    animation: none;
+  }
+
+  .vos-animate-in,
+  .vos-animate-in--in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .vos-grow-bars .vos-bar-grow,
+  .vos-grow-bars--in .vos-bar-grow {
+    transform: none;
+    transition: none;
+  }
+
+  .glass-card.vos-hover-lift:hover,
+  .glass-card.vos-hover-lift:focus-within,
+  .vos-list-card-hover:hover,
+  .vos-nav-item:not(.nav-active):hover {
+    transform: none;
   }
 }

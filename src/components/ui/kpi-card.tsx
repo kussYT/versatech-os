@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import type { LucideIcon } from "lucide-react";
+import { CountUp } from "@/components/motion/count-up";
 import { InteractiveCard } from "@/components/ui/interactive-card";
 import { PremiumCard } from "@/components/ui/premium-card";
 import { cn } from "@/lib/cn";
@@ -37,8 +38,8 @@ export function KpiCard({
             })
           : null}
       </div>
-      <p className="mt-3 font-sans text-kpi text-foreground tabular-nums">
-        {value}
+      <p className="mt-3 font-sans text-kpi text-foreground">
+        <CountUp value={value} />
       </p>
       <p className="mt-1.5 text-meta text-muted">{hint}</p>
     </>
