@@ -24,44 +24,53 @@ function urgencyPill(urgency: WorkAction["urgency"], whenLabel: string) {
   return "bg-primary/10 text-primary";
 }
 
+/** Affiche au plus 3 actions — contrat composition Aujourd'hui. */
+const ACTIONS_DISPLAY_LIMIT = 3;
+
 export function HomePriorityActions({ actions }: HomePriorityActionsProps) {
+  const visible = actions.slice(0, ACTIONS_DISPLAY_LIMIT);
+
   return (
     <section className="glass-card flex h-full flex-col p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-section text-foreground">Actions prioritaires</h2>
+        <div>
+          <h2 className="text-section text-foreground">Prochaines actions</h2>
+          <p className="mt-1 text-meta text-muted">Une action concrète par priorité</p>
+        </div>
         <Link href="/relances" className="text-meta font-medium text-primary hover:text-primary-hover">
           Voir tout →
         </Link>
       </div>
 
-      {actions.length === 0 ? (
+      {visible.length === 0 ? (
         <div className="mt-6 flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-white/40 px-3 py-8 text-center">
           <p className="text-body font-medium text-foreground">Aucune action prioritaire</p>
           <p className="mt-1 text-meta text-muted">Les relances et devis à traiter apparaîtront ici.</p>
         </div>
       ) : (
-        <ul className="mt-4 flex-1 space-y-2">
-          {actions.map((action) => (
+        <ul className="mt-3 flex-1">
+          {visible.map((action) => (
             <li
               key={action.id}
-              className="vos-row-hover flex items-start gap-3 rounded-2xl px-1.5 py-2"
+              className="vos-row-hover flex items-center justify-between gap-3 border-t border-[#849eba]/30 py-2.5 first:border-t-0"
             >
-              {action.followUpId ? (
-                <CompleteFollowUpCheck followUpId={action.followUpId} />
-              ) : (
-                <span
-                  className="mt-0.5 size-5 shrink-0 rounded-full border border-border bg-white/70"
-                  aria-hidden="true"
-                />
-              )}
-              <div className="min-w-0 flex-1">
-                <Link
-                  href={`/entreprises/${action.companyId}`}
-                  className="text-body font-medium text-foreground hover:text-primary"
-                >
-                  {action.title}
-                </Link>
-                <p className="mt-0.5 truncate text-meta text-muted">{action.companyName}</p>
+              <div className="flex min-w-0 items-start gap-3">
+                {action.followUpId ? (
+                  <CompleteFollowUpCheck followUpId={action.followUpId} />
+                ) : (
+                  <span
+                    className="mt-0.5 size-5 shrink-0 rounded-full border border-border bg-white/70"
+                    aria-hidden="true"
+                  />
+                )}
+                <div className="min-w-0">
+                  <Link
+                    href={`/entreprises/${action.companyId}`}
+                    className="text-meta font-semibold text-foreground hover:text-primary"
+                  >
+                    {action.companyName} · {action.title}
+                  </Link>
+                </div>
               </div>
               <span
                 className={cn(

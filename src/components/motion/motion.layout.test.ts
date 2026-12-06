@@ -30,7 +30,8 @@ describe("motion polish (VA-70)", () => {
     assert.match(read("src/components/motion/count-up.tsx"), /export function CountUp/);
     assert.match(read("src/components/motion/animate-in.tsx"), /export function PageEnter/);
     assert.match(read("src/components/motion/grow-bars.tsx"), /export function GrowBars/);
-    assert.match(kpis, /<CountUp value=\{kpi\.value\}/);
+    // Accueil : pas de CountUp (contrat composition Aujourd'hui). KPI card ailleurs OK.
+    assert.doesNotMatch(kpis, /CountUp/);
     assert.match(kpiCard, /<CountUp value=\{value\}/);
   });
 
