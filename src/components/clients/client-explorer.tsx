@@ -6,7 +6,7 @@ import { Search } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { controlClassName } from "@/components/ui/field";
-import { formatDate, formatMoney } from "@/lib/crm/form-data";
+import { formatDate } from "@/lib/crm/form-data";
 import type { ClientListItem } from "@/lib/queries/clients";
 import { cn } from "@/lib/cn";
 
@@ -16,9 +16,16 @@ type ClientExplorerProps = {
 
 function contactLabel(client: ClientListItem) {
   if (!client.primaryContact) {
-    return "—";
+    return "Contact à renseigner";
   }
   return `${client.primaryContact.firstName} ${client.primaryContact.lastName}`;
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toUpperCase();
 }
 
 export function ClientExplorer({ clients }: ClientExplorerProps) {
@@ -31,7 +38,13 @@ export function ClientExplorer({ clients }: ClientExplorerProps) {
     }
 
     return clients.filter((client) => {
-      const haystack = [client.name, client.industry, client.city]
+      const haystack = [
+        client.name,
+        client.industry,
+        client.city,
+        client.activeProject?.name,
+        contactLabel(client),
+      ]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
@@ -52,93 +65,54 @@ export function ClientExplorer({ clients }: ClientExplorerProps) {
 
   return (
     <div className="space-y-4">
-      <Card className="p-4">
-        <label className="relative block max-w-xl">
-          <span className="sr-only">Rechercher</span>
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-            aria-hidden="true"
-          />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Nom, secteur, ville"
-            className={cn(controlClassName, "pl-9")}
-          />
-        </label>
-      </Card>
+      <label className="relative flex max-w-md items-center gap-2 rounded-[13px] border border-[#b9cbe7] bg-[#fbfcff] px-3 py-2.5">
+        <Search className="size-4 shrink-0 text-muted" aria-hidden="true" />
+        <span className="sr-only">Rechercher un client</span>
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Rechercher par client ou projet"
+          aria-label="Rechercher un client"
+          className={cn(controlClassName, "border-0 bg-transparent p-0 shadow-none focus-visible:ring-0")}
+        />
+      </label>
 
       {filtered.length === 0 ? (
-        <Card className="px-5">
-          <EmptyState title="Aucun résultat" description="Aucun client ne correspond à la recherche." />
-        </Card>
+        <p className="text-meta text-muted">Aucun client ne correspond.</p>
       ) : (
-        <>
-          <div className="grid gap-3 md:hidden">
-            {filtered.map((client) => (
-              <Link
-                key={client.id}
-                href={`/entreprises/${client.id}`}
-                className="glass-card card-sheen vos-list-card-hover p-4"
-              >
-                <p className="truncate font-medium text-foreground">{client.name}</p>
-                <p className="mt-1 text-meta text-muted">
-                  {[client.industry, client.city].filter(Boolean).join(" · ") || "—"}
-                </p>
-                <p className="mt-3 font-sans text-body tabular-nums text-foreground">
-                  {formatMoney(client.signedRevenue)}
-                </p>
-              </Link>
-            ))}
-          </div>
-
-          <Card className="hidden overflow-hidden md:block">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[56rem] text-left text-body">
-                <thead className="border-b border-border/60 bg-white/40 text-meta tracking-[0.08em] text-muted uppercase">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Client</th>
-                    <th className="px-4 py-3 font-medium">Secteur</th>
-                    <th className="px-4 py-3 font-medium">Ville</th>
-                    <th className="px-4 py-3 font-medium">Contact</th>
-                    <th className="px-4 py-3 font-medium">CA signé</th>
-                    <th className="px-4 py-3 font-medium">Projet actif</th>
-                    <th className="px-4 py-3 font-medium">Prochaine échéance</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((client) => (
-                    <tr
-                      key={client.id}
-                      className="vos-row-hover relative border-b border-border/50 last:border-0"
-                    >
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/entreprises/${client.id}`}
-                          className="font-medium text-foreground after:absolute after:inset-0"
-                        >
-                          {client.name}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3 text-muted">{client.industry ?? "—"}</td>
-                      <td className="px-4 py-3 text-muted">{client.city ?? "—"}</td>
-                      <td className="px-4 py-3 text-muted">{contactLabel(client)}</td>
-                      <td className="px-4 py-3 font-sans tabular-nums text-foreground">
-                        {formatMoney(client.signedRevenue)}
-                      </td>
-                      <td className="px-4 py-3 text-muted">
-                        {client.activeProject?.name ?? "—"}
-                      </td>
-                      <td className="px-4 py-3 text-muted">
-                        {client.nextDeadline ? formatDate(client.nextDeadline) : "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((client) => (
+            <Link
+              key={client.id}
+              href={`/entreprises/${client.id}`}
+              className="glass-card vos-list-card-hover flex flex-col gap-3 p-4"
+            >
+              <div className="flex items-center gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-[#e4edff] text-meta font-semibold text-[#234da9]">
+                  {initials(client.name)}
+                </span>
+                <div className="min-w-0">
+                  <h3 className="truncate text-body font-semibold text-foreground">{client.name}</h3>
+                  <p className="truncate text-meta text-muted">{contactLabel(client)}</p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-meta">
+                <span className="truncate text-muted">
+                  {client.activeProject?.name ?? "Aucun projet actif"}
+                </span>
+                <span className="shrink-0 rounded-full bg-[#e4ecff] px-2 py-0.5 font-medium text-[#244a9f]">
+                  Client
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-3 text-meta">
+                <span className="text-muted">Prochaine action</span>
+                <strong className="font-semibold text-foreground">
+                  {client.nextDeadline ? formatDate(client.nextDeadline) : "—"}
+                </strong>
+              </div>
+            </Link>
+          ))}
+        </div>
       )}
     </div>
   );

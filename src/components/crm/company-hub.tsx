@@ -29,7 +29,7 @@ import { QuoteStatusActions } from "@/components/quotes/quote-status-actions";
 import { QuoteStatusBadge } from "@/components/quotes/quote-status-badge";
 import { FinanceSection } from "@/components/finances/finance-section";
 import { CompanyMaintenanceSection } from "@/components/maintenance/company-maintenance-section";
-import { PageEnter } from "@/components/motion/animate-in";
+import { MotionGroup, PageEnter } from "@/components/motion/animate-in";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -122,21 +122,22 @@ export function CompanyHub({ company, paymentOptions, journeyBoard }: CompanyHub
 
   return (
     <PageEnter className="vos-fiche-column mx-auto space-y-4">
-      <TerrainBar
-        company={company}
-        brief={brief}
-        onCall={() => {
-          if (company.phone) {
-            window.location.href = `tel:${company.phone}`;
-          }
-          setQuickOpen(true);
-        }}
-        onInteraction={() => setQuickOpen(true)}
-        onFollowUp={() => setFollowUpOpen(true)}
-        onOpportunity={() => setOpportunityOpen(true)}
-      />
+      <MotionGroup index={0}>
+        <TerrainBar
+          company={company}
+          brief={brief}
+          onCall={() => {
+            if (company.phone) {
+              window.location.href = `tel:${company.phone}`;
+            }
+            setQuickOpen(true);
+          }}
+          onInteraction={() => setQuickOpen(true)}
+          onFollowUp={() => setFollowUpOpen(true)}
+          onOpportunity={() => setOpportunityOpen(true)}
+        />
 
-      <Card className="p-4 sm:p-5">
+        <Card className="mt-4 p-4 sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <p className="text-[10px] font-extrabold tracking-[0.18em] text-muted uppercase">
@@ -173,6 +174,7 @@ export function CompanyHub({ company, paymentOptions, journeyBoard }: CompanyHub
           </div>
         </div>
       </Card>
+      </MotionGroup>
 
       {quickMessage ? (
         <p className="text-meta text-muted" role="status">
@@ -192,6 +194,7 @@ export function CompanyHub({ company, paymentOptions, journeyBoard }: CompanyHub
         />
       ) : null}
 
+      <MotionGroup index={1} className="space-y-4">
       <section className="vos-next-action p-4 sm:p-5" aria-label="Prochaine action">
         <p className="text-[10px] font-extrabold tracking-[0.16em] text-white/75 uppercase">
           Prochaine action
@@ -221,11 +224,40 @@ export function CompanyHub({ company, paymentOptions, journeyBoard }: CompanyHub
       </section>
 
       <Card className="p-4 sm:p-5">
+        <h2 className="text-section text-foreground">Devis et paiements</h2>
+        <p className="mt-1 text-meta text-muted">
+          Totaux vérifiés · absent ≠ zéro inventé
+        </p>
+        <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div>
+            <dt className="text-meta text-muted">Total TTC signé</dt>
+            <dd className="mt-1 text-body font-semibold tabular-nums text-foreground">
+              {formatMoney(company.finance.signed)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-meta text-muted">Encaissé</dt>
+            <dd className="mt-1 text-body font-semibold tabular-nums text-foreground">
+              {formatMoney(company.finance.collected)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-meta text-muted">Solde</dt>
+            <dd className="mt-1 text-body font-semibold tabular-nums text-foreground">
+              {hasVerifiedCompanyRemaining
+                ? formatMoney(company.finance.signedUncollected)
+                : "—"}
+            </dd>
+          </div>
+        </dl>
+      </Card>
+
+      <Card className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-section text-foreground">Projets et paiements</h2>
+            <h2 className="text-section text-foreground">Projet</h2>
             <p className="mt-1 text-meta text-muted">
-              Une ligne par projet · solde uniquement s&apos;il est vérifié
+              Accès projet · solde vérifié seulement
             </p>
           </div>
           {isClient ? (
@@ -292,7 +324,9 @@ export function CompanyHub({ company, paymentOptions, journeyBoard }: CompanyHub
           </p>
         ) : null}
       </Card>
+      </MotionGroup>
 
+      <MotionGroup index={2} className="space-y-4">
       <details className="glass-card rounded-[1.4rem] px-4 py-3.5">
         <summary className="cursor-pointer text-body font-medium text-foreground">
           Documents
@@ -584,6 +618,7 @@ export function CompanyHub({ company, paymentOptions, journeyBoard }: CompanyHub
           </details>
         </div>
       </details>
+      </MotionGroup>
 
       <InteractionDialog
         open={interactionOpen}

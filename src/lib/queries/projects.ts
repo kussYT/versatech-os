@@ -34,6 +34,11 @@ export type ProjectListItem = {
   dueDate: string | null;
   progress: number;
   openTaskCount: number;
+  /** Prochain jalon PENDING réel (pas un % inventé). */
+  nextMilestone: {
+    name: string;
+    dueAt: string | null;
+  } | null;
   company: {
     id: string;
     name: string;
@@ -232,20 +237,32 @@ export async function listProjects(): Promise<ProjectListItem[]> {
     include: {
       company: { select: { id: true, name: true } },
       tasks: { select: { status: true } },
+      milestones: {
+        where: { status: "PENDING" },
+        orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
+        take: 1,
+        select: { name: true, dueAt: true },
+      },
     },
   });
 
-  return projects.map((project) => ({
-    id: project.id,
-    name: project.name,
-    status: project.status,
-    dueDate: project.dueDate?.toISOString() ?? null,
-    progress: projectProgress(project.tasks),
-    openTaskCount: project.tasks.filter((task) =>
-      (OPEN_TASK_STATUSES as readonly TaskStatus[]).includes(task.status),
-    ).length,
-    company: project.company,
-  }));
+  return projects.map((project) => {
+    const next = project.milestones[0] ?? null;
+    return {
+      id: project.id,
+      name: project.name,
+      status: project.status,
+      dueDate: project.dueDate?.toISOString() ?? null,
+      progress: projectProgress(project.tasks),
+      openTaskCount: project.tasks.filter((task) =>
+        (OPEN_TASK_STATUSES as readonly TaskStatus[]).includes(task.status),
+      ).length,
+      nextMilestone: next
+        ? { name: next.name, dueAt: next.dueAt?.toISOString() ?? null }
+        : null,
+      company: project.company,
+    };
+  });
 }
 
 export async function getProjectDetail(id: string): Promise<ProjectDetail | null> {

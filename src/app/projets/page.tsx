@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
+import { MotionGroup, PageEnter } from "@/components/motion/animate-in";
 import { ProjectExplorer } from "@/components/projects/project-explorer";
 import { listProjects } from "@/lib/queries/projects";
 
@@ -13,12 +14,17 @@ export default async function ProjetsPage() {
   const projects = await listProjects();
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Projets"
-        description="Suivi de production des projets clients."
-      />
-      <ProjectExplorer projects={projects} />
-    </div>
+    <PageEnter className="mx-auto max-w-[92rem] space-y-6">
+      <MotionGroup index={0} as="header">
+        <PageHeader
+          meta="Livraison"
+          title="Projets"
+          description="L’avancement et le prochain jalon, sans ouvrir chaque dossier."
+        />
+      </MotionGroup>
+      <MotionGroup index={1}>
+        <ProjectExplorer projects={projects} />
+      </MotionGroup>
+    </PageEnter>
   );
 }

@@ -1,6 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { TaskStatusActions } from "@/components/projects/task-status-actions";
-import { TaskStatusBadge } from "@/components/projects/project-status-badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PriorityBadge } from "@/components/ui/priority-badge";
@@ -18,9 +20,12 @@ import {
 
 type TaskBucket = "overdue" | "today" | "upcoming" | "undated";
 
-const SECTIONS: { bucket: TaskBucket; title: string; empty: string }[] = [
+const PRIMARY_SECTIONS: { bucket: TaskBucket; title: string; empty: string }[] = [
   { bucket: "overdue", title: "En retard", empty: "Aucune tâche en retard." },
   { bucket: "today", title: "Aujourd'hui", empty: "Aucune tâche prévue aujourd'hui." },
+];
+
+const SECONDARY_SECTIONS: { bucket: TaskBucket; title: string; empty: string }[] = [
   { bucket: "upcoming", title: "À venir", empty: "Aucune tâche à venir." },
   { bucket: "undated", title: "Sans échéance", empty: "Aucune tâche sans date." },
 ];
@@ -66,7 +71,36 @@ const EMPTY_DESCRIPTIONS: Record<TaskScope, string> = {
   project: "Créez des tâches depuis la fiche d'un projet.",
 };
 
+function TaskSection({
+  section,
+  items,
+}: {
+  section: { bucket: TaskBucket; title: string; empty: string };
+  items: TaskListItem[];
+}) {
+  return (
+    <Card className="p-4 sm:p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-section text-foreground">{section.title}</h2>
+        <p className="text-meta tabular-nums text-muted">{items.length}</p>
+      </div>
+      {items.length === 0 ? (
+        <EmptyState title={section.empty} />
+      ) : (
+        <ul className="mt-4 space-y-2">
+          {items.map((task) => (
+            <TaskRow key={task.id} task={task} />
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 export function TaskBoard({ tasks, scope = "all" }: TaskBoardProps) {
+  const [showAll, setShowAll] = useState(false);
+  const [showScope, setShowScope] = useState(scope !== "all");
+
   const board: Record<TaskBucket, TaskListItem[]> = {
     overdue: [],
     today: [],
@@ -78,10 +112,22 @@ export function TaskBoard({ tasks, scope = "all" }: TaskBoardProps) {
     board[bucketFor(task)].push(task);
   }
 
+  const secondaryCount = board.upcoming.length + board.undated.length;
+
   if (tasks.length === 0) {
     return (
       <div className="space-y-4">
-        <ScopeFilter scope={scope} />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="rounded-full border border-border bg-white/70 px-3 py-1.5 text-meta font-medium text-muted"
+            aria-pressed={showScope}
+            onClick={() => setShowScope((open) => !open)}
+          >
+            Portée
+          </button>
+        </div>
+        {showScope ? <ScopeFilter scope={scope} /> : null}
         <Card className="px-5">
           <EmptyState title="Aucune tâche ouverte" description={EMPTY_DESCRIPTIONS[scope]} />
         </Card>
@@ -91,27 +137,48 @@ export function TaskBoard({ tasks, scope = "all" }: TaskBoardProps) {
 
   return (
     <div className="space-y-4">
-      <ScopeFilter scope={scope} />
-      {SECTIONS.map((section) => {
-        const items = board[section.bucket];
-        return (
-          <Card key={section.bucket} className="p-4 sm:p-5">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="text-section text-foreground">{section.title}</h2>
-              <p className="text-meta tabular-nums text-muted">{items.length}</p>
-            </div>
-            {items.length === 0 ? (
-              <EmptyState title={section.empty} />
-            ) : (
-              <ul className="mt-4 space-y-2">
-                {items.map((task) => (
-                  <TaskRow key={task.id} task={task} />
-                ))}
-              </ul>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className={cn(
+            "rounded-full border px-3 py-1.5 text-meta font-medium transition-colors",
+            showScope
+              ? "border-primary/40 bg-[#dae6ff] text-foreground"
+              : "border-border bg-white/70 text-muted",
+          )}
+          aria-pressed={showScope}
+          onClick={() => setShowScope((open) => !open)}
+        >
+          Portée
+        </button>
+        {secondaryCount > 0 ? (
+          <button
+            type="button"
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-meta font-medium transition-colors",
+              showAll
+                ? "border-primary/40 bg-[#dae6ff] text-foreground"
+                : "border-border bg-white/70 text-muted",
             )}
-          </Card>
-        );
-      })}
+            aria-pressed={showAll}
+            onClick={() => setShowAll((open) => !open)}
+          >
+            Tout afficher
+          </button>
+        ) : null}
+      </div>
+
+      {showScope ? <ScopeFilter scope={scope} /> : null}
+
+      {PRIMARY_SECTIONS.map((section) => (
+        <TaskSection key={section.bucket} section={section} items={board[section.bucket]} />
+      ))}
+
+      {showAll
+        ? SECONDARY_SECTIONS.map((section) => (
+            <TaskSection key={section.bucket} section={section} items={board[section.bucket]} />
+          ))
+        : null}
     </div>
   );
 }
@@ -132,7 +199,6 @@ function TaskRow({ task }: { task: TaskListItem }) {
             <Link href={href} className="text-body font-medium text-foreground hover:text-primary">
               {task.title}
             </Link>
-            <TaskStatusBadge status={task.status} />
             <PriorityBadge
               priority={task.priority.toLowerCase() as "low" | "normal" | "medium" | "high" | "urgent"}
               label={PRIORITY_LABELS[task.priority]}
