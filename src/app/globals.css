@@ -5,6 +5,7 @@
   --ink: #102343;
   --night: #122748;
   --night-deep: #10254d;
+  --hero: #163d84;
   --accent: #2c62cf;
   --electric: #204ce8;
   --stage: #7c9bbe;
@@ -753,6 +754,29 @@ summary,
     transform var(--vt-duration-hover) ease,
     box-shadow var(--vt-duration-hover) ease,
     border-color var(--vt-duration-hover) ease;
+}
+
+/* Accueil — carte priorités (composition maquette Aujourd'hui) */
+.vos-home-hero {
+  border: 1px solid rgb(219 233 255 / 0.5);
+  border-radius: 1.45rem;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 83% 27%, rgb(136 184 255 / 0.42), transparent 58%),
+    linear-gradient(140deg, var(--hero), var(--night-deep) 91%);
+  box-shadow:
+    0 16px 31px rgb(22 56 102 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.34);
+}
+
+.vos-kpi-highlight {
+  border: 1px solid rgb(217 235 255 / 0.5);
+  border-radius: 1.35rem;
+  color: #fff;
+  background: linear-gradient(135deg, var(--hero), var(--night-deep));
+  box-shadow:
+    0 14px 28px rgb(16 37 78 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.28);
 }
 
 @media (hover: hover) and (pointer: fine) {
