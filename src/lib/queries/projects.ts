@@ -238,22 +238,21 @@ export async function listProjects(): Promise<ProjectListItem[]> {
       company: { select: { id: true, name: true } },
       tasks: { select: { status: true } },
       milestones: {
-        where: { status: "PENDING" },
+        select: { status: true, name: true, dueAt: true },
         orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
-        take: 1,
-        select: { name: true, dueAt: true },
       },
     },
   });
 
   return projects.map((project) => {
-    const next = project.milestones[0] ?? null;
+    const next =
+      project.milestones.find((milestone) => milestone.status === "PENDING") ?? null;
     return {
       id: project.id,
       name: project.name,
       status: project.status,
       dueDate: project.dueDate?.toISOString() ?? null,
-      progress: projectProgress(project.tasks),
+      progress: projectProgress(project.tasks, project.milestones, project),
       openTaskCount: project.tasks.filter((task) =>
         (OPEN_TASK_STATUSES as readonly TaskStatus[]).includes(task.status),
       ).length,
@@ -332,7 +331,7 @@ export async function getProjectDetail(id: string): Promise<ProjectDetail | null
     startDate: project.startDate?.toISOString() ?? null,
     dueDate: project.dueDate?.toISOString() ?? null,
     amount: project.amount?.toString() ?? null,
-    progress: projectProgress(project.tasks),
+    progress: projectProgress(project.tasks, project.milestones, project),
     planeProjectId: project.planeProjectId,
     planeIdentifier: project.planeIdentifier,
     company: project.company,
