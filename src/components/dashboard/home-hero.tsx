@@ -1,83 +1,117 @@
-import Image from "next/image";
+import Link from "next/link";
 import type { DailyInsight } from "@/lib/dashboard/insight";
-import type { DashboardSummary } from "@/lib/queries/dashboard-home";
-import { cn } from "@/lib/cn";
+import type {
+  DashboardActiveProjects,
+  DashboardSummary,
+  DashboardUrgentFollowUps,
+} from "@/lib/queries/dashboard-home";
 
 type HomeHeroProps = {
-  firstName: string;
   summary: DashboardSummary;
   insight: DailyInsight;
-  /** Chaînes déjà formatées côté serveur (Europe/Paris) — évite les écarts d'hydratation. */
-  longDate: string;
-  clock: string;
+  activeProjects: DashboardActiveProjects;
+  urgentFollowUps: DashboardUrgentFollowUps;
 };
 
-const INSIGHT_TONE: Record<DailyInsight["tone"], string> = {
-  urgent: "border-danger/25 bg-white/70 text-danger",
-  attention: "border-warning/30 bg-white/70 text-warning",
-  calm: "border-primary/20 bg-white/70 text-primary",
-  neutral: "border-white/70 bg-white/65 text-foreground",
-};
+function priorityCopy(insight: DailyInsight, summary: DashboardSummary) {
+  const parts: string[] = [];
+  if (summary.quotesToFollowCount > 0) {
+    parts.push(
+      `${summary.quotesToFollowCount} devis à relancer`,
+    );
+  }
+  if (summary.priorityActionCount > 0) {
+    parts.push(
+      `${summary.priorityActionCount} action${summary.priorityActionCount === 1 ? "" : "s"} prioritaire${summary.priorityActionCount === 1 ? "" : "s"}`,
+    );
+  }
+  if (summary.agendaCount > 0) {
+    parts.push(
+      `${summary.agendaCount} rendez-vous aujourd'hui`,
+    );
+  }
 
-function summaryLine(summary: DashboardSummary) {
-  const actions = `${summary.priorityActionCount} action${summary.priorityActionCount === 1 ? "" : "s"} prioritaire${summary.priorityActionCount === 1 ? "" : "s"}`;
-  const agenda = `${summary.agendaCount} rendez-vous`;
-  const quotes = `${summary.quotesToFollowCount} devis à relancer`;
-  return `${actions} • ${agenda} • ${quotes}`;
+  const detail =
+    parts.length > 0
+      ? `${parts.join(" · ")}. Retrouve ici les prochaines actions utiles.`
+      : "Rien d'urgent pour le moment — les prochaines actions utiles apparaîtront ici.";
+
+  return {
+    headline:
+      insight.tone === "calm"
+        ? "Journée claire pour VersaTech."
+        : insight.tone === "urgent"
+          ? "Priorité aux relances du jour."
+          : "Une journée utile pour VersaTech.",
+    detail,
+  };
 }
 
-export function HomeHero({ firstName, summary, insight, longDate, clock }: HomeHeroProps) {
-  return (
-    <section className="relative overflow-hidden rounded-[1.5rem] border border-white/70 shadow-[0_12px_40px_rgb(31_41_80/0.1)]">
-      <div className="absolute inset-0">
-        <Image
-          src="/images/dashboard-hero-mountains.jpg"
-          alt=""
-          fill
-          priority
-          sizes="(max-width: 1280px) 100vw, 1200px"
-          className="object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#1c1c1e]/45 via-[#1c1c1e]/25 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1c1c1e]/35 via-transparent to-[#1c1c1e]/10" />
-      </div>
+export function HomeHero({
+  summary,
+  insight,
+  activeProjects,
+  urgentFollowUps,
+}: HomeHeroProps) {
+  const copy = priorityCopy(insight, summary);
+  const followUpsDue = urgentFollowUps.count + urgentFollowUps.todayCount;
 
-      <div className="relative flex min-h-[220px] flex-col justify-between gap-6 p-5 sm:min-h-[240px] sm:p-7 lg:min-h-[260px] lg:p-8">
-        <div className="flex items-start justify-between gap-4">
-          <div className="max-w-xl text-white">
-            <p className="text-body font-medium text-white/90">
-              Bonjour {firstName}
-            </p>
-            <h1 className="mt-2 max-w-[18ch] text-[1.7rem] font-semibold tracking-[-0.03em] text-white sm:text-[2rem] lg:text-[2.15rem]">
-              Concentrons-nous sur l&apos;essentiel aujourd&apos;hui.
-            </h1>
-            <p className="mt-3 text-meta text-white/85 sm:text-body">
-              {summaryLine(summary)}
-            </p>
-          </div>
-          <div className="hidden shrink-0 text-right text-white md:block">
-            <p className="text-meta capitalize text-white/80">{longDate}</p>
-            <p className="mt-1 text-[2rem] font-semibold tracking-tight tabular-nums leading-none">
-              {clock}
-            </p>
+  return (
+    <section className="vos-home-hero relative overflow-hidden p-5 sm:p-6 lg:min-h-[18.5rem] lg:p-7">
+      <div
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(116deg,transparent_40%,rgb(239_247_255/0.06)_75%,transparent_100%)]"
+        aria-hidden="true"
+      />
+
+      <div className="relative flex h-full flex-col justify-between gap-6">
+        <div className="max-w-xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-[0.68rem] font-semibold tracking-wide text-white/95">
+            <span className="size-1.5 rounded-full bg-cyan" aria-hidden="true" />
+            Priorités du jour
+          </span>
+          <h2 className="mt-3 text-[1.65rem] leading-[1.08] font-semibold tracking-[-0.04em] text-white sm:text-[1.95rem] lg:text-[2.1rem]">
+            {copy.headline}
+          </h2>
+          <p className="mt-2 max-w-[38ch] text-meta text-[#e3edff] sm:text-body">
+            {insight.message} {copy.detail}
+          </p>
+
+          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3">
+            <div className="border-r border-white/25 pr-5 last:border-0 last:pr-0">
+              <p className="text-[1.15rem] font-semibold tabular-nums leading-none">
+                {activeProjects.count}
+              </p>
+              <p className="mt-1 text-[0.68rem] text-[#d8e7ff]">Projets actifs</p>
+            </div>
+            <div className="border-r border-white/25 pr-5 last:border-0 last:pr-0">
+              <p className="text-[1.15rem] font-semibold tabular-nums leading-none">
+                {summary.agendaCount}
+              </p>
+              <p className="mt-1 text-[0.68rem] text-[#d8e7ff]">RDV du jour</p>
+            </div>
+            <div>
+              <p className="text-[1.15rem] font-semibold tabular-nums leading-none">
+                {followUpsDue}
+              </p>
+              <p className="mt-1 text-[0.68rem] text-[#d8e7ff]">Relances à faire</p>
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <p
-            className={cn(
-              "max-w-md rounded-full border px-4 py-2 text-meta font-medium backdrop-blur-md",
-              INSIGHT_TONE[insight.tone],
-            )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="#next"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#f7fbff] px-3.5 py-2 text-meta font-semibold text-[#122951] transition-opacity duration-hover hover:opacity-90"
           >
-            {insight.message}
-          </p>
-          <aside className="hidden max-w-[15.5rem] rounded-2xl border border-white/60 bg-white/50 px-3.5 py-3 text-meta text-foreground shadow-[0_8px_24px_rgb(15_23_42/0.12)] backdrop-blur-xl lg:block">
-            <p className="leading-relaxed">
-              « Des idées claires pour des projets qui avancent. »
-            </p>
-            <p className="mt-1.5 font-medium text-primary">VersaTech</p>
-          </aside>
+            Voir les priorités
+            <span aria-hidden="true">↗</span>
+          </Link>
+          <Link
+            href="/analytics"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3.5 py-2 text-meta font-semibold text-white transition-colors duration-hover hover:bg-white/15"
+          >
+            Analytique
+          </Link>
         </div>
       </div>
     </section>

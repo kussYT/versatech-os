@@ -2,13 +2,10 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppShell } from "@/components/layout/app-shell";
+import { NotificationsSlot } from "@/components/layout/notifications-slot";
 import { requireAuthenticatedUser } from "@/lib/auth/dal";
 import { isPublicPath, isWidgetHostPath, isWidgetPath } from "@/lib/auth/paths";
 import { getSessionUser } from "@/lib/auth/session";
-import {
-  loadNotificationItems,
-  type DashboardNotificationItem,
-} from "@/lib/queries/dashboard-home";
 import { PATHNAME_HEADER } from "@/lib/security/headers";
 import "./globals.css";
 
@@ -37,15 +34,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     ? await getSessionUser()
     : await requireAuthenticatedUser();
 
-  let notificationItems: DashboardNotificationItem[] = [];
-  if (user && !isPublicPath(pathname) && !isWidgetPath(pathname)) {
-    try {
-      notificationItems = await loadNotificationItems();
-    } catch (error) {
-      // Les notifications du header ne doivent jamais bloquer l'application.
-      console.error("loadNotificationItems failed", error);
-    }
-  }
+  const showNotifications =
+    Boolean(user) && !isPublicPath(pathname) && !isWidgetPath(pathname);
 
   return (
     <html
@@ -53,7 +43,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">
-        <AppShell user={user} notificationItems={notificationItems}>
+        <AppShell
+          user={user}
+          notifications={showNotifications ? <NotificationsSlot /> : undefined}
+        >
           {children}
         </AppShell>
       </body>

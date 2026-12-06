@@ -33,7 +33,7 @@ describe("navigation mobile", () => {
     assert.match(create, /aria-label="Créer"/);
     assert.match(
       topbar,
-      /<GlobalSearch \/>[\s\S]*<NotificationsMenu[\s\S]*<UserMenu[\s\S]*<QuickCreateMenu \/>/,
+      /<GlobalSearch \/>[\s\S]*(?:notifications \?\? <NotificationsMenu|NotificationsMenu)[\s\S]*<UserMenu[\s\S]*<QuickCreateMenu \/>/,
     );
     assert.match(search, /aria-label="Recherche globale"/);
     assert.match(search, /max-sm:size-9/);
