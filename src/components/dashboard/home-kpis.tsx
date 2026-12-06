@@ -4,10 +4,8 @@ import {
   Banknote,
   FileText,
   FolderKanban,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { CountUp } from "@/components/motion/count-up";
 import { formatMoney } from "@/lib/crm/form-data";
 import type {
   DashboardActiveProjects,
@@ -31,7 +29,8 @@ type Kpi = {
   href: string;
   linkLabel: string;
   icon: LucideIcon;
-  iconClass: string;
+  highlight?: boolean;
+  tag: string;
 };
 
 export function HomeKpis({
@@ -55,34 +54,9 @@ export function HomeKpis({
       : null,
   ].filter(Boolean);
 
+  // Ordre contrat brief : Projets actifs, Devis en attente, CA encaissé, Relances urgentes.
+  // Une carte bleue = CA encaissé (paiements confirmés uniquement, jamais devis signé).
   const kpis: Kpi[] = [
-    {
-      label: "CA encaissé",
-      value: formatMoney(finance.collected),
-      hint: "Paiements confirmés uniquement",
-      href: "/finances",
-      linkLabel: "Voir les finances",
-      icon: Banknote,
-      iconClass: "bg-success/15 text-success",
-    },
-    {
-      label: "Signé non encaissé",
-      value: formatMoney(finance.signedUncollected),
-      hint: `Prévisionnel actif ${formatMoney(finance.signed)} · hors abandonnés`,
-      href: "/finances",
-      linkLabel: "Voir le détail",
-      icon: Wallet,
-      iconClass: "bg-primary/12 text-primary",
-    },
-    {
-      label: "Devis en attente",
-      value: String(waitingQuotes.count),
-      hint: formatMoney(waitingQuotes.totalAmount),
-      href: "/devis",
-      linkLabel: "Voir les devis",
-      icon: FileText,
-      iconClass: "bg-warning/15 text-warning",
-    },
     {
       label: "Projets actifs",
       value: String(activeProjects.count),
@@ -93,7 +67,29 @@ export function HomeKpis({
       href: "/projets",
       linkLabel: "Voir les projets",
       icon: FolderKanban,
-      iconClass: "bg-purple/15 text-purple",
+      tag: "En cours",
+    },
+    {
+      label: "Devis en attente",
+      value: String(waitingQuotes.count),
+      hint:
+        waitingQuotes.count > 0
+          ? formatMoney(waitingQuotes.totalAmount)
+          : "Aucun devis ouvert",
+      href: "/devis",
+      linkLabel: "Voir les devis",
+      icon: FileText,
+      tag: waitingQuotes.count > 0 ? "À suivre" : "OK",
+    },
+    {
+      label: "CA encaissé",
+      value: formatMoney(finance.collected),
+      hint: "Paiements confirmés uniquement",
+      href: "/finances",
+      linkLabel: "Voir les finances",
+      icon: Banknote,
+      highlight: true,
+      tag: "Encaissé",
     },
     {
       label: "Relances urgentes",
@@ -102,7 +98,7 @@ export function HomeKpis({
       href: "/relances",
       linkLabel: "Voir les relances",
       icon: AlertTriangle,
-      iconClass: "bg-danger/12 text-danger",
+      tag: urgentFollowUps.count > 0 ? "Urgent" : "OK",
     },
   ];
 
@@ -111,32 +107,71 @@ export function HomeKpis({
       <h2 id="home-kpi-heading" className="sr-only">
         Indicateurs du jour
       </h2>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-3.5">
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
             <article
               key={kpi.label}
-              className="glass-card vos-hover-lift group flex min-h-[9.5rem] flex-col p-3.5 sm:p-4"
+              className={cn(
+                "vos-hover-lift group relative flex min-h-[7.75rem] flex-col overflow-hidden p-3.5 sm:min-h-[8.5rem] sm:p-4",
+                kpi.highlight ? "vos-kpi-highlight" : "glass-card",
+              )}
             >
               <div className="flex items-start justify-between gap-2">
-                <p className="text-meta font-medium text-muted">{kpi.label}</p>
                 <span
                   className={cn(
-                    "inline-flex size-8 items-center justify-center rounded-xl",
-                    kpi.iconClass,
+                    "inline-flex size-8 items-center justify-center rounded-full border",
+                    kpi.highlight
+                      ? "border-white/35 bg-white/15 text-white"
+                      : "border-white/80 bg-white/70 text-primary",
                   )}
                 >
                   <Icon className="size-4" aria-hidden="true" strokeWidth={1.75} />
                 </span>
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[0.65rem] font-semibold tracking-normal normal-case",
+                    kpi.highlight
+                      ? "bg-white/15 text-white"
+                      : "bg-white/70 text-[#264c85]",
+                  )}
+                >
+                  {kpi.tag}
+                </span>
               </div>
-              <p className="mt-3 text-[1.45rem] font-semibold tracking-tight text-foreground">
-                <CountUp value={kpi.value} />
+              <p
+                className={cn(
+                  "mt-3 text-[1.55rem] font-semibold tracking-tight tabular-nums",
+                  kpi.highlight ? "text-white" : "text-foreground",
+                )}
+              >
+                {kpi.value}
               </p>
-              <p className="mt-1 text-meta text-muted">{kpi.hint}</p>
+              <p
+                className={cn(
+                  "mt-0.5 text-meta font-medium",
+                  kpi.highlight ? "text-white" : "text-foreground",
+                )}
+              >
+                {kpi.label}
+              </p>
+              <p
+                className={cn(
+                  "mt-0.5 text-[0.68rem]",
+                  kpi.highlight ? "text-[#d8e9ff]" : "text-muted",
+                )}
+              >
+                {kpi.hint}
+              </p>
               <Link
                 href={kpi.href}
-                className="mt-auto pt-3 text-meta font-medium text-primary transition-colors duration-hover hover:text-primary-hover"
+                className={cn(
+                  "mt-auto pt-3 text-meta font-medium transition-colors duration-hover",
+                  kpi.highlight
+                    ? "text-white/90 hover:text-white"
+                    : "text-primary hover:text-primary-hover",
+                )}
               >
                 {kpi.linkLabel} →
               </Link>

@@ -1,27 +1,16 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { CollectionsChart } from "@/components/dashboard/collections-chart";
-import { HomeActiveProjects } from "@/components/dashboard/home-active-projects";
+import Link from "next/link";
 import { HomeCalendarCard } from "@/components/dashboard/home-calendar-card";
-import { HomeGitHubCard } from "@/components/dashboard/home-github-card";
 import { HomeHero } from "@/components/dashboard/home-hero";
 import { HomeKpis } from "@/components/dashboard/home-kpis";
-import {
-  HomePlaneTickets,
-  HomePlaneTicketsFallback,
-} from "@/components/dashboard/home-plane-tickets";
-import { HomePersonalTasks } from "@/components/dashboard/home-personal-tasks";
 import { HomePriorityActions } from "@/components/dashboard/home-priority-actions";
-import { HomeRecentActivity } from "@/components/dashboard/home-recent-activity";
-import { HomeRecentClients } from "@/components/dashboard/home-recent-clients";
-import { HomeTourCard } from "@/components/dashboard/home-tour-card";
+import { HomeWatch } from "@/components/dashboard/home-watch";
 import { PageEnter } from "@/components/motion/animate-in";
+import { PageHeader } from "@/components/layout/page-header";
 import { SitesAlertsCard } from "@/components/website/site-monitoring";
 import { requireAuthenticatedUser } from "@/lib/auth/dal";
-import { formatLongDate, parisParts } from "@/lib/dates";
+import { formatLongDate } from "@/lib/dates";
 import { loadDashboardHome } from "@/lib/queries/dashboard-home";
-import { loadGitHubHomeSummary } from "@/lib/queries/github-home";
-import { loadPersonalHomeTasks } from "@/lib/queries/projects";
 import { loadSiteMonitoringAlerts } from "@/lib/queries/websites";
 
 export const dynamic = "force-dynamic";
@@ -35,41 +24,48 @@ function firstNameFrom(name: string) {
   return first || "là";
 }
 
-function firstString(value: string | string[] | undefined) {
-  return typeof value === "string" ? value : undefined;
-}
-
-export default async function TodayPage({
-  searchParams,
-}: PageProps<"/">) {
+export default async function TodayPage() {
   const actor = await requireAuthenticatedUser();
-  const params = await searchParams;
   const now = new Date();
-  const currentYear = parisParts(now).year;
-  const requested = Number(firstString(params.annee));
-  const collectionYear =
-    Number.isInteger(requested) && requested >= 1970 && requested <= 9999
-      ? requested
-      : currentYear;
 
-  const [home, personalTasks, github, siteAlerts] = await Promise.all([
-    loadDashboardHome(now, collectionYear),
-    loadPersonalHomeTasks(actor.id, now),
-    loadGitHubHomeSummary(),
+  // Accueil composition maquette : modules secondaires hors surface (encaissements,
+  // clients récents, historique, Plane/GitHub, tournée, tâches perso) — pas de requêtes.
+  const [home, siteAlerts] = await Promise.all([
+    loadDashboardHome(now, { includeSecondaryModules: false }),
     loadSiteMonitoringAlerts(now),
   ]);
 
+  const longDate = formatLongDate(now);
+
   return (
     <PageEnter className="mx-auto flex max-w-[92rem] flex-col gap-4 sm:gap-5 lg:gap-6">
-      <HomeHero
-        firstName={firstNameFrom(actor.name)}
-        summary={home.summary}
-        insight={home.insight}
-        longDate={formatLongDate(now)}
-        clock={`${String(parisParts(now).hour).padStart(2, "0")}:${String(parisParts(now).minute).padStart(2, "0")}`}
+      <PageHeader
+        meta="VersaTech OS / Espace de travail"
+        title={`Bonjour, ${firstNameFrom(actor.name)}`}
+        description={`${longDate} · Les points à suivre aujourd'hui`}
+        actions={
+          <Link
+            href="/clients"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--night-deep)] px-4 py-2 text-meta font-semibold text-white shadow-[0_8px_20px_rgb(16_37_78/0.28)] transition-colors duration-hover hover:bg-[var(--night)]"
+          >
+            Voir les clients
+            <span aria-hidden="true">↗</span>
+          </Link>
+        }
       />
 
+      {/* Alerte réelle uniquement — SitesAlertsCard renvoie null si tout va bien. */}
       <SitesAlertsCard alerts={siteAlerts} title="Sites en alerte" />
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)] lg:gap-5">
+        <HomeHero
+          summary={home.summary}
+          insight={home.insight}
+          activeProjects={home.activeProjects}
+          urgentFollowUps={home.urgentFollowUps}
+        />
+        <HomeCalendarCard items={home.upcomingAgenda} now={now} />
+      </div>
 
       <HomeKpis
         finance={home.finance}
@@ -78,50 +74,16 @@ export default async function TodayPage({
         urgentFollowUps={home.urgentFollowUps}
       />
 
-      <div className="grid gap-4 xl:grid-cols-12 lg:gap-5">
-        <div className="xl:col-span-5">
-          <CollectionsChart
-            year={home.monthlyCollections.year}
-            currentYear={currentYear}
-            years={home.availableCollectionYears}
-            total={home.monthlyCollections.total}
-            points={home.monthlyCollections.points.map((point) => ({
-              month: point.month,
-              label: point.label,
-              amount: point.amount,
-              cents: point.cents.toString(),
-            }))}
-          />
-        </div>
-        <div className="xl:col-span-4">
-          <HomeCalendarCard items={home.upcomingAgenda} now={now} />
-        </div>
-        <div className="xl:col-span-3">
-          <HomeRecentClients clients={home.recentClients} />
-        </div>
+      <div
+        id="next"
+        className="grid scroll-mt-6 gap-4 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)] lg:gap-5"
+      >
+        <HomePriorityActions actions={home.priorityActions} />
+        <HomeWatch
+          urgentFollowUps={home.urgentFollowUps}
+          waitingQuotes={home.waitingQuotes}
+        />
       </div>
-
-      <div className="grid gap-4 xl:grid-cols-12 lg:gap-5">
-        <div className="xl:col-span-5">
-          <HomePriorityActions actions={home.priorityActions} />
-        </div>
-        <div className="xl:col-span-4">
-          <HomeActiveProjects projects={home.activeProjectsList} />
-        </div>
-        <div className="xl:col-span-3">
-          <HomeRecentActivity items={home.recentActivity} />
-        </div>
-      </div>
-
-      <Suspense fallback={<HomePlaneTicketsFallback />}>
-        <HomePlaneTickets />
-      </Suspense>
-
-      <HomePersonalTasks tasks={personalTasks} />
-
-      <HomeGitHubCard summary={github} />
-
-      <HomeTourCard tour={home.tour} />
     </PageEnter>
   );
 }

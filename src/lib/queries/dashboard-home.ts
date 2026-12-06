@@ -36,12 +36,28 @@ import {
 } from "@/lib/services/today/project-focus";
 
 const AGENDA_DAYS = 7;
-const AGENDA_LIMIT = 5;
-const PRIORITY_ACTION_LIMIT = 8;
+/** Composition Aujourd'hui : ≤3 RDV à l'écran. */
+const AGENDA_LIMIT = 3;
+/** Composition Aujourd'hui : ≤3 prochaines actions. */
+const PRIORITY_ACTION_LIMIT = 3;
 const NOTIFICATION_LIMIT = 12;
 const RECENT_CLIENT_LIMIT = 6;
 const ACTIVE_PROJECT_LIMIT = 5;
 const RECENT_ACTIVITY_LIMIT = 8;
+
+export type LoadDashboardHomeOptions = {
+  /**
+   * Année civile Paris pour les encaissements mensuels (modules secondaires).
+   * Ignorée si `includeSecondaryModules` est false.
+   */
+  collectionYear?: number;
+  /**
+   * Modules hors composition maquette (encaissements mensuels, clients récents,
+   * projets actifs détaillés, historique, tournée). Désactivés sur l'accueil `/`
+   * pour éviter des requêtes inutiles. L'API v1 conserve le chargement complet.
+   */
+  includeSecondaryModules?: boolean;
+};
 
 const WAITING_QUOTE_STATUSES = ["SENT", "VIEWED"] as const;
 
@@ -439,10 +455,10 @@ export async function loadNotificationItems(
  */
 export async function loadDashboardHome(
   now: Date = new Date(),
-  collectionYear?: number,
+  options: LoadDashboardHomeOptions = {},
 ): Promise<DashboardHome> {
   await requireAuthenticatedUser();
-  return loadDashboardHomeData(now, collectionYear);
+  return loadDashboardHomeData(now, options);
 }
 
 /**
@@ -451,38 +467,61 @@ export async function loadDashboardHome(
  */
 export async function loadDashboardHomeData(
   now: Date = new Date(),
-  collectionYear?: number,
+  options: LoadDashboardHomeOptions = {},
 ): Promise<DashboardHome> {
   const currentYear = parisParts(now).year;
-  const year = collectionYear ?? currentYear;
+  const includeSecondary = options.includeSecondaryModules !== false;
+  const year = options.collectionYear ?? currentYear;
 
-  const [
-    finance,
-    operations,
-    waitingQuotes,
-    activeProjects,
-    activeProjectsList,
-    recentClients,
-    agendaWindow,
-    recentActivity,
-    tour,
-    monthlyCollections,
-    availableCollectionYears,
-    overdueQuoteFollowUps,
-  ] = await Promise.all([
+  const corePromise = Promise.all([
     loadFinanceSnapshot({}, now),
     loadOperationsDashboard(now),
     loadWaitingQuotes(now),
     loadActiveProjectCounts(now),
-    loadActiveProjectsList(now),
-    loadRecentClients(now),
     loadAgendaWindow(now),
-    loadRecentActivity(RECENT_ACTIVITY_LIMIT),
-    loadTodayTour(now),
-    loadMonthlyCollections(year),
-    loadAvailableCollectionYears(currentYear),
     loadOverdueQuoteFollowUpCount(now),
   ]);
+
+  type SecondaryBundle = [
+    DashboardActiveProject[],
+    DashboardRecentClient[],
+    RecentActivityItem[],
+    TodayTour | null,
+    MonthlyCollections,
+    number[],
+  ];
+
+  const emptySecondary = (): SecondaryBundle => [
+    [],
+    [],
+    [],
+    null,
+    { year, points: [], total: ZERO_MONEY, totalCents: BigInt(0) },
+    [currentYear],
+  ];
+
+  const secondaryPromise: Promise<SecondaryBundle> = includeSecondary
+    ? Promise.all([
+        loadActiveProjectsList(now),
+        loadRecentClients(now),
+        loadRecentActivity(RECENT_ACTIVITY_LIMIT),
+        loadTodayTour(now),
+        loadMonthlyCollections(year),
+        loadAvailableCollectionYears(currentYear),
+      ])
+    : Promise.resolve(emptySecondary());
+
+  const [
+    [finance, operations, waitingQuotes, activeProjects, agendaWindow, overdueQuoteFollowUps],
+    [
+      activeProjectsList,
+      recentClients,
+      recentActivity,
+      tour,
+      monthlyCollections,
+      availableCollectionYears,
+    ],
+  ] = await Promise.all([corePromise, secondaryPromise]);
 
   const years = availableCollectionYears.includes(year)
     ? availableCollectionYears
@@ -490,9 +529,9 @@ export async function loadDashboardHomeData(
 
   const priorityActionCount = operations.today.length;
   const agendaCount = countTodayAppointments(agendaWindow, now);
-  const surfacedTaskIds = new Set(activeProjectsList.flatMap(
-    ({ nextAction }) => nextAction ? [nextAction.id] : [],
-  ));
+  const surfacedTaskIds = new Set(
+    activeProjectsList.flatMap(({ nextAction }) => (nextAction ? [nextAction.id] : [])),
+  );
 
   const urgentFollowUps: DashboardUrgentFollowUps = {
     count: operations.kpis.overdueFollowUps,
@@ -526,7 +565,9 @@ export async function loadDashboardHomeData(
     monthlyCollections,
     availableCollectionYears: years,
     recentClients,
-    upcomingAgenda: pickUpcomingHomeAgenda(agendaWindow, surfacedTaskIds, now, AGENDA_LIMIT).map(toAgendaItem),
+    upcomingAgenda: pickUpcomingHomeAgenda(agendaWindow, surfacedTaskIds, now, AGENDA_LIMIT).map(
+      toAgendaItem,
+    ),
     priorityActions: operations.today.slice(0, PRIORITY_ACTION_LIMIT),
     activeProjectsList,
     recentActivity,
