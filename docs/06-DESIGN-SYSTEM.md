@@ -24,7 +24,7 @@ Nuit / sidebar: #122748 → #142B4D
 Accent: #2C62CF
 Accent électrique / primary: #204CE8
 Surfaces mist: #FBFDFF → #D8E5F4
-Background canvas: dégradé stage (#243E66 → #7C9BBE → #D1E1F4)
+Background canvas: wash ambient multi-blobs floutés (nuit / argent / blanc — voir `docs/vos-ambient-background.md`)
 Muted: #4B6080
 Success / warning / danger: sémantiques uniquement (pas d’accent déco rouge)
 
