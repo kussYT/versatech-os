@@ -641,6 +641,7 @@ export async function loadCompanyDetail(id: string): Promise<CompanyDetail | nul
         orderBy: { createdAt: "desc" },
         include: {
           tasks: { select: { status: true } },
+          milestones: { select: { status: true } },
         },
       },
     },
@@ -918,7 +919,7 @@ export async function loadCompanyDetail(id: string): Promise<CompanyDetail | nul
       createdAt: project.createdAt.toISOString(),
       updatedAt: project.updatedAt.toISOString(),
       opportunityId: project.opportunityId,
-      progress: projectProgress(project.tasks),
+      progress: projectProgress(project.tasks, project.milestones, project),
     })),
     acceptedQuotes: company.quotes
       .filter((quote) => quote.status === "ACCEPTED" && !quote.projectId)

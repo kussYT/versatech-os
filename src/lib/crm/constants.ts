@@ -221,12 +221,37 @@ export const MAINTENANCE_STATUS_LABELS: Record<MaintenanceStatus, string> = {
   CANCELED: "Annulé",
 };
 
-export function projectProgress(tasks: { status: TaskStatus }[]) {
-  const active = tasks.filter((task) => task.status !== "CANCELED");
-  if (active.length === 0) {
-    return 0;
+type ProgressTask = { status: TaskStatus };
+type ProgressMilestone = { status: MilestoneStatus };
+type ProgressProjectStatus = { status: ProjectStatus };
+
+/**
+ * Avancement réel d'un projet.
+ * 1) Tâches non annulées si présentes
+ * 2) sinon jalons (Milestone) non annulés — source de vérité en prod quand il n'y a pas de tâches
+ * 3) sinon projet COMPLETED / ARCHIVED → 100 %
+ * 4) sinon 0 % (jamais de % marketing inventé)
+ */
+export function projectProgress(
+  tasks: readonly ProgressTask[],
+  milestones: readonly ProgressMilestone[] = [],
+  project?: ProgressProjectStatus | null,
+) {
+  const activeTasks = tasks.filter((task) => task.status !== "CANCELED");
+  if (activeTasks.length > 0) {
+    const done = activeTasks.filter((task) => task.status === "DONE").length;
+    return Math.round((done / activeTasks.length) * 100);
   }
 
-  const done = active.filter((task) => task.status === "DONE").length;
-  return Math.round((done / active.length) * 100);
+  const activeMilestones = milestones.filter((milestone) => milestone.status !== "CANCELED");
+  if (activeMilestones.length > 0) {
+    const done = activeMilestones.filter((milestone) => milestone.status === "DONE").length;
+    return Math.round((done / activeMilestones.length) * 100);
+  }
+
+  if (project?.status === "COMPLETED" || project?.status === "ARCHIVED") {
+    return 100;
+  }
+
+  return 0;
 }

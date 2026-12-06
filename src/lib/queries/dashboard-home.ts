@@ -4,7 +4,7 @@ import { requireAuthenticatedUser } from "@/lib/auth/dal";
 
 import type { ProjectStatus } from "@/generated/prisma/client";
 import type { CalendarItem } from "@/lib/calendar/types";
-import { OPEN_TASK_STATUSES } from "@/lib/crm/constants";
+import { OPEN_TASK_STATUSES, projectProgress } from "@/lib/crm/constants";
 import type { WorkAction } from "@/lib/dashboard/operations";
 import { buildDailyInsight, civilDaysSinceParis, type DailyInsight } from "@/lib/dashboard/insight";
 import {
@@ -259,41 +259,37 @@ async function loadActiveProjectsList(now: Date): Promise<DashboardActiveProject
       dueDate: true,
       company: { select: { id: true, name: true } },
       tasks: {
-        where: { status: { in: [...OPEN_TASK_STATUSES] } },
         orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { priority: "desc" }, { id: "asc" }],
-        take: 1,
         select: { id: true, title: true, status: true, dueAt: true, priority: true },
       },
-      _count: { select: { tasks: { where: { status: { not: "CANCELED" } } } } },
+      milestones: { select: { status: true } },
     },
   });
 
-  const selected = projects.map((project) => ({
-    id: project.id,
-    name: project.name,
-    status: project.status,
-    taskCount: project._count.tasks,
-    dueDate: project.dueDate?.toISOString() ?? null,
-    nextAction: nextProjectAction(project.tasks, now),
-    company: project.company,
-  })).sort((left, right) => {
-    if (left.nextAction && right.nextAction) {
-      return compareProjectActions(left.nextAction, right.nextAction);
-    }
-    return Number(right.nextAction !== null) - Number(left.nextAction !== null);
-  }).slice(0, ACTIVE_PROJECT_LIMIT);
-  if (selected.length === 0) return [];
+  const selected = projects
+    .map((project) => {
+      const openTasks = project.tasks.filter((task) =>
+        (OPEN_TASK_STATUSES as readonly string[]).includes(task.status),
+      );
+      return {
+        id: project.id,
+        name: project.name,
+        status: project.status,
+        dueDate: project.dueDate?.toISOString() ?? null,
+        nextAction: nextProjectAction(openTasks.slice(0, 1), now),
+        company: project.company,
+        progress: projectProgress(project.tasks, project.milestones, project),
+      };
+    })
+    .sort((left, right) => {
+      if (left.nextAction && right.nextAction) {
+        return compareProjectActions(left.nextAction, right.nextAction);
+      }
+      return Number(right.nextAction !== null) - Number(left.nextAction !== null);
+    })
+    .slice(0, ACTIVE_PROJECT_LIMIT);
 
-  const completed = await prisma.task.groupBy({
-    by: ["projectId"],
-    where: { projectId: { in: selected.map(({ id }) => id) }, status: "DONE" },
-    _count: { _all: true },
-  });
-  const doneByProject = new Map(completed.map(({ projectId, _count }) => [projectId, _count._all]));
-  return selected.map(({ taskCount, ...project }) => ({
-    ...project,
-    progress: taskCount ? Math.min(100, Math.round((doneByProject.get(project.id) ?? 0) / taskCount * 100)) : 0,
-  }));
+  return selected;
 }
 
 async function loadRecentClients(now: Date): Promise<DashboardRecentClient[]> {
