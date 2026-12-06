@@ -77,7 +77,10 @@ export function HomeCalendarCard({ items, now = new Date() }: HomeCalendarCardPr
   const todayKey = parisDateKey(startOfToday(now));
   const parts = parisParts(now);
   const weekday = WEEKDAY_LONG[weekdayMondayIndex(parts.year, parts.month, parts.day)];
-  const visible = items.slice(0, AGENDA_DISPLAY_LIMIT);
+  // Agenda court = RDV / créneaux ; tâches → /taches (classification UX).
+  const visible = items
+    .filter((item) => item.kind !== "task")
+    .slice(0, AGENDA_DISPLAY_LIMIT);
   const days = weekStrip(now);
 
   return (

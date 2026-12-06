@@ -1136,19 +1136,25 @@ summary,
 
 .vos-motion-group,
 .vos-animate-in {
-  opacity: 0.64;
-  transform: translate3d(0, var(--vos-enter-distance, 9px), 0);
-  transition:
-    opacity var(--vt-duration-enter) cubic-bezier(0.22, 1, 0.36, 1),
-    transform var(--vt-duration-enter) cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: var(--vos-enter-delay, 0ms);
-  will-change: opacity, transform;
+  opacity: 1;
+  transform: none;
 }
 
-.vos-motion-group--in,
-.vos-animate-in--in {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
+.vos-motion-group--run,
+.vos-animate-in--run {
+  animation: vos-motion-land var(--vt-duration-enter) cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--vos-enter-delay, 0ms);
+}
+
+@keyframes vos-motion-land {
+  from {
+    opacity: 0.64;
+    transform: translate3d(0, var(--vos-enter-distance, 9px), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 .vos-grow-bars .vos-bar-grow {
@@ -1227,12 +1233,12 @@ summary,
   }
 
   .vos-motion-group,
-  .vos-motion-group--in,
+  .vos-motion-group--run,
   .vos-animate-in,
-  .vos-animate-in--in {
+  .vos-animate-in--run {
+    animation: none;
     opacity: 1;
     transform: none;
-    transition: none;
   }
 
   .vos-grow-bars .vos-bar-grow,

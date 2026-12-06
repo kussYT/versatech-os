@@ -21,8 +21,8 @@ describe("motion refonte UX", () => {
     assert.match(css, /prefers-reduced-motion:\s*reduce/);
     assert.match(css, /--vt-duration-enter:\s*190ms/);
     assert.match(css, /--vos-enter-distance:\s*9px/);
-    assert.match(css, /\.vos-motion-group[\s\S]*opacity:\s*0\.64/);
-    assert.match(css, /\.vos-motion-group[\s\S]*transition:\s*none/);
+    assert.match(css, /@keyframes vos-motion-land[\s\S]*opacity:\s*0\.64/);
+    assert.match(css, /\.vos-motion-group--run[\s\S]*animation:\s*none/);
   });
 
   test("expose MotionGroup / PageEnter ; CountUp sans 0→X ; GrowBars statique", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { usePrefersReducedMotion } from "@/components/motion/use-prefers-reduced-motion";
 
@@ -20,7 +20,7 @@ type MotionGroupProps = {
 
 /**
  * One route-enter group: opacity 0.64→1, translateY 9→0, 190ms, stagger 32ms.
- * Runs once on mount — not on filter, details open, or data refresh.
+ * CSS animation once on mount — not on filter, details open, or data refresh.
  */
 export function MotionGroup({
   children,
@@ -30,17 +30,7 @@ export function MotionGroup({
   as: Tag = "div",
 }: MotionGroupProps) {
   const reduced = usePrefersReducedMotion();
-  const [run, setRun] = useState(reduced);
   const group = Math.min(Math.max(index, 0), MOTION_MAX_GROUP_INDEX);
-
-  useEffect(() => {
-    if (reduced) {
-      setRun(true);
-      return;
-    }
-    const frame = requestAnimationFrame(() => setRun(true));
-    return () => cancelAnimationFrame(frame);
-  }, [reduced]);
 
   const style = {
     "--vos-enter-delay": `${group * MOTION_STAGGER_MS}ms`,
@@ -50,9 +40,13 @@ export function MotionGroup({
   return (
     <Tag
       id={id}
-      className={cn("vos-motion-group", run && "vos-motion-group--in", className)}
+      className={cn(
+        "vos-motion-group",
+        !reduced && "vos-motion-group--run",
+        className,
+      )}
       style={style}
-      data-motion={run ? "in" : "out"}
+      data-motion={reduced ? "reduced" : "enter"}
       data-motion-index={group}
     >
       {children}
@@ -60,7 +54,7 @@ export function MotionGroup({
   );
 }
 
-/** @deprecated Prefer MotionGroup for route enter; kept for rare scroll reveals. */
+/** @deprecated Prefer MotionGroup for route enter. */
 type AnimateInProps = {
   children: ReactNode;
   className?: string;
