@@ -61,13 +61,13 @@ export function MobileNavDrawer({ open, onClose, user }: MobileNavDrawerProps) {
       aria-label="Menu de navigation"
       onClose={onClose}
     >
-      <div className="flex h-full flex-col">
+      <div className="vos-sidebar flex h-full flex-col border-0 bg-transparent shadow-none">
         <div className="flex items-start justify-between gap-2">
           <Brand />
           <Button
             variant="ghost"
             size="icon"
-            className="mt-3 mr-2"
+            className="mt-3 mr-2 text-[#eaf1ff] hover:bg-white/10 hover:text-white"
             onClick={onClose}
             aria-label="Fermer la navigation"
           >
