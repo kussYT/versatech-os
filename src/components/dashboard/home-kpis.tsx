@@ -92,11 +92,11 @@ export function HomeKpis({
       tag: "Encaissé",
     },
     {
-      label: "Relances urgentes",
+      label: "Actions prioritaires",
       value: String(urgentFollowUps.count),
       hint: urgentHintParts.length > 0 ? urgentHintParts.join(" • ") : "Aucune en retard",
       href: "/relances",
-      linkLabel: "Voir les relances",
+      linkLabel: "Voir les actions",
       icon: AlertTriangle,
       tag: urgentFollowUps.count > 0 ? "Urgent" : "OK",
     },

@@ -45,15 +45,16 @@ describe("home composition Aujourd'hui (VA-71)", () => {
     assert.doesNotMatch(hero, /68\s*%/);
     assert.doesNotMatch(hero, /\bring\b|conic-gradient/);
     assert.match(hero, /Voir les priorités/);
-    assert.match(hero, /Priorités du jour/);
+    assert.match(hero, /Priorité du jour/);
     assert.match(hero, /vos-home-hero/);
+    assert.doesNotMatch(hero, /Projets actifs[\s\S]*RDV du jour/);
   });
 
   test("KPI : exactement les 4 libellés brief, CA encaissé mis en avant, sans CountUp", () => {
     assert.match(kpis, /Projets actifs/);
     assert.match(kpis, /Devis en attente/);
     assert.match(kpis, /CA encaissé/);
-    assert.match(kpis, /Relances urgentes/);
+    assert.match(kpis, /Actions prioritaires/);
     assert.doesNotMatch(kpis, /Signé non encaissé/);
     assert.doesNotMatch(kpis, /CountUp/);
     assert.match(kpis, /highlight:\s*true/);

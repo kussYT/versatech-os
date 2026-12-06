@@ -5,7 +5,7 @@ import { HomeHero } from "@/components/dashboard/home-hero";
 import { HomeKpis } from "@/components/dashboard/home-kpis";
 import { HomePriorityActions } from "@/components/dashboard/home-priority-actions";
 import { HomeWatch } from "@/components/dashboard/home-watch";
-import { PageEnter } from "@/components/motion/animate-in";
+import { MotionGroup, PageEnter } from "@/components/motion/animate-in";
 import { PageHeader } from "@/components/layout/page-header";
 import { SitesAlertsCard } from "@/components/website/site-monitoring";
 import { requireAuthenticatedUser } from "@/lib/auth/dal";
@@ -39,25 +39,27 @@ export default async function TodayPage() {
 
   return (
     <PageEnter className="mx-auto flex max-w-[92rem] flex-col gap-4 sm:gap-5 lg:gap-6">
-      <PageHeader
-        meta="VersaTech OS / Espace de travail"
-        title={`Bonjour, ${firstNameFrom(actor.name)}`}
-        description={`${longDate} · Les points à suivre aujourd'hui`}
-        actions={
-          <Link
-            href="/clients"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--night-deep)] px-4 py-2 text-meta font-semibold text-white shadow-[0_8px_20px_rgb(16_37_78/0.28)] transition-colors duration-hover hover:bg-[var(--night)]"
-          >
-            Voir les clients
-            <span aria-hidden="true">↗</span>
-          </Link>
-        }
-      />
+      <MotionGroup index={0} as="header">
+        <PageHeader
+          meta="VersaTech OS / Espace de travail"
+          title={`Bonjour, ${firstNameFrom(actor.name)}`}
+          description={`${longDate} · Les points à suivre aujourd'hui`}
+          actions={
+            <Link
+              href="/clients"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--night-deep)] px-4 py-2 text-meta font-semibold text-white shadow-[0_8px_20px_rgb(16_37_78/0.28)] transition-colors duration-hover hover:bg-[var(--night)]"
+            >
+              Voir les clients
+              <span aria-hidden="true">↗</span>
+            </Link>
+          }
+        />
+      </MotionGroup>
 
       {/* Alerte réelle uniquement — SitesAlertsCard renvoie null si tout va bien. */}
       <SitesAlertsCard alerts={siteAlerts} title="Sites en alerte" />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)] lg:gap-5">
+      <MotionGroup index={1} className="grid gap-4 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)] lg:gap-5">
         <HomeHero
           summary={home.summary}
           insight={home.insight}
@@ -65,16 +67,19 @@ export default async function TodayPage() {
           urgentFollowUps={home.urgentFollowUps}
         />
         <HomeCalendarCard items={home.upcomingAgenda} now={now} />
-      </div>
+      </MotionGroup>
 
-      <HomeKpis
-        finance={home.finance}
-        waitingQuotes={home.waitingQuotes}
-        activeProjects={home.activeProjects}
-        urgentFollowUps={home.urgentFollowUps}
-      />
+      <MotionGroup index={2}>
+        <HomeKpis
+          finance={home.finance}
+          waitingQuotes={home.waitingQuotes}
+          activeProjects={home.activeProjects}
+          urgentFollowUps={home.urgentFollowUps}
+        />
+      </MotionGroup>
 
-      <div
+      <MotionGroup
+        index={3}
         id="next"
         className="grid scroll-mt-6 gap-4 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)] lg:gap-5"
       >
@@ -83,7 +88,7 @@ export default async function TodayPage() {
           urgentFollowUps={home.urgentFollowUps}
           waitingQuotes={home.waitingQuotes}
         />
-      </div>
+      </MotionGroup>
     </PageEnter>
   );
 }

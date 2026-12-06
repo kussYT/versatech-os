@@ -16,9 +16,7 @@ type HomeHeroProps = {
 function priorityCopy(insight: DailyInsight, summary: DashboardSummary) {
   const parts: string[] = [];
   if (summary.quotesToFollowCount > 0) {
-    parts.push(
-      `${summary.quotesToFollowCount} devis à relancer`,
-    );
+    parts.push(`${summary.quotesToFollowCount} devis à relancer`);
   }
   if (summary.priorityActionCount > 0) {
     parts.push(
@@ -26,9 +24,7 @@ function priorityCopy(insight: DailyInsight, summary: DashboardSummary) {
     );
   }
   if (summary.agendaCount > 0) {
-    parts.push(
-      `${summary.agendaCount} rendez-vous aujourd'hui`,
-    );
+    parts.push(`${summary.agendaCount} rendez-vous aujourd'hui`);
   }
 
   const detail =
@@ -47,14 +43,8 @@ function priorityCopy(insight: DailyInsight, summary: DashboardSummary) {
   };
 }
 
-export function HomeHero({
-  summary,
-  insight,
-  activeProjects,
-  urgentFollowUps,
-}: HomeHeroProps) {
+export function HomeHero({ summary, insight }: HomeHeroProps) {
   const copy = priorityCopy(insight, summary);
-  const followUpsDue = urgentFollowUps.count + urgentFollowUps.todayCount;
 
   return (
     <section className="vos-home-hero relative overflow-hidden p-5 sm:p-6 lg:min-h-[18.5rem] lg:p-7">
@@ -67,7 +57,7 @@ export function HomeHero({
         <div className="max-w-xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-[0.68rem] font-semibold tracking-wide text-white/95">
             <span className="size-1.5 rounded-full bg-cyan" aria-hidden="true" />
-            Priorités du jour
+            Priorité du jour
           </span>
           <h2 className="mt-3 text-[1.65rem] leading-[1.08] font-semibold tracking-[-0.04em] text-white sm:text-[1.95rem] lg:text-[2.1rem]">
             {copy.headline}
@@ -75,27 +65,6 @@ export function HomeHero({
           <p className="mt-2 max-w-[38ch] text-meta text-[#e3edff] sm:text-body">
             {insight.message} {copy.detail}
           </p>
-
-          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3">
-            <div className="border-r border-white/25 pr-5 last:border-0 last:pr-0">
-              <p className="text-[1.15rem] font-semibold tabular-nums leading-none">
-                {activeProjects.count}
-              </p>
-              <p className="mt-1 text-[0.68rem] text-[#d8e7ff]">Projets actifs</p>
-            </div>
-            <div className="border-r border-white/25 pr-5 last:border-0 last:pr-0">
-              <p className="text-[1.15rem] font-semibold tabular-nums leading-none">
-                {summary.agendaCount}
-              </p>
-              <p className="mt-1 text-[0.68rem] text-[#d8e7ff]">RDV du jour</p>
-            </div>
-            <div>
-              <p className="text-[1.15rem] font-semibold tabular-nums leading-none">
-                {followUpsDue}
-              </p>
-              <p className="mt-1 text-[0.68rem] text-[#d8e7ff]">Relances à faire</p>
-            </div>
-          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
