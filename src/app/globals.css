@@ -1,49 +1,63 @@
 @import "tailwindcss";
 
 :root {
-  --background: #eef1f8;
-  --sidebar: #f7f9fd;
-  --surface: #ffffff;
-  --surface-high: #f3f6fb;
-  --border: #d8dee9;
-  --foreground: #1c1c1e;
-  --muted: #636366;
-  --faint: #8e8e93;
-  --primary: #007aff;
-  --primary-hover: #0a84ff;
-  --primary-active: #0066d6;
-  --cyan: #5ac8fa;
-  --purple: #af52de;
-  --pink: #ff2d55;
-  --success: #34c759;
-  --warning: #ff9500;
-  --orange: #ff9f0a;
+  /* DA VersaTech OS — bleu nuit + verre blanc argenté (docs/vos-maquettes) */
+  --ink: #102343;
+  --night: #122748;
+  --night-deep: #10254d;
+  --accent: #2c62cf;
+  --electric: #204ce8;
+  --stage: #7c9bbe;
+  --surface-soft: #fbfdff;
+  --surface-mist: #d8e5f4;
+  --background: #e4eef8;
+  --sidebar: #142b4d;
+  --surface: #fbfdff;
+  --surface-high: #eaf2fb;
+  --border: #b7c9de;
+  --foreground: #102343;
+  --muted: #4b6080;
+  --faint: #6b7f9c;
+  --primary: #204ce8;
+  --primary-hover: #2c62cf;
+  --primary-active: #1748a2;
+  --cyan: #5a9be6;
+  --purple: #6b7f9c;
+  --pink: #ff3b30;
+  --success: #2f9e6b;
+  --warning: #d0891a;
+  --orange: #d0891a;
   --danger: #ff3b30;
   --holographic-gradient: linear-gradient(
     120deg,
-    #007aff 0%,
-    #5ac8fa 32%,
-    #af52de 64%,
-    #ff2d55 82%,
-    #007aff 100%
+    #204ce8 0%,
+    #5a9be6 40%,
+    #2c62cf 70%,
+    #10254d 100%
   );
   --vt-duration-hover: 220ms;
   --vt-duration-button: 180ms;
   --vt-duration-sidebar: 220ms;
-  --shadow-soft: 0 8px 32px rgb(31 41 80 / 0.1), 0 1px 3px rgb(31 41 80 / 0.05);
-  --highlight: rgb(255 255 255 / 0.75);
-  --glass-bg: rgb(255 255 255 / 0.52);
-  --glass-bg-strong: rgb(255 255 255 / 0.66);
-  --glass-border: rgb(255 255 255 / 0.78);
-  --glass-blur: blur(28px) saturate(1.35);
-  --foil-rest: 0.1;
-  --foil-hover: 0.32;
-  --foil-premium-rest: 0.12;
-  --foil-premium-hover: 0.2;
-  --foil-spot-hover: 0.5;
-  --foil-wash-hover: 0.12;
-  --foil-wash-premium: 0.1;
-  --foil-wash-premium-hover: 0.16;
+  --shadow-soft: 0 12px 32px rgb(23 58 100 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.85);
+  --shadow-night: 0 14px 36px rgb(14 37 78 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --highlight: rgb(255 255 255 / 0.88);
+  --glass-bg: linear-gradient(145deg, rgb(249 251 255 / 0.96), rgb(217 231 246 / 0.82));
+  --glass-bg-solid: rgb(249 251 255 / 0.92);
+  --glass-bg-strong: linear-gradient(145deg, rgb(255 255 255 / 0.94), rgb(219 230 250 / 0.84));
+  --glass-border: rgb(255 255 255 / 0.85);
+  --glass-blur: blur(22px) saturate(1.25);
+  --sidebar-bg: linear-gradient(155deg, rgb(27 49 86 / 0.94), rgb(20 43 77 / 0.9));
+  --sidebar-border: rgb(230 240 255 / 0.32);
+  --sidebar-text: #eaf1ff;
+  --sidebar-muted: #b8cae8;
+  --foil-rest: 0.08;
+  --foil-hover: 0.22;
+  --foil-premium-rest: 0.1;
+  --foil-premium-hover: 0.18;
+  --foil-spot-hover: 0.4;
+  --foil-wash-hover: 0.1;
+  --foil-wash-premium: 0.08;
+  --foil-wash-premium-hover: 0.14;
 }
 
 @theme inline {
@@ -71,7 +85,7 @@
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --radius-xl: 1.25rem;
-  --radius-card: 1.25rem;
+  --radius-card: 1.4rem;
   --text-h1: 2rem;
   --text-h1--line-height: 1.15;
   --text-h1--font-weight: 700;
@@ -174,31 +188,10 @@ summary,
   pointer-events: none;
   background-color: var(--background);
   background-image:
-    radial-gradient(
-      ellipse 70% 55% at 12% 4%,
-      rgb(196 181 253 / 0.55),
-      transparent 62%
-    ),
-    radial-gradient(
-      ellipse 60% 48% at 88% 8%,
-      rgb(125 211 252 / 0.5),
-      transparent 60%
-    ),
-    radial-gradient(
-      ellipse 55% 44% at 96% 62%,
-      rgb(253 186 160 / 0.38),
-      transparent 62%
-    ),
-    radial-gradient(
-      ellipse 60% 46% at 6% 92%,
-      rgb(186 230 253 / 0.45),
-      transparent 64%
-    ),
-    radial-gradient(
-      ellipse 50% 40% at 52% 108%,
-      rgb(221 214 254 / 0.4),
-      transparent 64%
-    );
+    radial-gradient(ellipse at 86% 9%, #f7fbff 1%, transparent 44%),
+    radial-gradient(ellipse at 51% 85%, #eff6ff 0%, transparent 60%),
+    linear-gradient(125deg, #243e66 0%, var(--stage) 45%, #d1e1f4 75%, #6e87aa 100%);
+  background-attachment: fixed;
 }
 
 .pipeline-aurora {
@@ -712,13 +705,13 @@ summary,
   height: 100dvh;
   max-height: none;
   border: 0;
-  border-right: 1px solid var(--glass-border);
-  background: color-mix(in srgb, var(--sidebar) 92%, transparent);
+  border-right: 1px solid var(--sidebar-border);
+  background: var(--sidebar-bg);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   padding: 0;
-  color: var(--foreground);
-  box-shadow: var(--shadow-soft);
+  color: var(--sidebar-text);
+  box-shadow: var(--shadow-night);
 }
 
 .nav-drawer[open],
@@ -738,7 +731,8 @@ summary,
 .glass-card {
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-card);
-  background: var(--glass-bg);
+  background: var(--glass-bg-solid);
+  background-image: var(--glass-bg);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-soft);
@@ -746,7 +740,8 @@ summary,
 
 .glass-panel {
   border: 1px solid var(--glass-border);
-  background: var(--glass-bg-strong);
+  background: var(--glass-bg-solid);
+  background-image: var(--glass-bg-strong);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-soft);
@@ -755,10 +750,32 @@ summary,
 .glass-topbar {
   border: 1px solid var(--glass-border);
   border-radius: 1.35rem;
-  background: var(--glass-bg-strong);
+  background: var(--glass-bg-solid);
+  background-image: var(--glass-bg-strong);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-soft);
+}
+
+.vos-sidebar {
+  border: 1px solid var(--sidebar-border);
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-night);
+}
+
+.vos-next-action {
+  border: 1px solid rgb(219 233 255 / 0.55);
+  border-radius: var(--radius-card);
+  background: linear-gradient(140deg, var(--electric), var(--night-deep) 92%);
+  color: #fff;
+  box-shadow: 0 16px 31px rgb(22 56 102 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.34);
+}
+
+.vos-fiche-column {
+  max-width: 42rem;
 }
 
 /* Menus de la barre haute : ancrés au bouton, puis calés dans l'écran sur téléphone. */
@@ -770,13 +787,53 @@ summary,
 }
 
 .nav-active {
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-  color: var(--primary);
+  background: linear-gradient(160deg, #fff, #e3edf8);
+  color: #122b51;
+  box-shadow: 0 3px 9px rgb(10 33 69 / 0.28);
 }
 
 .nav-active::before {
   content: none;
   display: none;
+}
+
+.vos-sidebar .nav-active {
+  color: #122b51;
+}
+
+.vos-sidebar a:not(.nav-active) {
+  color: var(--sidebar-text);
+}
+
+.vos-sidebar a:not(.nav-active):hover {
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+}
+
+.vos-sidebar a:not(.nav-active) .text-muted,
+.vos-sidebar a:not(.nav-active) svg {
+  color: var(--sidebar-muted);
+}
+
+.vos-sidebar a:not(.nav-active):hover svg {
+  color: #fff;
+}
+
+.vos-sidebar .nav-active svg {
+  color: #122b51;
+}
+
+.vos-sidebar .text-faint,
+.vos-sidebar .text-muted {
+  color: var(--sidebar-muted);
+}
+
+.vos-sidebar summary {
+  color: var(--sidebar-muted);
+}
+
+.vos-sidebar .border-border\/60 {
+  border-color: rgb(255 255 255 / 0.15);
 }
 
 .brand-gem {
@@ -796,7 +853,7 @@ summary,
 .btn-primary {
   isolation: isolate;
   color: #fff;
-  box-shadow: 0 1px 2px rgb(0 102 214 / 0.25);
+  box-shadow: 0 1px 2px rgb(32 76 232 / 0.28);
 }
 
 .btn-primary:hover,

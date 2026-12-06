@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   CalendarClock,
   Mail,
@@ -22,8 +22,6 @@ import { FollowUpDialog } from "@/components/crm/follow-up-dialog";
 import { InteractionDialog } from "@/components/crm/interaction-dialog";
 import { QuickInteractionPanel } from "@/components/crm/quick-interaction-panel";
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog";
-import { ProjectProgress } from "@/components/projects/project-progress";
-import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
 import { DocumentSection } from "@/components/documents/document-section";
 import { CreateQuoteDialog } from "@/components/quotes/create-quote-dialog";
 import { AbandonQuoteForm } from "@/components/quotes/abandon-quote-form";
@@ -36,7 +34,6 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LifecycleBadge } from "@/components/ui/lifecycle-badge";
 import { PriorityBadge } from "@/components/ui/priority-badge";
-import { PageHeader } from "@/components/layout/page-header";
 import {
   COMPANY_LIFECYCLE_LABELS,
   OPPORTUNITY_STAGE_LABELS,
@@ -46,6 +43,12 @@ import { formatDate, formatDateTime, formatMoney } from "@/lib/crm/form-data";
 import { CompanyCommercial } from "@/components/crm/company-commercial";
 import { CompanyInlineFields } from "@/components/crm/company-inline-fields";
 import { companyProfileCompleteness } from "@/lib/crm/company-profile";
+import {
+  buildFicheMaintenanceLines,
+  buildFicheProjectLines,
+  formatFicheActionDate,
+  resolveFicheNextAction,
+} from "@/lib/crm/company-fiche";
 import {
   INTERACTION_DIRECTION_LABELS,
   INTERACTION_RESULT_LABELS,
@@ -58,16 +61,7 @@ import type { InteractionType } from "@/generated/prisma/client";
 import { projectDraftFromSale } from "@/lib/projects/draft";
 import { parseCommercialBrief } from "@/lib/prospection/brief";
 import { isTerrainVisit } from "@/lib/prospection/visit";
-
-type FicheTab = "overview" | "project" | "documents" | "maintenance" | "history";
-
-const FICHE_TABS: { id: FicheTab; label: string }[] = [
-  { id: "overview", label: "Vue d'ensemble" },
-  { id: "project", label: "Projet" },
-  { id: "documents", label: "Documents" },
-  { id: "maintenance", label: "Maintenance" },
-  { id: "history", label: "Historique" },
-];
+import { parseMoneyToCents } from "@/lib/money";
 
 type CompanyHubProps = {
   company: CompanyDetail;
@@ -85,15 +79,48 @@ export function CompanyHub({ company, paymentOptions, journeyBoard }: CompanyHub
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
   const [projectDraft, setProjectDraft] = useState<ReturnType<typeof projectDraftFromSale> | null>(null);
-  const [tab, setTab] = useState<FicheTab>("overview");
   const isClient = company.lifecycleStatus === "CLIENT";
-  const location = [company.city, company.postalCode].filter(Boolean).join(" ");
   const brief = parseCommercialBrief(company.commercialBrief);
   const contact = company.contacts.find((item) => item.isPrimary) ?? company.contacts[0] ?? null;
   const contactName = contact ? `${contact.firstName} ${contact.lastName}`.trim() : null;
 
+  const nextAction = useMemo(
+    () => resolveFicheNextAction({ nextFollowUp: company.nextFollowUp }),
+    [company.nextFollowUp],
+  );
+  const nextActionDate = formatFicheActionDate(nextAction?.dueAt ?? null);
+
+  const projectLines = useMemo(
+    () =>
+      buildFicheProjectLines({
+        projects: company.projects,
+        quotes: company.quotes,
+        payments: company.payments,
+      }),
+    [company.projects, company.quotes, company.payments],
+  );
+  const maintenanceLines = useMemo(
+    () => buildFicheMaintenanceLines(company.maintenanceContracts),
+    [company.maintenanceContracts],
+  );
+
+  const hasVerifiedCompanyRemaining =
+    company.payments.some((payment) => payment.status === "PAID" || payment.status === "PENDING" || payment.status === "OVERDUE") &&
+    parseMoneyToCents(company.finance.signedUncollected) > BigInt(0);
+
+  const whereWeAre = [
+    COMPANY_LIFECYCLE_LABELS[company.lifecycleStatus],
+    company.principalPrestation?.label ?? null,
+    company.principalProject
+      ? company.projects.find((project) => project.id === company.principalProject?.id)?.name ??
+        company.principalProject.name
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <div className="space-y-6">
+    <div className="vos-fiche-column mx-auto space-y-4">
       <TerrainBar
         company={company}
         brief={brief}
@@ -107,62 +134,42 @@ export function CompanyHub({ company, paymentOptions, journeyBoard }: CompanyHub
         onFollowUp={() => setFollowUpOpen(true)}
         onOpportunity={() => setOpportunityOpen(true)}
       />
+
       <Card className="p-4 sm:p-5">
-        <PageHeader
-          meta="Fiche entreprise"
-          title={company.name}
-          description={[
-            isClient ? "Client" : "Prospect",
-            COMPANY_LIFECYCLE_LABELS[company.lifecycleStatus],
-            contactName,
-            company.principalPrestation?.label ?? null,
-            location || null,
-          ].filter(Boolean).join(" · ") || undefined}
-          actions={
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => setQuickOpen(true)}>
-                <Plus className="size-4" aria-hidden="true" />
-                Interaction
-              </Button>
-              <Button variant="secondary" onClick={() => setFollowUpOpen(true)}>
-                <RotateCcw className="size-4" aria-hidden="true" />
-                Relance
-              </Button>
-              <Button variant="ghost" onClick={() => setEditOpen(true)}>
-                Modifier
-              </Button>
-              {company.phone ? (
-                <a
-                  href={`tel:${company.phone}`}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/70 bg-white/45 px-4 text-body text-foreground transition-colors hover:bg-white/70"
-                >
-                  <Phone className="size-4" aria-hidden="true" />
-                  Appeler
-                </a>
-              ) : null}
-              {company.email ? (
-                <a
-                  href={`mailto:${company.email}`}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/70 bg-white/45 px-4 text-body text-foreground transition-colors hover:bg-white/70"
-                >
-                  <Mail className="size-4" aria-hidden="true" />
-                  E-mail
-                </a>
-              ) : null}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[10px] font-extrabold tracking-[0.18em] text-muted uppercase">
+              Fiche client
+            </p>
+            <h1 className="mt-1 text-[1.65rem] font-semibold tracking-[-0.04em] text-foreground sm:text-[1.85rem]">
+              {company.name}
+            </h1>
+            <p className="mt-1.5 text-body text-muted">
+              {[contactName ? `Contact · ${contactName}` : null, whereWeAre || null]
+                .filter(Boolean)
+                .join(" · ") || "Statut à renseigner"}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <LifecycleBadge status={company.lifecycleStatus} />
+              <PriorityBadge
+                priority={company.priority.toLowerCase() as "low" | "normal" | "medium" | "high" | "urgent"}
+                label={PRIORITY_LABELS[company.priority]}
+              />
             </div>
-          }
-        />
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <LifecycleBadge status={company.lifecycleStatus} />
-          <PriorityBadge
-            priority={company.priority.toLowerCase() as "low" | "normal" | "medium" | "high" | "urgent"}
-            label={PRIORITY_LABELS[company.priority]}
-          />
-          {company.nextFollowUp ? (
-            <span className="rounded-full border border-white/70 bg-white/50 px-3 py-1 text-meta text-muted">
-              Relance · {formatDateTime(company.nextFollowUp.dueAt)}
-            </span>
-          ) : null}
+          </div>
+          <div className="flex flex-wrap gap-2 sm:justify-end">
+            <Button onClick={() => setQuickOpen(true)}>
+              <NotebookPen className="size-4" aria-hidden="true" />
+              Ajouter une note
+            </Button>
+            <Button variant="secondary" onClick={() => setFollowUpOpen(true)}>
+              <RotateCcw className="size-4" aria-hidden="true" />
+              Relance
+            </Button>
+            <Button variant="ghost" onClick={() => setEditOpen(true)}>
+              Modifier
+            </Button>
+          </div>
         </div>
       </Card>
 
@@ -184,432 +191,398 @@ export function CompanyHub({ company, paymentOptions, journeyBoard }: CompanyHub
         />
       ) : null}
 
-      <div
-        className="flex flex-wrap gap-1.5 rounded-[1.25rem] border border-white/70 bg-white/40 p-1.5 backdrop-blur-sm"
-        role="tablist"
-        aria-label="Fiche entreprise"
-      >
-        {FICHE_TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-selected={tab === item.id}
-            role="tab"
-            onClick={() => setTab(item.id)}
-            className={
-              tab === item.id
-                ? "rounded-full bg-white/85 px-3.5 py-2 text-meta font-medium text-foreground shadow-[0_1px_3px_rgb(31_41_80/0.08)]"
-                : "rounded-full px-3.5 py-2 text-meta text-muted transition-colors hover:bg-white/50 hover:text-foreground"
-            }
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      {tab === "overview" ? (
-      <>
-      <Card className="p-5">
-          <h2 className="text-section text-foreground">Prochaine relance</h2>
-          {company.nextFollowUp ? (
-            <div className="mt-4">
-              <p className="text-body font-medium text-foreground">
-                {company.nextFollowUp.title}
-              </p>
-              <p className="mt-1 font-mono text-meta text-muted">
-                {formatDateTime(company.nextFollowUp.dueAt)}
-              </p>
-            </div>
-          ) : (
-            <EmptyState
-              title="Aucune relance planifiée"
-              description="Planifiez une relance pour ne pas perdre le fil."
-              action={
-                <Button variant="secondary" size="sm" onClick={() => setFollowUpOpen(true)}>
-                  Planifier relance
-                </Button>
-              }
-            />
-          )}
-        </Card>
-
-      <ClientJourneySection
-        journey={company.journey}
-        companyId={company.id}
-        opportunities={company.opportunities.map((opportunity) => ({
-          id: opportunity.id,
-          title: opportunity.title,
-        }))}
-        projects={company.projects.map((project) => ({
-          id: project.id,
-          name: project.name,
-          opportunityId: project.opportunityId,
-        }))}
-        board={journeyBoard}
-        journeyViews={company.journeyViews}
-        principalPrestation={company.principalPrestation}
-      />
-      {company.timeline[0] ? (
-        <p className="text-meta text-muted">
-          Dernière activité le {formatDateTime(company.timeline[0].at)}
+      <section className="vos-next-action p-4 sm:p-5" aria-label="Prochaine action">
+        <p className="text-[10px] font-extrabold tracking-[0.16em] text-white/75 uppercase">
+          Prochaine action
         </p>
-      ) : null}
-      <details className="glass-card rounded-[1.25rem] px-4 py-3.5">
-        <summary className="cursor-pointer text-body font-medium text-foreground">
-          Fiche et brief commercial
-        </summary>
-        <div className="mt-4 space-y-4">
-          <CompanyInfo company={company} />
-          <CommercialBriefSection
-            companyId={company.id}
-            industry={company.industry}
-            description={company.description}
-            website={company.website}
-            brief={brief}
-          />
-        </div>
-      </details>
-      </>
-      ) : null}
-
-      {tab === "maintenance" ? (
-        <CompanyWebsiteSection
-          companyId={company.id}
-          model={company.websiteStatus}
-          projects={company.websiteProjectOptions}
-          selectedProjectId={company.websiteProjectId}
-        />
-      ) : null}
-
-      {tab === "history" ? (
-      <Card className="p-5">
-        <h2 className="text-section text-foreground">Historique</h2>
-        {company.timeline.length === 0 ? (
-          <EmptyState
-            title="Aucune interaction"
-            description="Enregistrez un appel, un e-mail ou une note."
-            action={
-              <Button size="sm" onClick={() => setQuickOpen(true)}>
-                + Interaction
-              </Button>
-            }
-          />
-        ) : (
-          <ol className="mt-4 space-y-3">
-            {company.timeline.map((item) =>
-              item.kind === "interaction" ? (
-                <li
-                  key={item.interaction.id}
-                  className="rounded-xl border border-white/70 bg-white/50 px-4 py-3"
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 text-muted" aria-hidden="true">
-                      <InteractionIcon type={item.interaction.type} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <p className="text-body font-medium text-foreground">
-                          {isTerrainVisit(item.interaction)
-                            ? "Visite terrain"
-                            : interactionLabel(item.interaction.type)}
-                        </p>
-                        <span className="text-meta text-muted">
-                          {INTERACTION_DIRECTION_LABELS[item.interaction.direction]}
-                        </span>
-                        {item.interaction.subject ? (
-                          <span className="text-meta text-muted">· {item.interaction.subject}</span>
-                        ) : null}
-                        {item.interaction.result && !isTerrainVisit(item.interaction) ? (
-                          <span className="text-meta text-muted">
-                            · {INTERACTION_RESULT_LABELS[item.interaction.result]}
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="mt-1 font-mono text-meta text-faint">
-                        {formatDateTime(item.at)}
-                      </p>
-                      {item.interaction.followUpDueAt ? (
-                        <p className="mt-1 text-meta text-muted">
-                          Relance prévue le {formatDate(item.interaction.followUpDueAt)}
-                        </p>
-                      ) : null}
-                      {item.interaction.notes ? (
-                        <p className="mt-2 text-body text-muted">{item.interaction.notes}</p>
-                      ) : null}
-                    </div>
-                  </div>
-                </li>
-              ) : item.kind === "quote" ? (
-                <li key={item.id} className="rounded-xl border border-white/70 bg-white/50 px-4 py-3">
-                  <p className="text-body font-medium text-foreground">
-                    {item.toStatus === "SENT"
-                      ? "Devis envoyé"
-                      : item.toStatus === "ACCEPTED"
-                        ? "Devis accepté"
-                        : item.toStatus === "ABANDONED"
-                          ? "Devis clôturé sans encaissement"
-                          : "Devis refusé"}
-                  </p>
-                  <p className="mt-1 text-meta text-muted">
-                    {item.reference}
-                    {item.amount && Number(item.amount) > 0 ? ` · ${formatMoney(item.amount)}` : ""}
-                  </p>
-                  {item.reason ? (
-                    <p className="mt-1 text-meta text-muted">Motif · {item.reason}</p>
-                  ) : null}
-                  <p className="mt-1 font-mono text-meta text-faint">{formatDateTime(item.at)}</p>
-                </li>
-              ) : item.kind === "projectAbandoned" ? (
-                <li key={item.id} className="rounded-xl border border-white/70 bg-white/50 px-4 py-3">
-                  <p className="text-body font-medium text-foreground">Projet abandonné</p>
-                  {item.reason ? (
-                    <p className="mt-1 text-meta text-muted">Motif · {item.reason}</p>
-                  ) : null}
-                  <p className="mt-1 font-mono text-meta text-faint">{formatDateTime(item.at)}</p>
-                </li>
-              ) : item.kind === "followUp" ? (
-                <li key={item.id} className="rounded-xl border border-white/70 bg-white/50 px-4 py-3">
-                  <p className="text-body font-medium text-foreground">Relance prévue</p>
-                  <p className="mt-1 text-meta text-muted">
-                    {item.title} · {formatDate(item.dueAt)}
-                  </p>
-                </li>
-              ) : (
-                <li
-                  key={item.id}
-                  className="rounded-xl border border-white/70 bg-white/50 px-4 py-3"
-                >
-                  <p className="text-body font-medium text-foreground">
-                    {item.kind === "stage"
-                      ? item.toStage === "WON"
-                        ? "Opportunité gagnée"
-                        : item.toStage === "LOST"
-                          ? "Opportunité perdue"
-                          : "Étape commerciale"
-                      : "Statut entreprise"}
-                  </p>
-                  <p className="mt-1 text-meta text-muted">
-                    {item.kind === "stage"
-                      ? `${item.title} · ${OPPORTUNITY_STAGE_LABELS[item.fromStage]} → ${OPPORTUNITY_STAGE_LABELS[item.toStage]}`
-                      : `${COMPANY_LIFECYCLE_LABELS[item.from]} → ${COMPANY_LIFECYCLE_LABELS[item.to]}`}
-                  </p>
-                  {item.kind === "stage" && item.value && Number(item.value) > 0 ? (
-                    <p className="mt-1 text-meta text-muted">{formatMoney(item.value)}</p>
-                  ) : null}
-                  <p className="mt-1 font-mono text-meta text-faint">{formatDateTime(item.at)}</p>
-                </li>
-              ),
-            )}
-          </ol>
-        )}
-      </Card>
-      ) : null}
-
-      {tab === "project" ? (
-      <>
-      <Card className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-section text-foreground">Opportunités</h2>
-          <Button size="sm" variant="secondary" onClick={() => setOpportunityOpen(true)}>
-            Créer
-          </Button>
-        </div>
-        <div className="mt-4">
-          <CompanyCommercial company={company} onMessage={setQuickMessage} />
-        </div>
-        {company.opportunities.length === 0 ? (
-          <EmptyState
-            title="Aucune opportunité"
-            description="Une entreprise peut avoir plusieurs opportunités dans le temps."
-            action={
-              <Button size="sm" onClick={() => setOpportunityOpen(true)}>
-                Créer une opportunité
-              </Button>
-            }
-          />
-        ) : (
-          <p className="mt-3 text-meta text-muted">
-            <Link href="/pipeline" className="text-primary hover:text-primary-hover">
-              Voir le pipeline
-            </Link>
-          </p>
-        )}
-      </Card>
-
-      {isClient || company.projects.length > 0 ? (
-        <Card className="p-5">
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="text-section text-foreground">Projets</h2>
-            {isClient ? (
-              <Button size="sm" variant="secondary" onClick={() => {
-                setProjectDraft(null);
-                setProjectOpen(true);
-              }}>
-                Créer un projet
-              </Button>
+        {nextAction ? (
+          <div className="mt-2">
+            <p className="text-[1.05rem] leading-snug font-semibold tracking-[-0.02em] text-white sm:text-[1.15rem]">
+              {nextAction.title}
+            </p>
+            {nextActionDate ? (
+              <p className="mt-2 text-meta text-white/80">{nextActionDate}</p>
             ) : null}
           </div>
-          {company.projects.length === 0 ? (
-            <EmptyState
-              title="Aucun projet"
-              description="Passez du suivi commercial à la production en créant un projet."
-              action={
-                isClient ? (
-                  <Button size="sm" onClick={() => {
-                    setProjectDraft(null);
-                    setProjectOpen(true);
-                  }}>
-                    Créer un projet
-                  </Button>
-                ) : null
-              }
-            />
-          ) : (
-            <ul className="mt-4 space-y-2">
-              {company.projects.map((project) => (
-                <li key={project.id}>
-                  <Link
-                    href={`/projets/${project.id}`}
-                    className="flex flex-col gap-3 rounded-xl border border-white/70 bg-white/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-body font-medium text-foreground">{project.name}</p>
-                        <ProjectStatusBadge status={project.status} />
-                      </div>
-                      <p className="mt-1 font-mono text-meta text-muted">
-                        {project.dueDate ? formatDate(project.dueDate) : "Sans deadline"}
-                      </p>
-                    </div>
-                    <div className="w-full sm:max-w-[12rem]">
-                      <ProjectProgress value={project.progress} />
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      ) : null}
-      </>
-      ) : null}
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-body text-white/85">Aucune prochaine action planifiée.</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="border-white/40 bg-white/90 text-[#122b51] hover:bg-white"
+              onClick={() => setFollowUpOpen(true)}
+            >
+              Planifier
+            </Button>
+          </div>
+        )}
+      </section>
 
-      {tab === "documents" ? (
-      <>
-      <Card className="p-5">
+      <Card className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
-          <h2 className="text-section text-foreground">Devis</h2>
-          {company.quoteOpportunities.length > 0 ? (
-            <Button size="sm" variant="secondary" onClick={() => setQuoteOpen(true)}>
-              Créer un devis
+          <div>
+            <h2 className="text-section text-foreground">Projets et paiements</h2>
+            <p className="mt-1 text-meta text-muted">
+              Une ligne par projet · solde uniquement s&apos;il est vérifié
+            </p>
+          </div>
+          {isClient ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setProjectDraft(null);
+                setProjectOpen(true);
+              }}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Projet
             </Button>
           ) : null}
         </div>
-        {company.quotes.length === 0 ? (
+
+        {projectLines.length === 0 && maintenanceLines.length === 0 ? (
           <EmptyState
-            title="Aucun devis"
-            description="Créez un devis dès qu'une opportunité commerciale est ouverte."
+            title="Aucun projet"
+            description="Les projets et devis liés apparaîtront ici."
             action={
-              company.quoteOpportunities.length > 0 ? (
-                <Button size="sm" onClick={() => setQuoteOpen(true)}>
-                  Créer un devis
+              isClient ? (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setProjectDraft(null);
+                    setProjectOpen(true);
+                  }}
+                >
+                  Créer un projet
                 </Button>
               ) : null
             }
           />
         ) : (
-          <ul className="mt-4 space-y-2">
-            {company.quotes.map((quote) => (
-              <li
-                key={quote.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/70 bg-white/50 px-4 py-3"
-              >
-                <div>
-                  <p className="font-mono text-body text-foreground">{quote.reference}</p>
-                  <p className="mt-1 text-meta text-muted">{quote.opportunityTitle}</p>
-                  <p className="mt-1 font-sans text-meta tabular-nums text-muted">
-                    {formatMoney(quote.amountIncTax)}
-                    {quote.sentAt ? ` · Envoyé ${formatDate(quote.sentAt)}` : ""}
-                    {quote.acceptedAt ? ` · Accepté ${formatDate(quote.acceptedAt)}` : ""}
+          <ul className="mt-4 divide-y divide-[#849eba]/35">
+            {projectLines.map((line) => (
+              <li key={line.projectId} className="py-3 first:pt-0 last:pb-0">
+                <Link
+                  href={line.href}
+                  className="block rounded-xl px-1 py-1 transition-colors hover:bg-white/55"
+                >
+                  <p className="text-body font-medium text-foreground">
+                    {[line.label, line.quoteLabel].filter(Boolean).join(" · ")}
                   </p>
-                </div>
-                <div className="flex w-full max-w-md flex-col items-stretch gap-2 sm:items-end">
-                  <QuoteStatusBadge status={quote.status} />
-                  <QuoteStatusActions
-                    quoteId={quote.id}
-                    status={quote.status}
-                    projectId={quote.projectId}
-                    onCreateProject={
-                      quote.status === "ACCEPTED" && !quote.projectId
-                        ? () => {
-                            setProjectDraft(
-                              projectDraftFromSale({
-                                companyId: company.id,
-                                companyName: company.name,
-                                opportunityTitle: quote.opportunityTitle,
-                                quoteAmountIncTax: quote.amountIncTax,
-                                quoteId: quote.id,
-                              }),
-                            );
-                            setProjectOpen(true);
-                          }
-                        : undefined
-                    }
-                  />
-                  {quote.status === "ACCEPTED" ? (
-                    <AbandonQuoteForm
-                      quoteId={quote.id}
-                      reference={quote.reference}
-                      amountLabel={formatMoney(quote.amountIncTax)}
-                    />
+                  {line.remainingLabel ? (
+                    <p className="mt-1 text-meta text-primary">{line.remainingLabel}</p>
                   ) : null}
-                  {quote.status === "ABANDONED" && quote.abandonReason ? (
-                    <p className="text-meta text-faint">Motif · {quote.abandonReason}</p>
-                  ) : null}
-                </div>
+                </Link>
+              </li>
+            ))}
+            {maintenanceLines.map((line) => (
+              <li key={line.id} className="py-3 first:pt-0 last:pb-0">
+                <p className="text-body font-medium text-foreground">{line.label}</p>
               </li>
             ))}
           </ul>
         )}
+
+        {hasVerifiedCompanyRemaining ? (
+          <p className="mt-4 rounded-xl border border-white/70 bg-white/55 px-3 py-2 text-meta text-foreground">
+            Reste à encaisser (vérifié) · {formatMoney(company.finance.signedUncollected)}
+          </p>
+        ) : null}
       </Card>
 
-      {company.lifecycleStatus === "CLIENT" ||
-      company.quotes.some((quote) => quote.status === "ACCEPTED") ||
-      company.payments.length > 0 ? (
-        <FinanceSection
-          totals={company.finance}
-          payments={company.payments}
-          options={paymentOptions}
-          defaultCompanyId={company.id}
-          hideCompany
-        />
-      ) : null}
+      <details className="glass-card rounded-[1.4rem] px-4 py-3.5">
+        <summary className="cursor-pointer text-body font-medium text-foreground">
+          Documents
+        </summary>
+        <div className="mt-4 space-y-4">
+          <Card className="p-5 shadow-none">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="text-section text-foreground">Devis</h3>
+              {company.quoteOpportunities.length > 0 ? (
+                <Button size="sm" variant="secondary" onClick={() => setQuoteOpen(true)}>
+                  Créer un devis
+                </Button>
+              ) : null}
+            </div>
+            {company.quotes.length === 0 ? (
+              <EmptyState
+                title="Aucun devis"
+                description="Créez un devis dès qu'une opportunité commerciale est ouverte."
+              />
+            ) : (
+              <ul className="mt-4 space-y-2">
+                {company.quotes.map((quote) => (
+                  <li
+                    key={quote.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/70 bg-white/50 px-4 py-3"
+                  >
+                    <div>
+                      <p className="font-mono text-body text-foreground">{quote.reference}</p>
+                      <p className="mt-1 text-meta text-muted">{quote.opportunityTitle}</p>
+                      <p className="mt-1 font-sans text-meta tabular-nums text-muted">
+                        {formatMoney(quote.amountIncTax)}
+                        {quote.sentAt ? ` · Envoyé ${formatDate(quote.sentAt)}` : ""}
+                        {quote.acceptedAt ? ` · Accepté ${formatDate(quote.acceptedAt)}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex w-full max-w-md flex-col items-stretch gap-2 sm:items-end">
+                      <QuoteStatusBadge status={quote.status} />
+                      <QuoteStatusActions
+                        quoteId={quote.id}
+                        status={quote.status}
+                        projectId={quote.projectId}
+                        onCreateProject={
+                          quote.status === "ACCEPTED" && !quote.projectId
+                            ? () => {
+                                setProjectDraft(
+                                  projectDraftFromSale({
+                                    companyId: company.id,
+                                    companyName: company.name,
+                                    opportunityTitle: quote.opportunityTitle,
+                                    quoteAmountIncTax: quote.amountIncTax,
+                                    quoteId: quote.id,
+                                  }),
+                                );
+                                setProjectOpen(true);
+                              }
+                            : undefined
+                        }
+                      />
+                      {quote.status === "ACCEPTED" ? (
+                        <AbandonQuoteForm
+                          quoteId={quote.id}
+                          reference={quote.reference}
+                          amountLabel={formatMoney(quote.amountIncTax)}
+                        />
+                      ) : null}
+                      {quote.status === "ABANDONED" && quote.abandonReason ? (
+                        <p className="text-meta text-faint">Motif · {quote.abandonReason}</p>
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
 
-      <DocumentSection
-        documents={company.documents}
-        companies={[{ id: company.id, name: company.name }]}
-        projects={company.projects.map((project) => ({
-          id: project.id,
-          name: project.name,
-          companyId: company.id,
-        }))}
-        defaultCompanyId={company.id}
-      />
-      </>
-      ) : null}
+          {company.lifecycleStatus === "CLIENT" ||
+          company.quotes.some((quote) => quote.status === "ACCEPTED") ||
+          company.payments.length > 0 ? (
+            <FinanceSection
+              totals={company.finance}
+              payments={company.payments}
+              options={paymentOptions}
+              defaultCompanyId={company.id}
+              hideCompany
+            />
+          ) : null}
 
-      {tab === "maintenance" ? (
-        <CompanyMaintenanceSection
-          companyId={company.id}
-          companyName={company.name}
-          contracts={company.maintenanceContracts}
-          projects={company.projects.map((project) => ({
-            id: project.id,
-            name: project.name,
-            companyId: company.id,
-          }))}
-        />
-      ) : null}
+          <DocumentSection
+            documents={company.documents}
+            companies={[{ id: company.id, name: company.name }]}
+            projects={company.projects.map((project) => ({
+              id: project.id,
+              name: project.name,
+              companyId: company.id,
+            }))}
+            defaultCompanyId={company.id}
+          />
+        </div>
+      </details>
+
+      <details className="glass-card rounded-[1.4rem] px-4 py-3.5">
+        <summary className="cursor-pointer text-body font-medium text-foreground">
+          Historique
+        </summary>
+        <div className="mt-4">
+          {company.timeline.length === 0 ? (
+            <EmptyState
+              title="Aucune interaction"
+              description="Enregistrez un appel, un e-mail ou une note."
+              action={
+                <Button size="sm" onClick={() => setQuickOpen(true)}>
+                  + Interaction
+                </Button>
+              }
+            />
+          ) : (
+            <ol className="space-y-3">
+              {company.timeline.map((item) =>
+                item.kind === "interaction" ? (
+                  <li
+                    key={item.interaction.id}
+                    className="rounded-xl border border-white/70 bg-white/50 px-4 py-3"
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 text-muted" aria-hidden="true">
+                        <InteractionIcon type={item.interaction.type} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <p className="text-body font-medium text-foreground">
+                            {isTerrainVisit(item.interaction)
+                              ? "Visite terrain"
+                              : interactionLabel(item.interaction.type)}
+                          </p>
+                          <span className="text-meta text-muted">
+                            {INTERACTION_DIRECTION_LABELS[item.interaction.direction]}
+                          </span>
+                          {item.interaction.subject ? (
+                            <span className="text-meta text-muted">· {item.interaction.subject}</span>
+                          ) : null}
+                          {item.interaction.result && !isTerrainVisit(item.interaction) ? (
+                            <span className="text-meta text-muted">
+                              · {INTERACTION_RESULT_LABELS[item.interaction.result]}
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="mt-1 font-mono text-meta text-faint">
+                          {formatDateTime(item.at)}
+                        </p>
+                        {item.interaction.followUpDueAt ? (
+                          <p className="mt-1 text-meta text-muted">
+                            Relance prévue le {formatDate(item.interaction.followUpDueAt)}
+                          </p>
+                        ) : null}
+                        {item.interaction.notes ? (
+                          <p className="mt-2 text-body text-muted">{item.interaction.notes}</p>
+                        ) : null}
+                      </div>
+                    </div>
+                  </li>
+                ) : item.kind === "quote" ? (
+                  <li key={item.id} className="rounded-xl border border-white/70 bg-white/50 px-4 py-3">
+                    <p className="text-body font-medium text-foreground">
+                      {item.toStatus === "SENT"
+                        ? "Devis envoyé"
+                        : item.toStatus === "ACCEPTED"
+                          ? "Devis accepté"
+                          : item.toStatus === "ABANDONED"
+                            ? "Devis clôturé sans encaissement"
+                            : "Devis refusé"}
+                    </p>
+                    <p className="mt-1 text-meta text-muted">
+                      {item.reference}
+                      {item.amount && Number(item.amount) > 0 ? ` · ${formatMoney(item.amount)}` : ""}
+                    </p>
+                    {item.reason ? (
+                      <p className="mt-1 text-meta text-muted">Motif · {item.reason}</p>
+                    ) : null}
+                    <p className="mt-1 font-mono text-meta text-faint">{formatDateTime(item.at)}</p>
+                  </li>
+                ) : item.kind === "projectAbandoned" ? (
+                  <li key={item.id} className="rounded-xl border border-white/70 bg-white/50 px-4 py-3">
+                    <p className="text-body font-medium text-foreground">Projet abandonné</p>
+                    {item.reason ? (
+                      <p className="mt-1 text-meta text-muted">Motif · {item.reason}</p>
+                    ) : null}
+                    <p className="mt-1 font-mono text-meta text-faint">{formatDateTime(item.at)}</p>
+                  </li>
+                ) : item.kind === "followUp" ? (
+                  <li key={item.id} className="rounded-xl border border-white/70 bg-white/50 px-4 py-3">
+                    <p className="text-body font-medium text-foreground">Relance prévue</p>
+                    <p className="mt-1 text-meta text-muted">
+                      {item.title} · {formatDate(item.dueAt)}
+                    </p>
+                  </li>
+                ) : (
+                  <li
+                    key={item.id}
+                    className="rounded-xl border border-white/70 bg-white/50 px-4 py-3"
+                  >
+                    <p className="text-body font-medium text-foreground">
+                      {item.kind === "stage"
+                        ? item.toStage === "WON"
+                          ? "Opportunité gagnée"
+                          : item.toStage === "LOST"
+                            ? "Opportunité perdue"
+                            : "Étape commerciale"
+                        : "Statut entreprise"}
+                    </p>
+                    <p className="mt-1 text-meta text-muted">
+                      {item.kind === "stage"
+                        ? `${item.title} · ${OPPORTUNITY_STAGE_LABELS[item.fromStage]} → ${OPPORTUNITY_STAGE_LABELS[item.toStage]}`
+                        : `${COMPANY_LIFECYCLE_LABELS[item.from]} → ${COMPANY_LIFECYCLE_LABELS[item.to]}`}
+                    </p>
+                    {item.kind === "stage" && item.value && Number(item.value) > 0 ? (
+                      <p className="mt-1 text-meta text-muted">{formatMoney(item.value)}</p>
+                    ) : null}
+                    <p className="mt-1 font-mono text-meta text-faint">{formatDateTime(item.at)}</p>
+                  </li>
+                ),
+              )}
+            </ol>
+          )}
+        </div>
+      </details>
+
+      <details className="glass-card rounded-[1.4rem] px-4 py-3.5">
+        <summary className="cursor-pointer text-body font-medium text-foreground">
+          Parcours, opportunité et site
+        </summary>
+        <div className="mt-4 space-y-4">
+          <ClientJourneySection
+            journey={company.journey}
+            companyId={company.id}
+            opportunities={company.opportunities.map((opportunity) => ({
+              id: opportunity.id,
+              title: opportunity.title,
+            }))}
+            projects={company.projects.map((project) => ({
+              id: project.id,
+              name: project.name,
+              opportunityId: project.opportunityId,
+            }))}
+            board={journeyBoard}
+            journeyViews={company.journeyViews}
+            principalPrestation={company.principalPrestation}
+          />
+          <Card className="p-5 shadow-none">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="text-section text-foreground">Opportunités</h3>
+              <Button size="sm" variant="secondary" onClick={() => setOpportunityOpen(true)}>
+                Créer
+              </Button>
+            </div>
+            <div className="mt-4">
+              <CompanyCommercial company={company} onMessage={setQuickMessage} />
+            </div>
+          </Card>
+          <CompanyWebsiteSection
+            companyId={company.id}
+            model={company.websiteStatus}
+            projects={company.websiteProjectOptions}
+            selectedProjectId={company.websiteProjectId}
+          />
+          <CompanyMaintenanceSection
+            companyId={company.id}
+            companyName={company.name}
+            contracts={company.maintenanceContracts}
+            projects={company.projects.map((project) => ({
+              id: project.id,
+              name: project.name,
+              companyId: company.id,
+            }))}
+          />
+          <details className="rounded-xl border border-white/70 bg-white/45 px-4 py-3">
+            <summary className="cursor-pointer text-body font-medium text-foreground">
+              Fiche et brief commercial
+            </summary>
+            <div className="mt-4 space-y-4">
+              <CompanyInfo company={company} />
+              <CommercialBriefSection
+                companyId={company.id}
+                industry={company.industry}
+                description={company.description}
+                website={company.website}
+                brief={brief}
+              />
+            </div>
+          </details>
+        </div>
+      </details>
 
       <InteractionDialog
         open={interactionOpen}
@@ -652,7 +625,7 @@ function CompanyInfo({ company }: { company: CompanyDetail }) {
   const contact = company.contacts[0];
 
   return (
-    <Card className="p-5">
+    <Card className="p-5 shadow-none">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-section text-foreground">Informations</h2>
         <p className="text-meta text-faint">Profil {companyProfileCompleteness(company)} %</p>

@@ -1,8 +1,10 @@
 VERSATECH OS — DESIGN SYSTEM
-Direction : MIDNIGHT INTELLIGENCE x HOLOGRAPHIC DATA
+Direction : BLEU NUIT × VERRE BLANC ARGENTÉ (passe VA-68)
+
+Voir aussi `docs/vos-design-pass.md` et les maquettes `docs/vos-maquettes/`.
 
 1. INTENTION
-Application SaaS professionnelle bleu nuit, dense mais élégante, avec forte codification visuelle. Inspiration foil/holographique de cartes premium : reflets subtils, jamais esthétique gaming/RGB.
+Cockpit studio professionnel : fond bleu nuit dégradé, cartes en verre blanc argenté, accent bleu électrique sur actions et focus. Dense mais lisible. Reflets glass discrets, jamais esthétique gaming/RGB ni purple-on-white.
 
 2. TYPOGRAPHIE
 Geist Sans : interface entière.
@@ -16,29 +18,19 @@ Body 14/400-500
 Meta 12-13/400
 Badge 11/600 uppercase facultatif.
 
-3. TOKENS COULEUR
-Background: #050814
-Sidebar: #080D1C
-Surface: #0B1224
-Surface High: #101A30
-Border: #1C2944
-Text Primary: #F4F7FF
-Text Secondary: #9CAAC4
-Text Muted: #66738C
-Primary: #4C7DFF
-Primary Hover: #6E9BFF
-Primary Active: #365FE5
-Cyan: #52E5FF
-Purple: #9B7CFF
-Pink: #F472B6
-Success: #34D399
-Warning: #FBBF24
-Orange: #FB923C
-Danger: #FB7185
+3. TOKENS COULEUR (CSS `:root` / `src/app/globals.css`)
+Encre / foreground: #102343
+Nuit / sidebar: #122748 → #142B4D
+Accent: #2C62CF
+Accent électrique / primary: #204CE8
+Surfaces mist: #FBFDFF → #D8E5F4
+Background canvas: dégradé stage (#243E66 → #7C9BBE → #D1E1F4)
+Muted: #4B6080
+Success / warning / danger: sémantiques uniquement (pas d’accent déco rouge)
 
-4. HOLOGRAPHIC GRADIENT
-#4C7DFF -> #52E5FF -> #9B7CFF -> #F472B6 -> #4C7DFF.
-Utilisation faible opacité, principalement bordure/reflet hover.
+4. GRADIENT ACCENT
+#204CE8 → #5A9BE6 → #2C62CF → #10254D.
+Faible opacité, bordure / reflet hover. Pas de violet/rose décoratif.
 
 5. CARTES
 Card : surface solide, bordure discrète.
@@ -107,10 +99,10 @@ Respect prefers-reduced-motion.
 Effet holographique piloté par CSS ; suivi souris seulement si performant et discret.
 
 14. BACKGROUND
-Fond #050814 avec gradients radiaux bleu/violet très faibles. Pas de texture gênant la lecture.
+Dégradé bleu nuit / stage / mist, fixed. Pas de texture gênant la lecture.
 
 15. GLASS
-Réservé aux overlays : command palette, menus flottants, tooltips, éventuellement topbar. Cards métier solides.
+Cartes métier + shell : verre blanc argenté (blur + liseré blanc). Sidebar : verre nuit. Overlays (menus, dialogs) : même langage glass.
 
 16. GRAPHIQUES
 Fond transparent.
@@ -122,4 +114,4 @@ Tooltips sombres.
 Beaucoup d'informations mais hiérarchie forte : whitespace contrôlé, tables compactes, badges lisibles.
 
 18. IDENTITÉ
-Le produit doit être reconnaissable par : bleu nuit profond + Geist + bleu électrique + données codées + micro-reflets cyan/violet/rose.
+Reconnaissable par : bleu nuit + verre blanc argenté + accent électrique + Geist + données codées (pas de purple-on-white, cream+serif terracotta, ni broadsheet).

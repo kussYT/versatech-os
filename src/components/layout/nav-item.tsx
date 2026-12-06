@@ -28,7 +28,7 @@ export function NavItem({
         "group relative flex items-center text-body font-medium transition-colors duration-hover",
         compact
           ? "min-h-12 flex-col justify-center gap-1 rounded-xl px-1.5 py-2 text-[10px] sm:text-[11px]"
-          : "gap-2.5 rounded-full px-3 py-2",
+          : "gap-2.5 rounded-[0.7rem] px-3 py-2.5",
         active
           ? compact
             ? "bg-primary/10 text-primary"
@@ -43,7 +43,11 @@ export function NavItem({
         className={cn(
           "shrink-0 transition-colors duration-hover",
           compact ? "size-[1.15rem]" : "size-4",
-          active ? "text-primary" : "text-muted group-hover:text-foreground",
+          active
+            ? compact
+              ? "text-primary"
+              : "text-[#122b51]"
+            : "text-muted group-hover:text-foreground",
         )}
       />
       <span className={cn(compact && "max-w-full truncate leading-none")}>{visibleLabel}</span>
