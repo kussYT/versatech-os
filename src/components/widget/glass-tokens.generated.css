@@ -1,43 +1,62 @@
 /* Généré par `npm run widgets:glass` depuis apps/desktop-widgets/design/glass-tokens.ts. Ne pas éditer. */
 .wg-root {
-  --wg-blur: blur(28px) saturate(1.55);
+  --wg-blur: blur(28px) saturate(1.35);
   --wg-radius-panel: 1.25rem;
   --wg-radius-row: 0.875rem;
   --wg-radius-chip: 999px;
-  --wg-canvas: #d9e7f6;
-  --wg-halos: radial-gradient(ellipse 72% 58% at 6% 0%, rgb(56 189 248 / 0.48), transparent 64%), radial-gradient(ellipse 60% 48% at 94% 8%, rgb(14 165 233 / 0.42), transparent 64%), radial-gradient(ellipse 54% 44% at 100% 78%, rgb(45 212 191 / 0.28), transparent 64%), radial-gradient(ellipse 64% 50% at 0% 100%, rgb(125 211 252 / 0.45), transparent 64%);
-  --wg-panel-bg: rgb(255 255 255 / 0.34);
-  --wg-panel-bg-strong: rgb(255 255 255 / 0.48);
-  --wg-panel-border: rgb(255 255 255 / 0.62);
-  --wg-panel-highlight: rgb(255 255 255 / 0.8);
-  --wg-panel-shadow: 0 10px 36px rgb(20 48 84 / 0.12), 0 1px 2px rgb(20 48 84 / 0.06);
-  --wg-row-hover: rgb(255 255 255 / 0.55);
-  --wg-text: #102033;
-  --wg-text-muted: #34506a;
+  --wg-canvas: #d8e5f4;
+  --wg-halos: radial-gradient(ellipse 70% 55% at 8% 0%, rgb(32 76 232 / 0.22), transparent 64%), radial-gradient(ellipse 58% 48% at 94% 8%, rgb(90 155 230 / 0.36), transparent 64%), radial-gradient(ellipse 54% 44% at 100% 78%, rgb(183 201 222 / 0.42), transparent 64%), radial-gradient(ellipse 64% 50% at 0% 100%, rgb(251 253 255 / 0.55), transparent 64%);
+  --wg-panel-bg: rgb(249 251 255 / 0.42);
+  --wg-panel-bg-strong: rgb(249 251 255 / 0.58);
+  --wg-panel-border: rgb(255 255 255 / 0.72);
+  --wg-panel-highlight: rgb(255 255 255 / 0.88);
+  --wg-panel-shadow: 0 10px 36px rgb(18 39 72 / 0.14), 0 1px 2px rgb(18 39 72 / 0.08);
+  --wg-row-hover: rgb(249 251 255 / 0.68);
+  --wg-text: #102343;
+  --wg-text-muted: #3f5670;
   --wg-text-faint: #45627f;
-  --wg-primary: #055bb3;
+  --wg-primary: #204ce8;
   --wg-warning: #9a5000;
   --wg-danger: #c5281c;
-  --wg-chip-active-bg: #055bb3;
+  --wg-chip-active-bg: #204ce8;
   --wg-chip-active-text: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   .wg-root {
-    --wg-canvas: #07101c;
-    --wg-halos: radial-gradient(ellipse 70% 55% at 8% 0%, rgb(14 165 233 / 0.38), transparent 64%), radial-gradient(ellipse 62% 50% at 96% 6%, rgb(56 189 248 / 0.32), transparent 64%), radial-gradient(ellipse 56% 46% at 100% 70%, rgb(45 212 191 / 0.18), transparent 64%), radial-gradient(ellipse 62% 48% at 0% 100%, rgb(125 211 252 / 0.24), transparent 64%);
+    --wg-canvas: #0c1a33;
+    --wg-halos: radial-gradient(ellipse 68% 52% at 8% 0%, rgb(32 76 232 / 0.34), transparent 64%), radial-gradient(ellipse 60% 48% at 96% 6%, rgb(90 155 230 / 0.28), transparent 64%), radial-gradient(ellipse 54% 44% at 100% 70%, rgb(44 98 207 / 0.22), transparent 64%), radial-gradient(ellipse 62% 48% at 0% 100%, rgb(124 155 190 / 0.2), transparent 64%);
     --wg-panel-bg: rgb(255 255 255 / 0.06);
     --wg-panel-bg-strong: rgb(255 255 255 / 0.1);
-    --wg-panel-border: rgb(255 255 255 / 0.14);
-    --wg-panel-highlight: rgb(255 255 255 / 0.2);
-    --wg-panel-shadow: 0 10px 36px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.28);
-    --wg-row-hover: rgb(255 255 255 / 0.14);
-    --wg-text: #eef6ff;
-    --wg-text-muted: #a9bdd4;
-    --wg-text-faint: #7f95ad;
-    --wg-primary: #5cbcff;
+    --wg-panel-border: rgb(230 240 255 / 0.2);
+    --wg-panel-highlight: rgb(255 255 255 / 0.18);
+    --wg-panel-shadow: 0 10px 36px rgb(0 0 0 / 0.42), 0 1px 2px rgb(0 0 0 / 0.3);
+    --wg-row-hover: rgb(234 241 255 / 0.16);
+    --wg-text: #eaf1ff;
+    --wg-text-muted: #b8cae8;
+    --wg-text-faint: #a9bdd4;
+    --wg-primary: #8eb6ff;
     --wg-warning: #ffb340;
-    --wg-danger: #ff7b70;
-    --wg-chip-active-bg: #1a74d8;
+    --wg-danger: #ff8a82;
+    --wg-chip-active-bg: #204ce8;
     --wg-chip-active-text: #ffffff;
   }
+}
+/* Overlay natif : ignorer le dark OS — l'acrylique montre le fond d'écran. */
+.wg-root.wg-host {
+  --wg-canvas: #d8e5f4;
+  --wg-halos: radial-gradient(ellipse 70% 55% at 8% 0%, rgb(32 76 232 / 0.22), transparent 64%), radial-gradient(ellipse 58% 48% at 94% 8%, rgb(90 155 230 / 0.36), transparent 64%), radial-gradient(ellipse 54% 44% at 100% 78%, rgb(183 201 222 / 0.42), transparent 64%), radial-gradient(ellipse 64% 50% at 0% 100%, rgb(251 253 255 / 0.55), transparent 64%);
+  --wg-panel-bg: rgb(249 251 255 / 0.42);
+  --wg-panel-bg-strong: rgb(249 251 255 / 0.58);
+  --wg-panel-border: rgb(255 255 255 / 0.72);
+  --wg-panel-highlight: rgb(255 255 255 / 0.88);
+  --wg-panel-shadow: 0 10px 36px rgb(18 39 72 / 0.14), 0 1px 2px rgb(18 39 72 / 0.08);
+  --wg-row-hover: rgb(249 251 255 / 0.68);
+  --wg-text: #102343;
+  --wg-text-muted: #3f5670;
+  --wg-text-faint: #45627f;
+  --wg-primary: #204ce8;
+  --wg-warning: #9a5000;
+  --wg-danger: #c5281c;
+  --wg-chip-active-bg: #204ce8;
+  --wg-chip-active-text: #ffffff;
 }
