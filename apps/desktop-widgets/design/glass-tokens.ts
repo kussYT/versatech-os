@@ -7,8 +7,9 @@
  *   conteneur, image de fond). Le flou et la transparence réels sont un effet du système (Mica / acrylique) : une
  *   Adaptive Card ne peut pas les produire. L'image de fond `glass-bg.png` en donne l'illusion.
  *
- * Aucune donnée métier ici. Cohérent avec `--glass-*` de `src/app/globals.css`.
- * Direction visuelle : verre froid bleu-cyan (pas de violet, pas cream/terracotta).
+ * Aucune donnée métier ici. Aligné sur la DA bleu nuit / électrique de `src/app/globals.css`
+ * (`--electric #204ce8`, surfaces blanc/argent) tout en restant **verre HUD** (pas le cockpit nacré).
+ * Direction : verre froid bleu-argent (pas de violet, pas cream/terracotta).
  */
 
 export type GlassTheme = {
@@ -32,58 +33,63 @@ export type GlassTheme = {
   chipActiveText: string;
 };
 
+/** Thème clair / host natif : verre blanc-argent + accent électrique DA. */
 export const GLASS_LIGHT: GlassTheme = {
-  canvasBase: "#d9e7f6",
+  canvasBase: "#d8e5f4",
   halos: [
-    { color: "rgb(56 189 248 / 0.48)", at: "6% 0%", size: "72% 58%" },
-    { color: "rgb(14 165 233 / 0.42)", at: "94% 8%", size: "60% 48%" },
-    { color: "rgb(45 212 191 / 0.28)", at: "100% 78%", size: "54% 44%" },
-    { color: "rgb(125 211 252 / 0.45)", at: "0% 100%", size: "64% 50%" },
+    { color: "rgb(32 76 232 / 0.22)", at: "8% 0%", size: "70% 55%" },
+    { color: "rgb(90 155 230 / 0.36)", at: "94% 8%", size: "58% 48%" },
+    { color: "rgb(183 201 222 / 0.42)", at: "100% 78%", size: "54% 44%" },
+    { color: "rgb(251 253 255 / 0.55)", at: "0% 100%", size: "64% 50%" },
   ],
-  panelBg: "rgb(255 255 255 / 0.34)",
-  panelBgStrong: "rgb(255 255 255 / 0.48)",
-  panelBorder: "rgb(255 255 255 / 0.62)",
-  panelHighlight: "rgb(255 255 255 / 0.8)",
-  panelShadow: "0 10px 36px rgb(20 48 84 / 0.12), 0 1px 2px rgb(20 48 84 / 0.06)",
-  rowHover: "rgb(255 255 255 / 0.55)",
-  text: "#102033",
-  textMuted: "#34506a",
+  panelBg: "rgb(249 251 255 / 0.42)",
+  panelBgStrong: "rgb(249 251 255 / 0.58)",
+  panelBorder: "rgb(255 255 255 / 0.72)",
+  panelHighlight: "rgb(255 255 255 / 0.88)",
+  panelShadow: "0 10px 36px rgb(18 39 72 / 0.14), 0 1px 2px rgb(18 39 72 / 0.08)",
+  rowHover: "rgb(249 251 255 / 0.68)",
+  text: "#102343",
+  textMuted: "#3f5670",
   textFaint: "#45627f",
-  primary: "#055bb3",
-  accent: "#055bb3",
+  primary: "#204ce8",
+  accent: "#204ce8",
   warning: "#9a5000",
   danger: "#c5281c",
-  chipActiveBg: "#055bb3",
+  chipActiveBg: "#204ce8",
   chipActiveText: "#ffffff",
 };
 
+/**
+ * Thème sombre PWA uniquement. La coquille native `/widget/host` force le thème clair
+ * (acrylique = wallpaper ; le dark OS ne doit pas transformer le HUD en panneau opaque sombre).
+ */
 export const GLASS_DARK: GlassTheme = {
-  canvasBase: "#07101c",
+  canvasBase: "#0c1a33",
   halos: [
-    { color: "rgb(14 165 233 / 0.38)", at: "8% 0%", size: "70% 55%" },
-    { color: "rgb(56 189 248 / 0.32)", at: "96% 6%", size: "62% 50%" },
-    { color: "rgb(45 212 191 / 0.18)", at: "100% 70%", size: "56% 46%" },
-    { color: "rgb(125 211 252 / 0.24)", at: "0% 100%", size: "62% 48%" },
+    { color: "rgb(32 76 232 / 0.34)", at: "8% 0%", size: "68% 52%" },
+    { color: "rgb(90 155 230 / 0.28)", at: "96% 6%", size: "60% 48%" },
+    { color: "rgb(44 98 207 / 0.22)", at: "100% 70%", size: "54% 44%" },
+    { color: "rgb(124 155 190 / 0.2)", at: "0% 100%", size: "62% 48%" },
   ],
   panelBg: "rgb(255 255 255 / 0.06)",
   panelBgStrong: "rgb(255 255 255 / 0.1)",
-  panelBorder: "rgb(255 255 255 / 0.14)",
-  panelHighlight: "rgb(255 255 255 / 0.2)",
-  panelShadow: "0 10px 36px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.28)",
-  rowHover: "rgb(255 255 255 / 0.14)",
-  text: "#eef6ff",
-  textMuted: "#a9bdd4",
-  textFaint: "#7f95ad",
-  primary: "#5cbcff",
-  accent: "#5cbcff",
+  panelBorder: "rgb(230 240 255 / 0.2)",
+  panelHighlight: "rgb(255 255 255 / 0.18)",
+  panelShadow: "0 10px 36px rgb(0 0 0 / 0.42), 0 1px 2px rgb(0 0 0 / 0.3)",
+  rowHover: "rgb(234 241 255 / 0.16)",
+  text: "#eaf1ff",
+  textMuted: "#b8cae8",
+  textFaint: "#a9bdd4",
+  primary: "#8eb6ff",
+  accent: "#8eb6ff",
   warning: "#ffb340",
-  danger: "#ff7b70",
-  chipActiveBg: "#1a74d8",
+  danger: "#ff8a82",
+  chipActiveBg: "#204ce8",
   chipActiveText: "#ffffff",
 };
 
 export const GLASS_SHAPE = {
-  blur: "blur(28px) saturate(1.55)",
+  blur: "blur(28px) saturate(1.35)",
   blurFallbackOpacity: 0.88,
   radiusPanel: "1.25rem",
   radiusRow: "0.875rem",
@@ -130,7 +136,10 @@ function block(selector: string, vars: ThemeVars, indent = ""): string {
   return `${indent}${selector} {\n${lines.join("\n")}\n${indent}}`;
 }
 
-/** Contenu exact de `glass-tokens.generated.css` (clair par défaut, sombre selon le thème Windows). */
+/**
+ * Contenu exact de `glass-tokens.generated.css`.
+ * Clair par défaut ; sombre selon le thème OS pour la PWA ; host natif toujours clair (verre sur wallpaper).
+ */
 export function glassCssVariables(): string {
   const shape: ThemeVars = {
     "--wg-blur": GLASS_SHAPE.blur,
@@ -144,6 +153,8 @@ export function glassCssVariables(): string {
     "@media (prefers-color-scheme: dark) {",
     block(".wg-root", themeVars(GLASS_DARK), "  "),
     "}",
+    "/* Overlay natif : ignorer le dark OS — l'acrylique montre le fond d'écran. */",
+    block(".wg-root.wg-host", themeVars(GLASS_LIGHT)),
     "",
   ].join("\n");
 }

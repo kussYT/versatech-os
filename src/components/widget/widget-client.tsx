@@ -262,7 +262,7 @@ function Board({
     <div className="wg-stack-main">
       <a {...linkProps(board.headerPath)} className="wg-header">
         <span className="wg-brand">Versatech OS</span>
-        <span className="block text-base font-semibold">Aujourd&apos;hui</span>
+        <span className="wg-title block text-base font-semibold">Aujourd&apos;hui</span>
         {board.size !== "compact" && board.dateLabel ? (
           <span className="wg-muted block text-xs">{board.dateLabel}</span>
         ) : null}

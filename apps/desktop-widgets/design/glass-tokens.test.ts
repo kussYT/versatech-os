@@ -66,6 +66,19 @@ describe("jetons glass", () => {
     assert.ok(!/:\s*;/.test(css));
   });
 
+  test("accent DA électrique et host natif forcé en verre clair", () => {
+    assert.equal(GLASS_LIGHT.primary, "#204ce8");
+    assert.equal(GLASS_LIGHT.chipActiveBg, "#204ce8");
+    assert.equal(GLASS_DARK.chipActiveBg, "#204ce8");
+    const css = glassCssVariables();
+    assert.match(css, /\.wg-root\.wg-host\s*\{[\s\S]*--wg-primary:\s*#204ce8;/);
+    assert.match(css, /\.wg-root\.wg-host\s*\{[\s\S]*--wg-canvas:\s*#d8e5f4;/);
+    // Le bloc host doit venir après le media dark pour gagner en cascade.
+    const darkAt = css.indexOf("@media (prefers-color-scheme: dark)");
+    const hostAt = css.indexOf(".wg-root.wg-host");
+    assert.ok(darkAt >= 0 && hostAt > darkAt, "override host après media dark");
+  });
+
   test("les cartes n'utilisent que des styles Adaptive Card standard", () => {
     assert.ok(["default", "emphasis", "good", "attention", "warning", "accent"].includes(ADAPTIVE_GLASS.rowStyle));
     assert.ok(ADAPTIVE_GLASS.backgroundImagePath.startsWith("/widget/"));

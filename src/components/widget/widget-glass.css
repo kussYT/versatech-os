@@ -88,6 +88,11 @@
   color: var(--wg-text-faint);
 }
 
+.wg-title {
+  color: var(--wg-primary);
+  letter-spacing: -0.02em;
+}
+
 .wg-stat-value {
   font-family: var(--font-wg-display), var(--font-wg-sans), sans-serif;
   font-size: 1.875rem;
@@ -242,16 +247,17 @@ body:has(.wg-host) {
 }
 
 .wg-root.wg-host .wg-panel {
-  background: color-mix(in srgb, var(--wg-panel-bg) 58%, transparent);
+  /* Verre argenté un peu plus lisible sur wallpaper sombre, sans retomber en HUD opaque. */
+  background: color-mix(in srgb, var(--wg-panel-bg) 72%, transparent);
 }
 
 .wg-root.wg-host .wg-panel-strong {
-  background: color-mix(in srgb, var(--wg-panel-bg-strong) 64%, transparent);
+  background: color-mix(in srgb, var(--wg-panel-bg-strong) 78%, transparent);
 }
 
 .wg-root.wg-host .wg-row,
 .wg-root.wg-host .wg-chip {
-  background: color-mix(in srgb, var(--wg-panel-bg) 55%, transparent);
+  background: color-mix(in srgb, var(--wg-panel-bg) 68%, transparent);
 }
 
 /* Anneaux HUD monitoring */
